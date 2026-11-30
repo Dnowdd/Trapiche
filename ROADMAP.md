@@ -1,6 +1,6 @@
 # Trapiche — estado atual e o que falta
 
-_Atualizado em 6/11/2026._
+_Atualizado em 14/11/2026._
 
 ## Pronto
 
@@ -76,7 +76,19 @@ _Atualizado em 6/11/2026._
 - “Dados errados? Avise a gente” em cada livro abre um ticket de suporte já preenchido.
 - Autores de mentira (“[author not identified]”, “unknown”) são filtrados na entrada e na leitura.
 
+### Livros cadastrados por leitores
+
+- Quem não acha um livro na busca cadastra em `/livro/novo` (título, autores, editora, ano, páginas, idioma e ISBN). Atalhos na página de busca e nos itens que a importação não encontrou, já com os dados preenchidos.
+- Sem upload de capa e sem sinopse, por causa de direito autoral: o livro usa a capa gerada pelo Trapiche (cor e símbolo a partir do id). Só admin pode pôr capa (do Open Library) e sinopse.
+- Antes de criar, o cadastro procura o ISBN no banco e no Open Library (conferindo o título) e devolve o livro que já existe. Limite de 15 cadastros por dia por conta.
+- O livro entra na mesma obra das outras edições (notas e resenhas juntas), aparece na busca em “Cadastrados por leitores” e no leitor de código de barras.
+- Quem cadastrou pode editar enquanto só ele usa o livro. Depois disso, ou depois de um admin conferir, só admin edita. Enquanto não é conferido, o livro fica fora do sitemap e com `noindex`.
+- Entra na exportação de dados (`addedBooks`) e continua no catálogo, sem dono, se a conta for excluída.
+
 ### Segurança e operação
+
+- Cabeçalhos de segurança em todas as respostas: `Content-Security-Policy` (`frame-ancestors 'none'`, `base-uri 'self'`, `object-src 'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy` e `Permissions-Policy` (câmera só no próprio site, para o leitor de ISBN).
+- Teto diário global de tokens do assistente (`ASSISTANT_DAILY_TOKEN_BUDGET`, padrão 5 milhões). Ao atingir, o Prático responde que volta amanhã, sem gastar a cota do leitor.
 
 - Limite por usuário para citações, comentários, resenhas, curtidas, listas, tags e denúncias (mensagem amigável quando passa).
 - Vercel Web Analytics e Speed Insights (sem cookies). Sentry pronto, falta o DSN.
@@ -98,10 +110,11 @@ _Atualizado em 6/11/2026._
 - [x] Aplicar `20261107120000_api_key_write_scope` e `20261108120000_book_curation` no Neon.
 - [x] Aplicar `20261109120000_reading_formats` e `20261110120000_challenges_loans` no Neon.
 - [ ] Aplicar `20261111120000_assistant` no Neon.
+- [ ] Aplicar `20261114120000_manual_books` no Neon.
 - [ ] Vercel: ativar Web Analytics e Speed Insights no painel do projeto.
 - [ ] Logo, favicon definitivo e ícones (hoje há uma marca provisória “T” em `lib/og-mark.tsx` e `lib/og.tsx`).
 
 ## Próximos passos
 
-- Biblioteca própria de livros (catálogo do Trapiche, cadastro de livros por usuários, capas próprias).
+- Biblioteca própria de livros (scraper e capas próprias). O cadastro por leitores já existe, sem capa nem sinopse.
 - Outros tipos de conteúdo (mangá, HQ, artigos).
