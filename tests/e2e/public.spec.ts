@@ -51,3 +51,16 @@ test("visitors see a 404 for unknown pages and a login for private ones", async 
   await page.goto("/importar");
   await expect(page).toHaveURL(/\/auth\?next=%2Fimportar/);
 });
+
+test("responses carry the security headers", async ({ request }) => {
+  for (const path of ["/", "/api/books?limit=1"]) {
+    const headers = (await request.get(path)).headers();
+    expect(headers["content-security-policy"]).toContain(
+      "frame-ancestors 'none'",
+    );
+    expect(headers["x-frame-options"]).toBe("DENY");
+    expect(headers["x-content-type-options"]).toBe("nosniff");
+    expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+    expect(headers["permissions-policy"]).toContain("camera=(self)");
+  }
+});
