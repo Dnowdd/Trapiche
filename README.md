@@ -17,26 +17,27 @@ Abra [http://localhost:3000](http://localhost:3000).
 
 ## Variáveis de ambiente
 
-| Variável                   | Para quê                                                                 |
-| -------------------------- | ------------------------------------------------------------------------ |
-| `DATABASE_URL`             | Conexão da app com o Postgres (pooled).                                  |
-| `DIRECT_URL`               | Conexão direta, usada pelo Prisma nas migrations (`prisma.config.ts`).   |
-| `BETTER_AUTH_SECRET`       | Segredo do Better Auth (assina os cookies de sessão).                    |
-| `BETTER_AUTH_URL`          | URL base do servidor de auth (ex.: `http://localhost:3000`).             |
-| `NEXT_PUBLIC_APP_URL`      | URL pública da app, usada pelo client de auth.                           |
-| `GOOGLE_BOOKS_API_KEY`     | Busca e página de livro, e o script `npm run books`.                     |
-| `RESEND_API_KEY`           | Envio dos e-mails de verificação e de recuperação de senha.              |
-| `RESEND_FROM_EMAIL`        | Remetente. Sem domínio verificado no Resend, só o dono da conta recebe.  |
-| `SKIP_EMAIL_VERIFICATION`  | `true` pula a confirmação de e-mail no cadastro (útil em dev).           |
-| `GOOGLE_CLIENT_ID`         | Login com Google. Sem as duas variáveis, o botão nem aparece.            |
-| `GOOGLE_CLIENT_SECRET`     | Login com Google (OAuth client do Google Cloud).                         |
-| `CRON_SECRET`              | Protege `/api/cron/daily` (cache, resumo do mês e lembretes).            |
-| `UPSTASH_REDIS_REST_URL`   | Rate limit compartilhado. Sem ela, o limite fica em memória.             |
-| `UPSTASH_REDIS_REST_TOKEN` | Token do Upstash.                                                        |
-| `NEXT_PUBLIC_SENTRY_DSN`   | Monitoramento de erros (opcional).                                       |
-| `OPENAI_API_KEY`           | Liga o Prático, o assistente de leitura. Sem ela, ele não aparece.       |
-| `OPENAI_MODEL`             | Modelo do assistente (padrão `gpt-6-luna`).                              |
-| `OPENAI_REASONING_EFFORT`  | Esforço de raciocínio (padrão `low`; `off` para modelos sem raciocínio). |
+| Variável                       | Para quê                                                                                      |
+| ------------------------------ | --------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                 | Conexão da app com o Postgres (pooled).                                                       |
+| `DIRECT_URL`                   | Conexão direta, usada pelo Prisma nas migrations (`prisma.config.ts`).                        |
+| `BETTER_AUTH_SECRET`           | Segredo do Better Auth (assina os cookies de sessão).                                         |
+| `BETTER_AUTH_URL`              | URL base do servidor de auth (ex.: `http://localhost:3000`).                                  |
+| `NEXT_PUBLIC_APP_URL`          | URL pública da app, usada pelo client de auth.                                                |
+| `GOOGLE_BOOKS_API_KEY`         | Busca e página de livro, e o script `npm run books`.                                          |
+| `RESEND_API_KEY`               | Envio dos e-mails de verificação e de recuperação de senha.                                   |
+| `RESEND_FROM_EMAIL`            | Remetente. Sem domínio verificado no Resend, só o dono da conta recebe.                       |
+| `SKIP_EMAIL_VERIFICATION`      | `true` pula a confirmação de e-mail no cadastro (útil em dev).                                |
+| `GOOGLE_CLIENT_ID`             | Login com Google. Sem as duas variáveis, o botão nem aparece.                                 |
+| `GOOGLE_CLIENT_SECRET`         | Login com Google (OAuth client do Google Cloud).                                              |
+| `CRON_SECRET`                  | Protege `/api/cron/daily` (cache, resumo do mês e lembretes).                                 |
+| `UPSTASH_REDIS_REST_URL`       | Rate limit compartilhado. Sem ela, o limite fica em memória.                                  |
+| `UPSTASH_REDIS_REST_TOKEN`     | Token do Upstash.                                                                             |
+| `NEXT_PUBLIC_SENTRY_DSN`       | Monitoramento de erros (opcional).                                                            |
+| `OPENAI_API_KEY`               | Liga o Prático, o assistente de leitura. Sem ela, ele não aparece.                            |
+| `OPENAI_MODEL`                 | Modelo do assistente (padrão `gpt-6-luna`).                                                   |
+| `OPENAI_REASONING_EFFORT`      | Esforço de raciocínio (padrão `low`; `off` para modelos sem raciocínio).                      |
+| `ASSISTANT_DAILY_TOKEN_BUDGET` | Teto diário de tokens do assistente, somando todas as contas (padrão 5 milhões; `0` desliga). |
 
 ## Scripts
 

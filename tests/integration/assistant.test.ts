@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ResponseCreateParamsStreaming } from "openai/resources/responses/responses";
 import { testDb, viewer } from "./setup";
+import { today } from "@/lib/dates";
 
 const openai = vi.hoisted(() => ({
   rounds: [] as ((body: ResponseCreateParamsStreaming) => unknown[])[],
@@ -58,8 +59,12 @@ vi.mock("@/lib/google-books", async (importOriginal) => ({
   }),
 }));
 
-const { runAssistant, consumeDailyMessage, AssistantRequestError } =
-  await import("@/lib/assistant/runner");
+const {
+  runAssistant,
+  consumeDailyMessage,
+  assertGlobalBudget,
+  AssistantRequestError,
+} = await import("@/lib/assistant/runner");
 const { runTool } = await import("@/lib/assistant/tools");
 const {
   confirmAssistantAction,
@@ -553,7 +558,7 @@ describe("assistant runner", () => {
   });
 
   it("caps messages per day", async () => {
-    const day = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`);
+    const day = today();
     await testDb.assistantUsage.create({
       data: { userId: USER, day, messages: 39 },
     });
@@ -561,6 +566,26 @@ describe("assistant runner", () => {
     await expect(consumeDailyMessage(USER)).rejects.toBeInstanceOf(
       AssistantRequestError,
     );
+  });
+
+  it("stops answering when the global token budget is spent", async () => {
+    const day = today();
+    process.env.ASSISTANT_DAILY_TOKEN_BUDGET = "1000";
+    try {
+      await testDb.assistantUsage.create({
+        data: { userId: USER, day, inputTokens: 600, outputTokens: 399 },
+      });
+      await expect(assertGlobalBudget()).resolves.toBeUndefined();
+      await testDb.assistantUsage.update({
+        where: { userId_day: { userId: USER, day } },
+        data: { outputTokens: 400 },
+      });
+      await expect(assertGlobalBudget()).rejects.toMatchObject({ status: 503 });
+      process.env.ASSISTANT_DAILY_TOKEN_BUDGET = "0";
+      await expect(assertGlobalBudget()).resolves.toBeUndefined();
+    } finally {
+      delete process.env.ASSISTANT_DAILY_TOKEN_BUDGET;
+    }
   });
 
   it("includes conversations in the data export", async () => {
@@ -623,7 +648,7 @@ describe("assistant route", () => {
   });
 
   it("returns 429 when the day is used up", async () => {
-    const day = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`);
+    const day = today();
     await testDb.assistantUsage.create({
       data: { userId: USER, day, messages: 40 },
     });

@@ -9,6 +9,7 @@ import {
 } from "@/lib/assistant/config";
 import {
   AssistantRequestError,
+  assertGlobalBudget,
   consumeDailyMessage,
   runAssistant,
 } from "@/lib/assistant/runner";
@@ -80,6 +81,7 @@ export async function POST(request: Request) {
 
   let remaining: number;
   try {
+    await assertGlobalBudget();
     remaining = await consumeDailyMessage(userId);
   } catch (err) {
     if (err instanceof AssistantRequestError)

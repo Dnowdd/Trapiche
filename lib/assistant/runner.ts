@@ -16,6 +16,7 @@ import {
   HISTORY_MESSAGES,
   MAX_TOOL_ROUNDS,
   assistantModel,
+  dailyTokenBudget,
   reasoningEffort,
 } from "./config";
 import { buildInstructions } from "./prompt";
@@ -65,6 +66,21 @@ export class AssistantRequestError extends Error {
   ) {
     super(message);
   }
+}
+
+export async function assertGlobalBudget() {
+  const budget = dailyTokenBudget();
+  if (!budget) return;
+  const spent = await db.assistantUsage.aggregate({
+    where: { day: today() },
+    _sum: { inputTokens: true, outputTokens: true },
+  });
+  const used = (spent._sum.inputTokens ?? 0) + (spent._sum.outputTokens ?? 0);
+  if (used >= budget)
+    throw new AssistantRequestError(
+      `O ${ASSISTANT_NAME} atendeu muita gente hoje e precisa descansar. Amanhã ele volta.`,
+      503,
+    );
 }
 
 export async function consumeDailyMessage(userId: string) {
