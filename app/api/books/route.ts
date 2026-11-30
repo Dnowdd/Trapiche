@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { catalogMeta, getCatalog, searchCatalog } from "@/app/catalog";
+import { createManualBook } from "@/lib/actions/books";
+import { getViewerId } from "@/lib/session";
 import type { CatalogBook } from "@/lib/types/book";
 
 /**
@@ -41,5 +43,30 @@ export async function GET(req: NextRequest) {
     generatedAt: catalogMeta.generatedAt,
     total: books.length,
     books,
+  });
+}
+
+export async function POST(req: NextRequest) {
+  if (!(await getViewerId()))
+    return NextResponse.json({ error: "Entre na sua conta." }, { status: 401 });
+  const origin = req.headers.get("origin");
+  const hosts = [
+    req.headers.get("x-forwarded-host"),
+    req.headers.get("host"),
+    req.nextUrl.host,
+  ];
+  if (origin && !hosts.includes(URL.parse(origin)?.host ?? "invalid"))
+    return NextResponse.json(
+      { error: "Origem não permitida." },
+      { status: 403 },
+    );
+  const body = await req.json().catch(() => null);
+  if (!body || typeof body !== "object" || Array.isArray(body))
+    return NextResponse.json({ error: "Corpo inválido." }, { status: 400 });
+  const result = await createManualBook(body);
+  if (!result.ok)
+    return NextResponse.json({ error: result.error }, { status: 422 });
+  return NextResponse.json(result.data, {
+    status: result.data?.existing ? 200 : 201,
   });
 }

@@ -220,3 +220,50 @@ test("book page links to stores", async ({ page }) => {
     page.getByRole("link", { name: /Estante Virtual/ }),
   ).toBeVisible();
 });
+
+test("register a book that is not in the catalog", async ({ page }) => {
+  await signUp(page);
+  const title = `Livro de teste ${Date.now().toString(36)}`;
+  await page.goto(`/search?q=${encodeURIComponent(title)}`);
+  await page.getByRole("link", { name: "Cadastrar livro" }).click();
+  await expect(page.getByLabel("Título", { exact: true })).toHaveValue(title);
+  await page.getByLabel("Autores").fill("Autora Inventada");
+  await expect(page.getByLabel("Idioma")).toHaveValue("pt");
+  await page.getByLabel("Páginas").fill("123");
+  await page.getByRole("button", { name: "Cadastrar livro" }).click();
+  await page.waitForURL(/\/book\/TR[0-9A-Z]{14}$/);
+  await expect(page.getByRole("heading", { name: title })).toBeVisible();
+  await expect(page.getByText("Cadastrado por um leitor")).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    /noindex/,
+  );
+  await expect(page.getByText("Powered by Google")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Editar dados" }).click();
+  await page.getByLabel("Editora").fill("Editora do Teste");
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect(page.getByText("Dados do livro atualizados.")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Editora do Teste" }).first(),
+  ).toBeVisible();
+
+  const [row] = await sql(
+    `select "coverUrl", description, "pageCount" from "Book" where title = $1`,
+    [title],
+  );
+  expect(row).toEqual({ coverUrl: null, description: null, pageCount: 123 });
+
+  await page.goto(`/search?q=${encodeURIComponent(title)}`);
+  await expect(
+    page.getByRole("heading", { name: "Cadastrados por leitores" }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: title })).toBeVisible();
+});
+
+test("visitors are sent to login before registering a book", async ({
+  page,
+}) => {
+  await page.goto("/livro/novo?titulo=Teste");
+  await expect(page).toHaveURL(/\/auth\?next=/);
+});

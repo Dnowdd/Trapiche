@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { smartSearch } from "@/lib/google-books";
+import { manualBookIdByIsbn } from "@/lib/queries/manual-books";
 import { clientIp, rateLimited } from "@/lib/rate-limit";
 
 const validIsbn = (s: string) => {
@@ -27,6 +28,9 @@ export async function GET(
       { status: 429 },
     );
   const { works, google } = await smartSearch(isbn, 3);
-  const id = works[0]?.main.id ?? google[0]?.id ?? null;
+  const id =
+    works[0]?.main.id ??
+    google[0]?.id ??
+    (await manualBookIdByIsbn(isbn).catch(() => null));
   return NextResponse.json({ isbn, id });
 }

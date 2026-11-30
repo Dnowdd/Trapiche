@@ -8,6 +8,9 @@ import { getBookPage, openLibraryEquivalent } from "@/lib/queries/book";
 import { getViewerId } from "@/lib/session";
 import { authorHref } from "@/lib/links";
 import { isOpenLibraryId } from "@/lib/open-library";
+import { isManualId } from "@/lib/manual-books";
+import { canEditManualBook } from "@/lib/queries/manual-books";
+import ManualBookEditor from "@/components/books/manual-book-editor";
 import BookHero from "./_components/book-hero";
 import InLists from "./_components/in-lists";
 import MyReading from "./_components/my-reading";
@@ -59,6 +62,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: `/book/${book.id}` },
+    robots:
+      isManualId(book.id) && !book.curatedAt
+        ? { index: false, follow: true }
+        : undefined,
     keywords: [
       book.title,
       ...book.authors,
@@ -88,14 +95,19 @@ export default async function BookDetailPage({ params }: Props) {
   const book = await loadBook(id);
   const equivalent = book ? await openLibraryEquivalent(book) : null;
   if (equivalent) redirect(`/book/${equivalent}`);
-  const [data, quotes, series, tags, admin, loans] = await Promise.all([
-    getBookPage(id, viewerId),
-    getBookQuotes(id, viewerId),
-    getBookSeries(id, viewerId),
-    getBookTags(id, viewerId),
-    viewerId ? isAdmin(viewerId) : Promise.resolve(false),
-    getBookLoans(id, viewerId),
-  ]);
+  const [data, quotes, series, tags, admin, loans, ownEdit] = await Promise.all(
+    [
+      getBookPage(id, viewerId),
+      getBookQuotes(id, viewerId),
+      getBookSeries(id, viewerId),
+      getBookTags(id, viewerId),
+      viewerId ? isAdmin(viewerId) : Promise.resolve(false),
+      getBookLoans(id, viewerId),
+      viewerId && isManualId(id)
+        ? canEditManualBook(id, viewerId)
+        : Promise.resolve(false),
+    ],
+  );
   if (!data) notFound();
   const today = todayISO();
   const jsonLd = [
@@ -211,8 +223,25 @@ export default async function BookDetailPage({ params }: Props) {
               book={data.book}
               language={data.languageLabel}
               admin={
-                admin && isOpenLibraryId(data.book.id) ? (
+                admin &&
+                (isOpenLibraryId(data.book.id) || isManualId(data.book.id)) ? (
                   <BookEditor book={data.book} />
+                ) : ownEdit ? (
+                  <ManualBookEditor
+                    bookId={data.book.id}
+                    initial={{
+                      title: data.book.title,
+                      subtitle: data.book.subtitle ?? "",
+                      authors: data.book.authors.join(", "),
+                      publisher: data.book.publisher ?? "",
+                      publishedDate: data.book.publishedDate ?? "",
+                      pageCount: data.book.pageCount
+                        ? String(data.book.pageCount)
+                        : "",
+                      language: data.book.language ?? "",
+                      isbn: data.book.isbn13 ?? data.book.isbn10 ?? "",
+                    }}
+                  />
                 ) : null
               }
             />

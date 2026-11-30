@@ -49,6 +49,7 @@ model User {
   listMemberships  ListMember[]
   listItemsAdded   ListItem[]
   listFollows      ListFollow[]
+  addedBooks       Book[]           @relation("AddedBooks")
   activities       Activity[]
   notifications    Notification[]    @relation("NotificationRecipient")
   notified         Notification[]    @relation("NotificationActor")
@@ -174,6 +175,7 @@ model Book {
   seriesPosition     Float?
   curatedAt          DateTime?
   curatedById        String?
+  addedById          String?
   syncedAt           DateTime  @default(now())
   createdAt          DateTime  @default(now())
 
@@ -186,8 +188,10 @@ model Book {
   quotes     Quote[]
   loans      Loan[]
   work       Work?            @relation(fields: [workId], references: [id], onDelete: SetNull)
+  addedBy    User?            @relation("AddedBooks", fields: [addedById], references: [id], onDelete: SetNull)
 
   @@index([workId])
+  @@index([addedById])
 }
 
 model Work {

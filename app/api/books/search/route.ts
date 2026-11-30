@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sharpCover } from "@/lib/cover-url";
 import { smartSearch } from "@/lib/google-books";
+import { searchManualBooks } from "@/lib/queries/manual-books";
 import { clientIp, rateLimited } from "@/lib/rate-limit";
 import type { GoogleBooksVolume, SearchResult } from "@/lib/types/book";
 
@@ -19,10 +20,10 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const { works, authors, google } = await smartSearch(
-      q,
-      Math.min(maxResults, 40),
-    );
+    const [{ works, authors, google }, manual] = await Promise.all([
+      smartSearch(q, Math.min(maxResults, 40)),
+      searchManualBooks(q, 6).catch(() => []),
+    ]);
     const toResult = (
       main: GoogleBooksVolume,
       editions: number,
@@ -43,6 +44,15 @@ export async function GET(req: NextRequest) {
       items: works.map((w) => toResult(w.main, w.editions.length)),
       authors,
       google: google.map((v) => toResult(v, 1)),
+      readers: manual.map((b): SearchResult => ({
+        id: b.id,
+        title: b.title,
+        authors: b.authors,
+        year: b.publishedDate?.slice(0, 4) ?? null,
+        publisher: b.publisher,
+        coverUrl: null,
+        editions: 1,
+      })),
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Erro desconhecido";

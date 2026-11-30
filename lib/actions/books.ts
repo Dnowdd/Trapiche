@@ -1,10 +1,22 @@
 "use server";
 
+import { ensureBook } from "../books";
 import { db } from "../db";
-import { isOpenLibraryId } from "../open-library";
+import { cleanAuthor, workKey } from "../editions";
+import {
+  MANUAL_DAILY_LIMIT,
+  isManualId,
+  newManualId,
+  parseBookFields,
+  parseIsbn,
+  textField,
+} from "../manual-books";
+import { editionIdByIsbn, isOpenLibraryId } from "../open-library";
+import { canEditManualBook } from "../queries/manual-books";
 import { isAdmin } from "../queries/reports";
 import { revalidate } from "../revalidate";
-import { fail, withUser } from "./result";
+import { linkWork } from "../works";
+import { fail, throttle, withUser } from "./result";
 
 export interface BookEdit {
   title: string;
@@ -18,16 +30,30 @@ export interface BookEdit {
   coverUrl?: string;
 }
 
-const text = (v: unknown, max: number, label: string) => {
-  const s = String(v ?? "").trim();
-  if (s.length > max) fail(`${label}: no máximo ${max} caracteres.`);
-  return s || null;
-};
+export interface ManualBookInput {
+  title: string;
+  subtitle?: string;
+  authors: string;
+  publisher?: string;
+  publishedDate?: string;
+  pageCount?: number | string | null;
+  language?: string;
+  isbn?: string;
+}
+
+async function relinkWork(bookId: string) {
+  if (!isManualId(bookId)) return;
+  const book = await db.book.update({
+    where: { id: bookId },
+    data: { workId: null },
+  });
+  await linkWork(book).catch(() => null);
+}
 
 export async function updateBookData(bookId: string, input: BookEdit) {
   return withUser(async (userId) => {
     if (!(await isAdmin(userId))) fail("Sem permissão.");
-    if (!isOpenLibraryId(bookId))
+    if (!isOpenLibraryId(bookId) && !isManualId(bookId))
       fail(
         "Livros do Google Books não podem ser editados. Troque para a edição do Open Library.",
       );
@@ -37,53 +63,27 @@ export async function updateBookData(bookId: string, input: BookEdit) {
     });
     if (!exists) fail("Livro não encontrado.");
 
-    const title = text(input.title, 300, "Título");
-    if (!title) fail("Informe o título.");
-    const authors = String(input.authors ?? "")
-      .split(",")
-      .map((a) => a.trim())
-      .filter(Boolean)
-      .slice(0, 10);
-    if (!authors.length) fail("Informe pelo menos um autor.");
-    if (authors.some((a) => a.length > 200))
-      fail("Nome de autor longo demais.");
-    const publishedDate = text(input.publishedDate, 10, "Ano");
-    if (publishedDate && !/^\d{4}(-\d{2}(-\d{2})?)?$/.test(publishedDate))
-      fail("Use o ano (2024) ou a data (2024-05-10).");
-    const rawPages = input.pageCount;
-    let pageCount: number | null = null;
-    if (
-      rawPages !== null &&
-      rawPages !== undefined &&
-      String(rawPages).trim()
-    ) {
-      pageCount = Number(rawPages);
-      if (!Number.isInteger(pageCount) || pageCount < 1 || pageCount > 20000)
-        fail("Informe um número de páginas válido.");
-    }
-    const coverUrl = text(input.coverUrl, 500, "Capa");
+    const fields = parseBookFields(input);
+    const coverUrl = textField(input.coverUrl, 500, "Capa");
     if (coverUrl && !/^https:\/\/covers\.openlibrary\.org\/b\//.test(coverUrl))
       fail(
         "Use uma capa do Open Library (https://covers.openlibrary.org/b/…).",
       );
-    const language = text(input.language, 10, "Idioma");
+    const description = String(input.description ?? "").trim() || null;
+    if (description && description.length > 8000)
+      fail("Sinopse: no máximo 8000 caracteres.");
 
     await db.book.update({
       where: { id: bookId },
       data: {
-        title,
-        subtitle: text(input.subtitle, 300, "Subtítulo"),
-        authors,
-        publisher: text(input.publisher, 200, "Editora"),
-        publishedDate,
-        pageCount,
-        language,
-        description: text(input.description, 8000, "Sinopse"),
+        ...fields,
+        description,
         coverUrl,
         curatedAt: new Date(),
         curatedById: userId,
       },
     });
+    await relinkWork(bookId);
     revalidate();
   });
 }
@@ -95,6 +95,65 @@ export async function releaseBookCuration(bookId: string) {
       where: { id: bookId },
       data: { curatedAt: null, curatedById: null, syncedAt: new Date(0) },
     });
+    revalidate();
+  });
+}
+
+export async function createManualBook(input: ManualBookInput) {
+  return withUser(async (userId) => {
+    const fields = parseBookFields(input);
+    const { isbn13, isbn10 } = parseIsbn(input.isbn);
+
+    if (isbn13) {
+      const stored = await db.book.findFirst({
+        where: { OR: [{ isbn13 }, ...(isbn10 ? [{ isbn10 }] : [])] },
+        orderBy: { createdAt: "asc" },
+        select: { id: true },
+      });
+      if (stored) return { id: stored.id, existing: true };
+      const openId = await editionIdByIsbn(isbn13, fields.title).catch(
+        () => null,
+      );
+      const open = openId ? await ensureBook(openId).catch(() => null) : null;
+      if (open) return { id: open.id, existing: true };
+    }
+
+    const key = workKey(fields.title, cleanAuthor(fields.authors[0]));
+    const mine = await db.book.findFirst({
+      where: { addedById: userId, work: { key } },
+      select: { id: true },
+    });
+    if (mine) return { id: mine.id, existing: true };
+
+    await throttle(userId, "manual-book", MANUAL_DAILY_LIMIT, 86_400_000);
+    const book = await db.book.create({
+      data: { id: newManualId(), ...fields, isbn13, isbn10, addedById: userId },
+    });
+    await linkWork(book).catch(() => null);
+    revalidate();
+    return { id: book.id, existing: false };
+  });
+}
+
+export async function updateManualBook(bookId: string, input: ManualBookInput) {
+  return withUser(async (userId) => {
+    if (!(await canEditManualBook(bookId, userId)))
+      fail(
+        "Outros leitores já usam este livro. Peça a correção pelo link “Dados errados?”.",
+      );
+    const fields = parseBookFields(input);
+    const { isbn13, isbn10 } = parseIsbn(input.isbn);
+    if (isbn13) {
+      const clash = await db.book.count({
+        where: { isbn13, id: { not: bookId } },
+      });
+      if (clash) fail("Já existe um livro com esse ISBN no Trapiche.");
+    }
+    await db.book.update({
+      where: { id: bookId },
+      data: { ...fields, isbn13, isbn10 },
+    });
+    await relinkWork(bookId);
     revalidate();
   });
 }

@@ -13,9 +13,11 @@ import {
 import { toast } from "@/components/shared/toast";
 import { useAction } from "@/components/reading/use-action";
 import { releaseBookCuration, updateBookData } from "@/lib/actions/books";
+import { isManualId } from "@/lib/manual-books";
 import type { BookPageData } from "@/lib/queries/book";
 
 export default function BookEditor({ book }: { book: BookPageData["book"] }) {
+  const manual = isManualId(book.id);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({
     title: book.title,
@@ -55,7 +57,11 @@ export default function BookEditor({ book }: { book: BookPageData["book"] }) {
           onOpenChange={setOpen}
           eyebrow="Moderação"
           title="Corrigir dados do livro"
-          description="Depois de salvar, o Trapiche para de atualizar esta edição pelo Open Library."
+          description={
+            manual
+              ? "Livro cadastrado por um leitor. Depois de salvar, ele aparece como conferido pela equipe e entra nos buscadores."
+              : "Depois de salvar, o Trapiche para de atualizar esta edição pelo Open Library."
+          }
           width={620}
         >
           <form
@@ -122,7 +128,7 @@ export default function BookEditor({ book }: { book: BookPageData["book"] }) {
               />
             </FormField>
             <FormActions>
-              {book.curatedAt && (
+              {book.curatedAt && !manual && (
                 <Button
                   type="button"
                   variant="ghost"

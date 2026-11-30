@@ -22,6 +22,7 @@ import {
   withoutOpenLibraryDuplicates,
 } from "../open-library";
 import { findEditions, searchBooks } from "../google-books";
+import { isManualId } from "../manual-books";
 import {
   addDays,
   daysBetween,
@@ -287,7 +288,7 @@ export async function editionsOf(book: BookData) {
       year: row.publishedDate?.slice(0, 4) ?? null,
       pages: row.pageCount,
       language: languageLabel(row.language),
-      fromGoogle: !isOpenLibraryId(row.id),
+      fromGoogle: !isOpenLibraryId(row.id) && !isManualId(row.id),
     })),
   );
 }
@@ -597,7 +598,7 @@ export async function getBookPage(id: string, viewerId: string | null) {
 }
 
 export async function openLibraryEquivalent(book: BookData) {
-  if (isOpenLibraryId(book.id)) return null;
+  if (isOpenLibraryId(book.id) || isManualId(book.id)) return null;
   const isbns = [toIsbn13(book.isbn13), toIsbn13(book.isbn10)].filter(
     (x): x is string => Boolean(x),
   );

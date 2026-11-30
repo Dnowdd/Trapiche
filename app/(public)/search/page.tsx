@@ -5,6 +5,7 @@ import { bestCover } from "@/lib/cover-probe";
 import { smartSearch } from "@/lib/google-books";
 import { authorHref } from "@/lib/links";
 import { initialsOf } from "@/lib/queries/book";
+import { searchManualBooks } from "@/lib/queries/manual-books";
 import type { GoogleBooksVolume } from "@/lib/types/book";
 import WorksGrid, { GoogleWorks } from "../_components/works-grid";
 
@@ -37,7 +38,21 @@ export default async function SearchPage({ searchParams }: Props) {
   const { q = "", lang } = await searchParams;
   const query = q.trim();
   const onlyPt = lang === "pt";
-  const result = query.length >= 2 ? await smartSearch(query, 40) : null;
+  const [result, manual] =
+    query.length >= 2
+      ? await Promise.all([
+          smartSearch(query, 40),
+          searchManualBooks(query).catch(() => []),
+        ])
+      : [null, []];
+  const readers = manual.map((b) => ({
+    cover: toCover(b),
+    year: b.publishedDate?.slice(0, 4) ?? null,
+    editions: 1,
+  }));
+  const addHref = `/livro/novo?${new URLSearchParams(
+    /^[\d\s-]{10,17}[xX]?$/.test(query) ? { isbn: query } : { titulo: query },
+  )}`;
 
   const works = result
     ? await Promise.all(
@@ -125,13 +140,48 @@ export default async function SearchPage({ searchParams }: Props) {
           </section>
         )}
 
-        {result && works.length === 0 && google.length === 0 && (
-          <p className="mt-10 text-[14px] text-(--ink-3)">
-            Nada encontrado. Tente outro termo, o nome do autor ou o ISBN.
-          </p>
+        {result &&
+          works.length === 0 &&
+          google.length === 0 &&
+          readers.length === 0 && (
+            <p className="mt-10 text-[14px] text-(--ink-3)">
+              Nada encontrado. Tente outro termo, o nome do autor ou o ISBN.
+            </p>
+          )}
+
+        {readers.length > 0 && (
+          <section className="mt-14 pt-10 border-t border-(--rule)">
+            <div className="font-mono text-[11px] text-(--ink-4) tracking-[0.06em] uppercase mb-1">
+              Catálogo do Trapiche
+            </div>
+            <h2 className="m-0 mb-5 text-[20px] font-bold tracking-[-0.015em] text-(--ink)">
+              Cadastrados por leitores
+            </h2>
+            <WorksGrid works={readers} showAuthor />
+          </section>
         )}
 
         <GoogleWorks works={google} showAuthor />
+
+        {result && (
+          <div className="mt-14 flex flex-wrap items-center justify-between gap-4 rounded-[14px] border border-[rgba(var(--ink-rgb),0.08)] bg-(--cream-card) px-5 py-4">
+            <div className="min-w-0">
+              <div className="text-[14px] font-semibold text-(--ink-2)">
+                Não achou o livro?
+              </div>
+              <div className="text-[13px] text-(--ink-3)">
+                Cadastre com título, autor e ISBN. Leva um minuto.
+              </div>
+            </div>
+            <Link
+              prefetch={false}
+              href={addHref}
+              className="h-10 px-4 rounded-[10px] bg-(--ink-2) text-(--yellow) text-[13px] font-semibold inline-flex items-center"
+            >
+              Cadastrar livro
+            </Link>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -35,6 +35,7 @@ interface Found {
   items: SearchResult[];
   authors: { name: string; works: number }[];
   google: SearchResult[];
+  readers: SearchResult[];
   failed?: boolean;
   limited?: boolean;
 }
@@ -74,6 +75,7 @@ export default function HeaderSearch() {
           items: [],
           authors: [],
           google: [],
+          readers: [],
           failed: true,
           limited: true,
         });
@@ -86,6 +88,7 @@ export default function HeaderSearch() {
         items: data.items ?? [],
         authors: data.authors ?? [],
         google: data.google ?? [],
+        readers: data.readers ?? [],
       });
       setOpen(true);
       setFocusedIdx(-1);
@@ -96,6 +99,7 @@ export default function HeaderSearch() {
           items: [],
           authors: [],
           google: [],
+          readers: [],
           failed: true,
         });
     } finally {
@@ -165,6 +169,7 @@ export default function HeaderSearch() {
         ...found.authors.map((a) => ({ kind: "author" as const, ...a })),
         ...found.items.map((item) => ({ kind: "book" as const, item })),
         ...found.google.map((item) => ({ kind: "book" as const, item })),
+        ...found.readers.map((item) => ({ kind: "book" as const, item })),
       ]
     : [];
   const fresh = found?.query === trimmed;
@@ -366,6 +371,26 @@ export default function HeaderSearch() {
                     return (
                       <BookRow
                         key={`g-${item.id}`}
+                        item={item}
+                        active={i === focusedIdx}
+                        onSelect={() => go({ kind: "book", item })}
+                        onHover={() => setFocusedIdx(i)}
+                      />
+                    );
+                  })}
+                </Group>
+              )}
+              {found.readers.length > 0 && (
+                <Group label="Cadastrados por leitores">
+                  {found.readers.map((item, j) => {
+                    const i =
+                      found.authors.length +
+                      found.items.length +
+                      found.google.length +
+                      j;
+                    return (
+                      <BookRow
+                        key={`r-${item.id}`}
                         item={item}
                         active={i === focusedIdx}
                         onSelect={() => go({ kind: "book", item })}

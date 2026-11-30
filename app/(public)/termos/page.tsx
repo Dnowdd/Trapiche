@@ -93,6 +93,17 @@ export default function TermsPage() {
         autores e editoras.
       </p>
 
+      <h2>Livros cadastrados por leitores</h2>
+      <p>
+        Quando um livro não está no catálogo, você pode cadastrá-lo com os dados
+        da ficha catalográfica: título, autor, editora, ano, páginas e ISBN. O
+        cadastro é público e outros leitores podem usar o mesmo livro. Você é
+        responsável pelo que informa. Não cadastre capas, sinopses, trechos ou
+        qualquer conteúdo protegido de terceiros, nem livros que não existem. A
+        equipe pode corrigir, unir ou remover cadastros, e quem tiver direitos
+        sobre uma obra pode pedir a correção ou a retirada pelo suporte.
+      </p>
+
       <h2>Links de compra</h2>
       <p>
         A página de cada livro tem links para lojas e sebos. Alguns podem ser

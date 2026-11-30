@@ -37,6 +37,7 @@ export async function GET() {
     challenges,
     assistantThreads,
     assistantUsage,
+    addedBooks,
   ] = await Promise.all([
     db.user.findUniqueOrThrow({
       where: { id: userId },
@@ -310,6 +311,22 @@ export async function GET() {
       orderBy: { day: "asc" },
       select: { day: true, messages: true },
     }),
+    db.book.findMany({
+      where: { addedById: userId },
+      orderBy: { createdAt: "asc" },
+      select: {
+        id: true,
+        title: true,
+        subtitle: true,
+        authors: true,
+        publisher: true,
+        publishedDate: true,
+        pageCount: true,
+        language: true,
+        isbn13: true,
+        createdAt: true,
+      },
+    }),
   ]);
 
   const dataUri = (mimeType: string, data: Uint8Array) =>
@@ -366,6 +383,7 @@ export async function GET() {
       loginSessions: authSessions,
       loans,
       challenges,
+      addedBooks,
       assistant: {
         conversations: assistantThreads.map((t) => ({
           title: t.title,

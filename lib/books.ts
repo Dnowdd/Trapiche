@@ -3,6 +3,7 @@ import { db } from "./db";
 import { bestCover } from "./cover-probe";
 import { linkWork } from "./works";
 import { autoLinkSeries } from "./series";
+import { isManualId } from "./manual-books";
 import { coverUrl, getVolume } from "./google-books";
 import {
   getOpenLibraryBook,
@@ -132,6 +133,7 @@ export function volumeToRow(v: GoogleBooksVolume) {
 export type BookData = ReturnType<typeof volumeToRow> & {
   syncedAt: Date;
   curatedAt?: Date | null;
+  addedById?: string | null;
 };
 
 const OPEN_DATA_STALE_MS = 30 * 86_400_000;
@@ -148,9 +150,12 @@ async function syncBook(id: string, persist: boolean) {
   const openData = isOpenLibraryId(id);
   const staleMs = openData ? OPEN_DATA_STALE_MS : GOOGLE_STALE_MS;
   const cached = await db.book.findUnique({ where: { id } });
+  if (!cached && isManualId(id)) return { cached, fresh: null };
   if (
     cached &&
-    (cached.curatedAt || Date.now() - cached.syncedAt.getTime() < staleMs)
+    (isManualId(id) ||
+      cached.curatedAt ||
+      Date.now() - cached.syncedAt.getTime() < staleMs)
   ) {
     if (!cached.workId)
       cached.workId = await linkWork(cached).catch(() => null);

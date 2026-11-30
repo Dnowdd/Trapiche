@@ -2,6 +2,7 @@ import Link from "next/link";
 import { publisherHref } from "@/lib/links";
 import { fmtAgo } from "@/lib/dates";
 import { fmtPublished } from "@/lib/books";
+import { isManualId } from "@/lib/manual-books";
 import { isOpenLibraryId } from "@/lib/open-library";
 import type { BookPageData } from "@/lib/queries/book";
 import { SectionHeader } from "./section-header";
@@ -42,7 +43,7 @@ export default function TechDetails({
     </div>
   );
 
-  if (rows.length === 0)
+  if (rows.length === 0 && !isManualId(book.id))
     return (
       <section data-screen-label="Ficha técnica">
         <SectionHeader eyebrow="Ficha técnica" title="Esta edição" small />
@@ -53,35 +54,43 @@ export default function TechDetails({
   return (
     <section data-screen-label="Ficha técnica">
       <SectionHeader eyebrow="Ficha técnica" title="Esta edição" small />
-      <dl className="m-0 bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.07)] rounded-[14px] px-5 py-1 grid sm:grid-cols-2 sm:gap-x-10">
-        {rows.map((r) => (
-          <div
-            key={r.label}
-            className="flex justify-between gap-4 py-2.5 border-b border-(--rule) last:border-b-0 sm:[&:nth-last-child(2):nth-child(odd)]:border-b-0"
-          >
-            <dt className="text-[12px] text-(--ink-4) shrink-0">{r.label}</dt>
-            <dd
-              className={[
-                "m-0 text-right text-(--ink-2) font-medium min-w-0 break-words",
-                r.mono ? "font-mono text-[12px]" : "text-[13px]",
-              ].join(" ")}
+      {rows.length > 0 && (
+        <dl className="m-0 bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.07)] rounded-[14px] px-5 py-1 grid sm:grid-cols-2 sm:gap-x-10">
+          {rows.map((r) => (
+            <div
+              key={r.label}
+              className="flex justify-between gap-4 py-2.5 border-b border-(--rule) last:border-b-0 sm:[&:nth-last-child(2):nth-child(odd)]:border-b-0"
             >
-              {"href" in r && r.href ? (
-                <Link
-                  prefetch={false}
-                  href={r.href}
-                  className="hover:underline underline-offset-2"
-                >
-                  {r.value}
-                </Link>
-              ) : (
-                r.value
-              )}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      {isOpenLibraryId(book.id) ? (
+              <dt className="text-[12px] text-(--ink-4) shrink-0">{r.label}</dt>
+              <dd
+                className={[
+                  "m-0 text-right text-(--ink-2) font-medium min-w-0 break-words",
+                  r.mono ? "font-mono text-[12px]" : "text-[13px]",
+                ].join(" ")}
+              >
+                {"href" in r && r.href ? (
+                  <Link
+                    prefetch={false}
+                    href={r.href}
+                    className="hover:underline underline-offset-2"
+                  >
+                    {r.value}
+                  </Link>
+                ) : (
+                  r.value
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {isManualId(book.id) ? (
+        <div className="mt-2 text-[11px] text-(--ink-5)">
+          {book.curatedAt
+            ? "Cadastrado por um leitor e conferido pela equipe"
+            : "Cadastrado por um leitor. Os dados ainda não foram conferidos pela equipe."}
+        </div>
+      ) : isOpenLibraryId(book.id) ? (
         <div className="mt-2 text-[11px] text-(--ink-5)">
           Via{" "}
           <a

@@ -1,3 +1,4 @@
+import { isManualId } from "../manual-books";
 import { isOpenLibraryId } from "../open-library";
 import { appUrl } from "../emails/layout";
 
@@ -24,10 +25,11 @@ export function apiBook(b: {
   publishedDate: string | null;
   coverUrl: string | null;
 }) {
-  const open = isOpenLibraryId(b.id);
+  const manual = isManualId(b.id);
+  const open = manual || isOpenLibraryId(b.id);
   return {
     id: b.id,
-    source: open ? "open_library" : "google_books",
+    source: manual ? "reader" : open ? "open_library" : "google_books",
     title: b.title,
     authors: b.authors,
     isbn13: b.isbn13,

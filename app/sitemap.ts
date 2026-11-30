@@ -11,6 +11,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const url = (path: string) => new URL(path, base()).toString();
   const [books, lists, users, series, quotes, reviewed] = await Promise.all([
     db.book.findMany({
+      where: { OR: [{ addedById: null }, { curatedAt: { not: null } }] },
       orderBy: { syncedAt: "desc" },
       take: 20000,
       select: { id: true, authors: true, syncedAt: true },

@@ -7,6 +7,7 @@ import {
   Download,
   FileUp,
   Library,
+  Plus,
   Search,
   Star,
   Tags,
@@ -194,7 +195,7 @@ function Progress({
         {state.problems.length > 0 && !running && (
           <div className="mt-5">
             <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-(--ink-4) mb-2">
-              Esses ficaram de fora · adicione pela busca
+              Esses ficaram de fora · busque de novo ou cadastre
             </div>
             <ul className="m-0 p-0 list-none max-h-80 overflow-y-auto rounded-[12px] border border-[rgba(var(--ink-rgb),0.08)] divide-y divide-(--rule)">
               {state.problems.map((p) => (
@@ -212,14 +213,28 @@ function Progress({
                         .join(" · ") || "sem autor"}
                     </div>
                   </div>
-                  <Link
-                    prefetch={false}
-                    href={`/search?q=${encodeURIComponent(p.isbn ?? [p.title, p.author].filter(Boolean).join(" "))}`}
-                    target="_blank"
-                    className="shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[rgba(var(--ink-rgb),0.18)] text-[12px] text-(--ink-2) hover:bg-(--yellow-soft)"
-                  >
-                    <Search size={13} /> Buscar
-                  </Link>
+                  <div className="shrink-0 flex flex-wrap justify-end gap-1.5">
+                    <Link
+                      prefetch={false}
+                      href={`/search?q=${encodeURIComponent(p.isbn ?? [p.title, p.author].filter(Boolean).join(" "))}`}
+                      target="_blank"
+                      className="shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[rgba(var(--ink-rgb),0.18)] text-[12px] text-(--ink-2) hover:bg-(--yellow-soft)"
+                    >
+                      <Search size={13} /> Buscar
+                    </Link>
+                    <Link
+                      prefetch={false}
+                      href={`/livro/novo?${new URLSearchParams({
+                        titulo: p.title,
+                        ...(p.author ? { autor: p.author } : {}),
+                        ...(p.isbn ? { isbn: p.isbn } : {}),
+                      })}`}
+                      target="_blank"
+                      className="shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[rgba(var(--ink-rgb),0.18)] text-[12px] text-(--ink-2) hover:bg-(--yellow-soft)"
+                    >
+                      <Plus size={13} /> Cadastrar
+                    </Link>
+                  </div>
                 </li>
               ))}
             </ul>

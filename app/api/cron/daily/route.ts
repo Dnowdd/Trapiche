@@ -34,6 +34,7 @@ export async function GET(req: NextRequest) {
   const stale = await db.book.findMany({
     where: {
       syncedAt: { lt: dayAgo },
+      addedById: null,
       NOT: { AND: [{ id: { startsWith: "OL" } }, { id: { endsWith: "M" } }] },
     },
     orderBy: { syncedAt: "asc" },
