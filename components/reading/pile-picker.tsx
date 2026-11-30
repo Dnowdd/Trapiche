@@ -10,6 +10,7 @@ import { Button } from "@/components/shared/form";
 import { toast } from "@/components/shared/toast";
 import { useAction } from "@/components/reading/use-action";
 import { setShelfStatus } from "@/lib/actions/shelf";
+import { todayISO } from "@/lib/dates";
 import type { Book } from "@/lib/types/book";
 import { cn } from "@/lib/utils";
 
@@ -198,7 +199,7 @@ export default function PilePicker({
                   run(
                     () =>
                       setShelfStatus(pick.book.id, "READING", {
-                        startedAt: new Date().toISOString().slice(0, 10),
+                        startedAt: todayISO(),
                       }),
                     () => {
                       toast(`Boa leitura com ${pick.book.title}!`);
