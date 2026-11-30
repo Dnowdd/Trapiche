@@ -38,6 +38,7 @@ test("shelve a book, tag it and save a quote", async ({ page }) => {
     .click();
   await page.getByPlaceholder("“Viver é muito perigoso.”").fill(quote);
   await page.getByRole("button", { name: "Guardar citação" }).last().click();
+  await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page.getByText(quote)).toBeVisible();
 
   await page.goto(`/u/${user.handle}?tab=citacoes`);
