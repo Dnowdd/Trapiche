@@ -11,7 +11,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const url = (path: string) => new URL(path, base()).toString();
   const [books, lists, users, series, quotes, reviewed] = await Promise.all([
     db.book.findMany({
-      where: { OR: [{ addedById: null }, { curatedAt: { not: null } }] },
+      where: {
+        AND: [
+          { OR: [{ addedById: null }, { curatedAt: { not: null } }] },
+          {
+            OR: [
+              { shelf: { some: {} } },
+              { reviews: { some: { hiddenAt: null } } },
+              { quotes: { some: { private: false, hiddenAt: null } } },
+              { listItems: { some: { list: { visibility: "PUBLIC" } } } },
+            ],
+          },
+        ],
+      },
       orderBy: { syncedAt: "desc" },
       take: 20000,
       select: { id: true, authors: true, syncedAt: true },
@@ -25,7 +37,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       select: { handle: true, updatedAt: true },
     }),
     db.series.findMany({
-      where: { works: { some: {} } },
+      where: {
+        works: {
+          some: {
+            work: {
+              books: {
+                some: {
+                  OR: [
+                    { shelf: { some: {} } },
+                    { reviews: { some: { hiddenAt: null } } },
+                  ],
+                },
+              },
+            },
+          },
+        },
+      },
       select: { slug: true, updatedAt: true },
     }),
     db.quote.findMany({
