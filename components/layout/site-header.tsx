@@ -1,8 +1,9 @@
+import { Suspense } from "react";
 import { getSession } from "@/lib/session";
 import { assistantEnabled } from "@/lib/assistant/config";
-import Header from "./header";
+import Header, { HeaderPlaceholder } from "./header";
 
-export default async function SiteHeader() {
+async function SessionHeader() {
   const session = await getSession();
   const u = session?.user;
   return (
@@ -20,5 +21,13 @@ export default async function SiteHeader() {
           : null
       }
     />
+  );
+}
+
+export default function SiteHeader() {
+  return (
+    <Suspense fallback={<HeaderPlaceholder />}>
+      <SessionHeader />
+    </Suspense>
   );
 }

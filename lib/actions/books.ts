@@ -15,6 +15,7 @@ import { editionIdByIsbn, isOpenLibraryId } from "../open-library";
 import { canEditManualBook } from "../queries/manual-books";
 import { isAdmin } from "../queries/reports";
 import { revalidate } from "../revalidate";
+import { expireBooks } from "../cache-tags";
 import { linkWork } from "../works";
 import { fail, throttle, withUser } from "./result";
 
@@ -83,7 +84,9 @@ export async function updateBookData(bookId: string, input: BookEdit) {
         curatedById: userId,
       },
     });
+    await expireBooks([bookId]);
     await relinkWork(bookId);
+    await expireBooks([bookId]);
     revalidate();
   });
 }
@@ -95,6 +98,7 @@ export async function releaseBookCuration(bookId: string) {
       where: { id: bookId },
       data: { curatedAt: null, curatedById: null, syncedAt: new Date(0) },
     });
+    await expireBooks([bookId]);
     revalidate();
   });
 }
@@ -153,7 +157,9 @@ export async function updateManualBook(bookId: string, input: ManualBookInput) {
       where: { id: bookId },
       data: { ...fields, isbn13, isbn10 },
     });
+    await expireBooks([bookId]);
     await relinkWork(bookId);
+    await expireBooks([bookId]);
     revalidate();
   });
 }

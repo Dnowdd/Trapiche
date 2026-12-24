@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidate } from "../revalidate";
+import { expireQuote } from "../cache-tags";
 import { db } from "../db";
 import { ensureBook } from "../books";
 import { fail, throttle, withUser } from "./result";
@@ -20,6 +21,7 @@ export async function addQuote(bookId: string, input: QuoteInput) {
       data: { ...data, userId, bookId },
       select: { id: true },
     });
+    await expireQuote(quote.id, bookId);
     revalidate();
     return quote;
   });
@@ -28,18 +30,25 @@ export async function addQuote(bookId: string, input: QuoteInput) {
 export async function updateQuote(quoteId: string, input: QuoteInput) {
   return withUser(async (userId) => {
     const data = parseQuote(input);
-    const { count } = await db.quote.updateMany({
+    const current = await db.quote.findFirst({
       where: { id: quoteId, userId },
-      data,
+      select: { bookId: true },
     });
-    if (!count) fail("Essa citação não existe mais.");
+    if (!current) fail("Essa citação não existe mais.");
+    await db.quote.update({ where: { id: quoteId }, data });
+    await expireQuote(quoteId, current.bookId);
     revalidate();
   });
 }
 
 export async function deleteQuote(quoteId: string) {
   return withUser(async (userId) => {
+    const current = await db.quote.findFirst({
+      where: { id: quoteId, userId },
+      select: { bookId: true },
+    });
     await db.quote.deleteMany({ where: { id: quoteId, userId } });
+    if (current) await expireQuote(quoteId, current.bookId);
     revalidate();
   });
 }

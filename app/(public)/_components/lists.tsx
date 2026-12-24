@@ -1,3 +1,4 @@
+import { cacheLife } from "next/cache";
 import { type CSSProperties } from "react";
 import Avatar from "@/components/shared/avatar";
 import Link from "next/link";
@@ -30,6 +31,8 @@ const STACK_POSITIONS: CSSProperties[] = [
 ];
 
 const Lists = async () => {
+  "use cache";
+  cacheLife("hours");
   const lists = await getHomeLists(3);
 
   return (

@@ -46,6 +46,27 @@ export interface HeaderUser {
   isAdmin?: boolean | null;
 }
 
+const headerCls =
+  "flex flex-wrap md:flex-nowrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3 sm:px-8 md:h-19 md:py-0 lg:px-18.75 bg-(--yellow)";
+const logoCls =
+  "text-[24px] md:text-[30px] font-extrabold tracking-[-0.02em] text-(--ink-2) flex items-baseline gap-2";
+const actionsCls = "flex items-center gap-3 md:gap-4 md:order-last";
+
+export function HeaderPlaceholder() {
+  return (
+    <header className={headerCls} data-screen-label="00 Header">
+      <Link href="/" className={logoCls}>
+        Trapiche
+      </Link>
+      <HeaderSearch />
+      <div className={actionsCls}>
+        <ThemeToggle />
+        <div aria-hidden className="h-9 w-47" />
+      </div>
+    </header>
+  );
+}
+
 const Header = ({
   initialUser,
   assistant = false,
@@ -70,20 +91,14 @@ const Header = ({
   };
 
   return (
-    <header
-      className="flex flex-wrap md:flex-nowrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3 sm:px-8 md:h-19 md:py-0 lg:px-18.75 bg-(--yellow)"
-      data-screen-label="00 Header"
-    >
-      <Link
-        href="/"
-        className="text-[24px] md:text-[30px] font-extrabold tracking-[-0.02em] text-(--ink-2) flex items-baseline gap-2"
-      >
+    <header className={headerCls} data-screen-label="00 Header">
+      <Link href="/" className={logoCls}>
         Trapiche
       </Link>
 
       <HeaderSearch />
 
-      <div className="flex items-center gap-3 md:gap-4 md:order-last">
+      <div className={actionsCls}>
         <ThemeToggle />
         {user ? (
           <>

@@ -1,9 +1,9 @@
-import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
 export async function markImage(px: number, rounded: boolean) {
-  const font = await readFile(
+  const font = readFileSync(
     join(process.cwd(), "assets/fonts/fraunces-latin-800-normal.ttf"),
   );
   return new ImageResponse(

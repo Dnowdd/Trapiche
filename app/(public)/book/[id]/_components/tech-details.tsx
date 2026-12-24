@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { publisherHref } from "@/lib/links";
-import { fmtAgo } from "@/lib/dates";
 import { fmtPublished } from "@/lib/books";
 import { isManualId } from "@/lib/manual-books";
 import { isOpenLibraryId } from "@/lib/open-library";
@@ -10,10 +9,12 @@ import { SectionHeader } from "./section-header";
 export default function TechDetails({
   book,
   language,
+  updated,
   admin,
 }: {
   book: BookPageData["book"];
   language: string | null;
+  updated: string;
   admin?: React.ReactNode;
 }) {
   const rows = [
@@ -101,7 +102,7 @@ export default function TechDetails({
           >
             Open Library
           </a>{" "}
-          · atualizado {fmtAgo(book.syncedAt)}
+          · atualizado {updated}
         </div>
       ) : (
         <div className="mt-2 flex items-center gap-3 text-[11px] text-(--ink-5)">

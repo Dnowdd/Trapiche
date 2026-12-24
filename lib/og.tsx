@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { CSSProperties, ReactNode } from "react";
 import { ImageResponse } from "next/og";
@@ -33,25 +33,23 @@ const FONT_FILES = [
   ["Mono", "jetbrains-mono-latin-500-normal.ttf", 500, "normal"],
 ] as const;
 
-let fontsPromise: Promise<
-  {
-    name: string;
-    data: Buffer;
-    weight: 400 | 500 | 600 | 800;
-    style: "normal" | "italic";
-  }[]
-> | null = null;
+let loadedFonts:
+  | {
+      name: string;
+      data: Buffer;
+      weight: 400 | 500 | 600 | 800;
+      style: "normal" | "italic";
+    }[]
+  | null = null;
 
 function fonts() {
-  fontsPromise ??= Promise.all(
-    FONT_FILES.map(async ([name, file, weight, style]) => ({
-      name,
-      data: await readFile(join(process.cwd(), "assets/fonts", file)),
-      weight,
-      style,
-    })),
-  );
-  return fontsPromise;
+  loadedFonts ??= FONT_FILES.map(([name, file, weight, style]) => ({
+    name,
+    data: readFileSync(join(process.cwd(), "assets/fonts", file)),
+    weight,
+    style,
+  }));
+  return loadedFonts;
 }
 
 export async function ogImage(
@@ -61,7 +59,7 @@ export async function ogImage(
 ) {
   return new ImageResponse(node as React.ReactElement, {
     ...size,
-    fonts: await fonts(),
+    fonts: fonts(),
     headers: {
       "Cache-Control":
         "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",

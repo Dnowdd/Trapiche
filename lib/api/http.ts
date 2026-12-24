@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { db } from "../db";
 import { consumeRateLimit, type RateLimitResult } from "../rate-limit";
@@ -178,6 +179,7 @@ export function apiRoute<P>(
         headers: { "Cache-Control": "no-store", ...rateHeaders(rate) },
       });
     } catch (err) {
+      unstable_rethrow(err);
       if (err instanceof ApiError)
         return errorResponse(err, rate ? rateHeaders(rate) : {});
       console.error("[api] unexpected error", err);

@@ -1,7 +1,8 @@
+import { cacheLife } from "next/cache";
 import {
-  cachedByAuthor,
-  cachedEditionsOf,
-  cachedRelatedBooks,
+  byAuthor,
+  editionsOf,
+  relatedBooks,
   type BookPageData,
 } from "@/lib/queries/book";
 import ByAuthor from "./by-author";
@@ -10,6 +11,8 @@ import Related from "./related";
 
 type Book = BookPageData["book"];
 
+const BLOCK_LIFE = { stale: 300, revalidate: 43_200, expire: 604_800 };
+
 export async function EditionsSlot({
   book,
   languageLabel,
@@ -17,17 +20,21 @@ export async function EditionsSlot({
   book: Book;
   languageLabel: string | null;
 }) {
-  const editions = await cachedEditionsOf(book).catch(() => []);
+  "use cache";
+  cacheLife(BLOCK_LIFE);
+  const editions = await editionsOf(book).catch(() => []);
   return (
     <Editions book={book} languageLabel={languageLabel} editions={editions} />
   );
 }
 
 export async function MoreSlot({ book }: { book: Book }) {
+  "use cache";
+  cacheLife(BLOCK_LIFE);
   const author = book.authors[0] ?? null;
   const [authorBlock, related] = await Promise.all([
-    cachedByAuthor(book.id, book.title, author).catch(() => null),
-    cachedRelatedBooks(book.id, book.categories, author).catch(() => []),
+    byAuthor(book.id, book.title, author).catch(() => null),
+    relatedBooks(book.id, book.categories, author).catch(() => []),
   ]);
   if (!authorBlock && related.length === 0) return null;
   return (

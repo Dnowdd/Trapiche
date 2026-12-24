@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "@/components/shared/toast";
 import { createManualBook } from "@/lib/actions/books";
@@ -22,8 +23,11 @@ export default function NewManualBook({
   prefill: Partial<ManualBookValues>;
 }) {
   const router = useRouter();
+  const [round, setRound] = useState(0);
+  useEffect(() => () => setRound((r) => r + 1), []);
   return (
     <ManualBookForm
+      key={`${round}:${JSON.stringify(prefill)}`}
       initial={{ ...empty, ...prefill }}
       submitLabel="Cadastrar livro"
       action={createManualBook}

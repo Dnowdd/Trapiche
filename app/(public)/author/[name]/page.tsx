@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cache } from "react";
+import { cacheLife } from "next/cache";
 import { getAuthorPage } from "@/lib/queries/people";
 import { authorHref } from "@/lib/links";
 import {
@@ -20,7 +20,18 @@ interface Props {
   params: Promise<{ name: string }>;
 }
 
-const loadAuthor = cache(getAuthorPage);
+const PLACEHOLDER = "__placeholder__";
+
+export function generateStaticParams() {
+  return [{ name: PLACEHOLDER }];
+}
+
+async function loadAuthor(name: string) {
+  "use cache";
+  cacheLife("hours");
+  if (name === PLACEHOLDER) return null;
+  return getAuthorPage(name);
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const name = decodeURIComponent((await params).name);

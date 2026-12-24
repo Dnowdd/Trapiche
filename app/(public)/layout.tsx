@@ -2,9 +2,7 @@ import Footer from "@/components/layout/footer";
 import SiteHeader from "@/components/layout/site-header";
 import React from "react";
 
-export const dynamic = "force-dynamic";
-
-const SecureLayout = ({ children }: { children: React.ReactNode }) => {
+const PublicLayout = ({ children }: { children: React.ReactNode }) => {
   return (
     <>
       <SiteHeader />
@@ -14,4 +12,4 @@ const SecureLayout = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
-export default SecureLayout;
+export default PublicLayout;

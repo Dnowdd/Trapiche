@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidate } from "../revalidate";
+import { expireBooks, expireListBooks } from "../cache-tags";
 import { db } from "../db";
 import { ensureBook } from "../books";
 import { fail, throttle, withUser } from "./result";
@@ -87,6 +88,7 @@ export async function updateList(
         await tx.listFollow.deleteMany({ where: { listId } });
       }
     });
+    await expireListBooks(listId);
     revalidate();
   });
 }
@@ -94,6 +96,7 @@ export async function updateList(
 export async function deleteList(listId: string) {
   return withUser(async (userId) => {
     await requireOwner(listId, userId);
+    await expireListBooks(listId);
     await db.list.delete({ where: { id: listId } });
   });
 }
@@ -118,6 +121,7 @@ export async function addBookToList(listId: string, bookId: string) {
         data: { userId, bookId, listId, kind: "ADDED_TO_LIST" },
       }),
     ]);
+    await expireBooks([bookId]);
     revalidate();
   });
 }
@@ -136,6 +140,7 @@ export async function removeBookFromList(listId: string, bookId: string) {
         data: { updatedAt: new Date() },
       }),
     ]);
+    await expireBooks([bookId]);
     revalidate();
   });
 }
@@ -174,6 +179,7 @@ export async function toggleListFollow(listId: string) {
       await db.listFollow.create({ data: { listId, userId } });
       await notify(notice);
     }
+    await expireListBooks(listId);
     revalidate();
     return { following: !following };
   });

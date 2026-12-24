@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidate } from "../revalidate";
+import { expireBooks, expireSeriesOfWork } from "../cache-tags";
 import { db } from "../db";
 import { ensureBook } from "../books";
 import { linkWork } from "../works";
@@ -39,6 +40,8 @@ export async function setBookSeries(
         where: { id: series.id },
         data: { description: description || null },
       });
+    await expireSeriesOfWork(workId);
+    await expireBooks([bookId]);
     revalidate();
     return { slug: series.slug };
   });
@@ -47,8 +50,10 @@ export async function setBookSeries(
 export async function removeBookFromSeries(bookId: string) {
   return withUser(async (userId) => {
     const workId = await adminWork(userId, bookId);
+    await expireSeriesOfWork(workId);
     await db.seriesWork.deleteMany({ where: { workId } });
     await db.series.deleteMany({ where: { works: { none: {} } } });
+    await expireBooks([bookId]);
     revalidate();
   });
 }

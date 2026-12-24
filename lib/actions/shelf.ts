@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidate } from "../revalidate";
+import { expireBooks } from "../cache-tags";
 import { db } from "../db";
 import { ensureBook } from "../books";
 import { editionIds } from "../works";
@@ -256,6 +257,7 @@ export async function setShelfStatus(
         },
       });
     });
+    await expireBooks([bookId]);
     revalidate();
   });
 }
@@ -313,6 +315,7 @@ export async function finishBook(
       });
       if (review) await upsertReview(tx, userId, bookId, ids, review);
     });
+    await expireBooks([bookId]);
     revalidate();
     return { days };
   });
@@ -363,6 +366,7 @@ export async function abandonBook(
         readingId: reading.id,
       });
     });
+    await expireBooks([bookId]);
     revalidate();
   });
 }
@@ -561,6 +565,7 @@ export async function updateProgress(
         data: progress,
       });
     });
+    await expireBooks([bookId]);
     revalidate();
   });
 }
@@ -788,6 +793,7 @@ export async function addPastReading(
           },
         });
     });
+    await expireBooks([bookId]);
     revalidate();
   });
 }
@@ -798,7 +804,7 @@ export async function updateReading(
 ) {
   return withUser(async (userId) => {
     const dates = parseDates(input);
-    await db.$transaction(async (tx) => {
+    const bookId = await db.$transaction(async (tx) => {
       const reading = await ownReading(tx, userId, readingId);
       await tx.reading.update({
         where: { id: reading.id },
@@ -811,14 +817,16 @@ export async function updateReading(
             : dates,
       });
       await renumber(tx, userId, reading.bookId);
+      return reading.bookId;
     });
+    await expireBooks([bookId]);
     revalidate();
   });
 }
 
 export async function deleteReading(readingId: string) {
   return withUser(async (userId) => {
-    await db.$transaction(async (tx) => {
+    const bookId = await db.$transaction(async (tx) => {
       const reading = await ownReading(tx, userId, readingId);
       const { bookId } = reading;
       await tx.reading.delete({ where: { id: reading.id } });
@@ -828,7 +836,7 @@ export async function deleteReading(readingId: string) {
       await renumber(tx, userId, bookId);
       const entry = await shelfEntry(tx, userId, bookId);
       const done = await finishedCount(tx, userId, bookId);
-      if (done > 0) return;
+      if (done > 0) return bookId;
       if (entry.status === "READ")
         await tx.userBook.update({
           where: { id: entry.id },
@@ -839,7 +847,9 @@ export async function deleteReading(readingId: string) {
           where: { id: entry.id },
           data: { status: "READING" },
         });
+      return bookId;
     });
+    await expireBooks([bookId]);
     revalidate();
   });
 }
@@ -904,6 +914,7 @@ export async function switchEdition(fromBookId: string, toBookId: string) {
           });
       }
     });
+    await expireBooks([fromBookId, toBookId]);
     revalidate();
   });
 }

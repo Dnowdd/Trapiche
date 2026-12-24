@@ -1,13 +1,14 @@
 import type { MetadataRoute } from "next";
+import { cacheLife } from "next/cache";
 import { db } from "@/lib/db";
 import { authorHref } from "@/lib/links";
 import { indexableProfileWhere } from "@/lib/privacy";
 
-export const revalidate = 86400;
-
 const base = () => process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  "use cache";
+  cacheLife("days");
   const url = (path: string) => new URL(path, base()).toString();
   const [books, lists, users, series, quotes, reviewed] = await Promise.all([
     db.book.findMany({

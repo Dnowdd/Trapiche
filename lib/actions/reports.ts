@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidate } from "../revalidate";
+import { expireBooks, expireQuote } from "../cache-tags";
 import { db } from "../db";
 import { fail, throttle, withUser } from "./result";
 import { REPORT_REASONS, type ReportReason } from "../report-reasons";
@@ -108,6 +109,30 @@ async function setHidden(
     });
 }
 
+async function expireTarget(target: ReturnType<typeof targetOf>) {
+  if (target.quoteId) {
+    const quote = await db.quote.findUnique({
+      where: { id: target.quoteId },
+      select: { bookId: true },
+    });
+    return expireQuote(target.quoteId, quote?.bookId ?? null);
+  }
+  const review = target.reviewId
+    ? await db.review.findUnique({
+        where: { id: target.reviewId },
+        select: { bookId: true },
+      })
+    : target.commentId
+      ? await db.reviewComment
+          .findUnique({
+            where: { id: target.commentId },
+            select: { review: { select: { bookId: true } } },
+          })
+          .then((c) => c?.review ?? null)
+      : null;
+  await expireBooks([review?.bookId]);
+}
+
 export async function resolveReport(
   reportId: string,
   action: "hide" | "dismiss",
@@ -127,6 +152,7 @@ export async function resolveReport(
         },
       });
     });
+    await expireTarget(target);
     revalidate();
   });
 }
@@ -141,6 +167,7 @@ export async function restoreContent(reportId: string) {
       where: { ...target, status: "HIDDEN" },
       data: { status: "DISMISSED" },
     });
+    await expireTarget(target);
     revalidate();
   });
 }

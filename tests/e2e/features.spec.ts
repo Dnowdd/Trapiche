@@ -241,7 +241,10 @@ test("register a book that is not in the catalog", async ({ page }) => {
   await expect(page.getByText("Powered by Google")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Editar dados" }).click();
-  await page.getByLabel("Editora").fill("Editora do Teste");
+  await page
+    .getByLabel("Editora")
+    .filter({ visible: true })
+    .fill("Editora do Teste");
   await page.getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByText("Dados do livro atualizados.")).toBeVisible();
   await expect(

@@ -1,9 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cacheLife } from "next/cache";
 import { getPublisherPage } from "@/lib/queries/people";
 import { publisherHref } from "@/lib/links";
 import WorksGrid, { GoogleWorks } from "../../_components/works-grid";
+
+const PLACEHOLDER = "__placeholder__";
+
+export function generateStaticParams() {
+  return [{ name: PLACEHOLDER }];
+}
+
+async function loadPublisher(name: string) {
+  "use cache";
+  cacheLife("hours");
+  if (name === PLACEHOLDER) return null;
+  return getPublisherPage(name);
+}
 
 interface Props {
   params: Promise<{ name: string }>;
@@ -23,7 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function PublisherPage({ params }: Props) {
   const name = decodeURIComponent((await params).name);
-  const data = await getPublisherPage(name);
+  const data = await loadPublisher(name);
   if (!data) notFound();
 
   return (

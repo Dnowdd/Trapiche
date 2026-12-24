@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { cn } from "@/lib/utils";
 import type { Metadata, Viewport } from "next";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
@@ -83,7 +84,9 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="min-h-screen flex flex-col bg-(--yellow) text-(--ink-2) min-w-360 has-[[data-responsive]]:min-w-0 font-features-['ss01','cv11'] [text-rendering:optimizeLegibility]">
-        <NavigationProgress />
+        <Suspense>
+          <NavigationProgress />
+        </Suspense>
         {children}
         <Toaster />
         <Analytics />

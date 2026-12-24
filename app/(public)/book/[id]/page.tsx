@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import Personal from "@/components/shared/personal";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { loadBook } from "@/lib/books";
-import { todayISO } from "@/lib/dates";
-import { getBookPage, openLibraryEquivalent } from "@/lib/queries/book";
-import { getViewerId } from "@/lib/session";
+import {
+  anonymousBundle,
+  BOOK_PLACEHOLDER,
+  getPublicBook,
+  getViewerBook,
+} from "@/lib/queries/book-page";
 import { authorHref } from "@/lib/links";
 import { isOpenLibraryId } from "@/lib/open-library";
 import { isManualId } from "@/lib/manual-books";
-import { canEditManualBook } from "@/lib/queries/manual-books";
 import ManualBookEditor from "@/components/books/manual-book-editor";
 import BookHero from "./_components/book-hero";
 import InLists from "./_components/in-lists";
@@ -18,16 +20,11 @@ import MyReadings from "./_components/my-readings";
 import ReviewsSection from "./_components/reviews-section";
 import TechDetails from "./_components/tech-details";
 import QuotesSection from "./_components/quotes-section";
-import { getBookQuotes } from "@/lib/queries/quotes";
-import { getBookSeries } from "@/lib/queries/series";
 import SeriesCard from "./_components/series-card";
 import BookTags from "@/components/tags/book-tags";
 import BookEditor from "./_components/book-editor";
 import WhereToBuy from "./_components/where-to-buy";
 import LoanControl from "@/components/loans/loan-control";
-import { getBookLoans } from "@/lib/queries/loans";
-import { isAdmin } from "@/lib/queries/reports";
-import { getBookTags } from "@/lib/queries/tags";
 import {
   bookJsonLd,
   breadcrumbJsonLd,
@@ -46,10 +43,15 @@ interface Props {
   params: Promise<{ id: string }>;
 }
 
+export function generateStaticParams() {
+  return [{ id: BOOK_PLACEHOLDER }];
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const book = await loadBook(id);
-  if (!book) return {};
+  const pub = await getPublicBook(id);
+  if (!pub || pub.redirect !== null) return {};
+  const book = pub.data.book;
   const by = book.authors.length ? ` de ${book.authors.join(", ")}` : "";
   const year = book.publishedDate?.slice(0, 4);
   const description = book.description
@@ -91,25 +93,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function BookDetailPage({ params }: Props) {
   const { id } = await params;
-  const viewerId = await getViewerId();
-  const book = await loadBook(id);
-  const equivalent = book ? await openLibraryEquivalent(book) : null;
-  if (equivalent) redirect(`/book/${equivalent}`);
-  const [data, quotes, series, tags, admin, loans, ownEdit] = await Promise.all(
-    [
-      getBookPage(id, viewerId),
-      getBookQuotes(id, viewerId),
-      getBookSeries(id, viewerId),
-      getBookTags(id, viewerId),
-      viewerId ? isAdmin(viewerId) : Promise.resolve(false),
-      getBookLoans(id, viewerId),
-      viewerId && isManualId(id)
-        ? canEditManualBook(id, viewerId)
-        : Promise.resolve(false),
-    ],
-  );
-  if (!data) notFound();
-  const today = todayISO();
+  const pub = await getPublicBook(id);
+  if (!pub) notFound();
+  if (pub.redirect !== null) redirect(`/book/${pub.redirect}`);
+  const { data, series } = pub;
+  const anonymous = anonymousBundle(pub);
+  const load = () => getViewerBook(id);
   const jsonLd = [
     bookJsonLd({
       ...data.book,
@@ -181,37 +170,57 @@ export default async function BookDetailPage({ params }: Props) {
           </span>
         </nav>
 
-        <BookHero data={data} today={today} />
-        {tags?.onShelf && (
-          <div className="mt-6 flex flex-col gap-3">
-            <BookTags data={tags} />
-            {loans && (
-              <LoanControl
-                bookId={data.book.id}
-                title={data.book.title}
-                loans={loans}
-                today={today}
-              />
-            )}
-          </div>
-        )}
+        <Personal
+          anonymous={anonymous}
+          load={load}
+          render={(b) => (
+            <>
+              <BookHero data={b.data} today={b.today} />
+              {b.tags?.onShelf && (
+                <div className="mt-6 flex flex-col gap-3">
+                  <BookTags data={b.tags} />
+                  {b.loans && (
+                    <LoanControl
+                      bookId={b.data.book.id}
+                      title={b.data.book.title}
+                      loans={b.loans}
+                      today={b.today}
+                    />
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        />
 
         <div className="mt-12 md:mt-14 grid gap-12 lg:gap-14 items-start lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px]">
           <div className="flex flex-col gap-12 min-w-0">
-            <MyReading data={data} today={today} />
-            <MyReadings data={data} today={today} />
-            <ReviewsSection data={data} />
-            <QuotesSection
-              quotes={quotes}
-              bookId={data.book.id}
-              bookTitle={data.book.title}
-              loggedIn={viewerId != null}
-              currentPage={data.viewer?.currentPage || null}
+            <Personal
+              anonymous={anonymous}
+              load={load}
+              render={(b) => (
+                <>
+                  <MyReading data={b.data} today={b.today} />
+                  <MyReadings data={b.data} today={b.today} />
+                  <ReviewsSection data={b.data} />
+                  <QuotesSection
+                    quotes={b.quotes}
+                    bookId={b.data.book.id}
+                    bookTitle={b.data.book.title}
+                    loggedIn={b.loggedIn}
+                    currentPage={b.data.viewer?.currentPage || null}
+                  />
+                  <InLists lists={b.data.lists} />
+                </>
+              )}
             />
-            <InLists lists={data.lists} />
           </div>
           <aside className="min-w-0 flex flex-col gap-10 order-first lg:order-none lg:sticky lg:top-6">
-            {series && <SeriesCard series={series} />}
+            <Personal
+              anonymous={anonymous}
+              load={load}
+              render={(b) => b.series && <SeriesCard series={b.series} />}
+            />
             <Suspense fallback={<EditionsSkeleton />}>
               <EditionsSlot
                 book={data.book}
@@ -219,31 +228,39 @@ export default async function BookDetailPage({ params }: Props) {
               />
             </Suspense>
             <WhereToBuy book={data.book} />
-            <TechDetails
-              book={data.book}
-              language={data.languageLabel}
-              admin={
-                admin &&
-                (isOpenLibraryId(data.book.id) || isManualId(data.book.id)) ? (
-                  <BookEditor book={data.book} />
-                ) : ownEdit ? (
-                  <ManualBookEditor
-                    bookId={data.book.id}
-                    initial={{
-                      title: data.book.title,
-                      subtitle: data.book.subtitle ?? "",
-                      authors: data.book.authors.join(", "),
-                      publisher: data.book.publisher ?? "",
-                      publishedDate: data.book.publishedDate ?? "",
-                      pageCount: data.book.pageCount
-                        ? String(data.book.pageCount)
-                        : "",
-                      language: data.book.language ?? "",
-                      isbn: data.book.isbn13 ?? data.book.isbn10 ?? "",
-                    }}
-                  />
-                ) : null
-              }
+            <Personal
+              anonymous={anonymous}
+              load={load}
+              render={(b) => (
+                <TechDetails
+                  book={b.data.book}
+                  language={b.data.languageLabel}
+                  updated={b.syncedAgo}
+                  admin={
+                    b.admin &&
+                    (isOpenLibraryId(b.data.book.id) ||
+                      isManualId(b.data.book.id)) ? (
+                      <BookEditor book={b.data.book} />
+                    ) : b.ownEdit ? (
+                      <ManualBookEditor
+                        bookId={b.data.book.id}
+                        initial={{
+                          title: b.data.book.title,
+                          subtitle: b.data.book.subtitle ?? "",
+                          authors: b.data.book.authors.join(", "),
+                          publisher: b.data.book.publisher ?? "",
+                          publishedDate: b.data.book.publishedDate ?? "",
+                          pageCount: b.data.book.pageCount
+                            ? String(b.data.book.pageCount)
+                            : "",
+                          language: b.data.book.language ?? "",
+                          isbn: b.data.book.isbn13 ?? b.data.book.isbn10 ?? "",
+                        }}
+                      />
+                    ) : null
+                  }
+                />
+              )}
             />
           </aside>
         </div>

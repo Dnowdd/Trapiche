@@ -11,6 +11,9 @@ import { getDashboard } from "@/lib/queries/dashboard";
 import Dashboard from "./_components/dashboard";
 import ForYou from "./_components/for-you";
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
+import Personal from "@/components/shared/personal";
+import { PageSpinner } from "@/components/shared/skeleton";
 import { JsonLd, websiteJsonLd } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -20,25 +23,23 @@ export const metadata: Metadata = {
 const shell =
   "bg-(--cream) rounded-[22px] md:rounded-[30px] border-8 md:border-15 border-(--yellow) mx-2 md:mx-3.75 overflow-hidden";
 
-export default async function Home() {
+async function landingBooks() {
+  "use cache";
+  cacheLife("hours");
+  return shuffle(await getFeaturedBooks());
+}
+
+async function loadDashboard() {
   const session = await getSession();
+  if (!session) return null;
+  return {
+    userId: session.user.id,
+    data: await getDashboard(session.user.id),
+  };
+}
 
-  if (session) {
-    const data = await getDashboard(session.user.id);
-    return (
-      <div data-responsive className={`${shell} pb-16 md:pb-20`}>
-        <Dashboard data={data} />
-        <div className="flex flex-col gap-16 md:gap-20 mt-12 md:mt-16">
-          <ForYou userId={session.user.id} />
-          <Popular />
-          <Lists />
-          <Reviews />
-        </div>
-      </div>
-    );
-  }
-
-  const books = shuffle(await getFeaturedBooks());
+async function Landing() {
+  const books = await landingBooks();
   return (
     <div data-responsive className={shell}>
       <JsonLd data={websiteJsonLd()} />
@@ -51,5 +52,30 @@ export default async function Home() {
       </div>
       <Quote />
     </div>
+  );
+}
+
+export default function Home() {
+  return (
+    <Personal
+      anonymous={null}
+      fallback={<PageSpinner />}
+      load={loadDashboard}
+      render={(home) =>
+        home ? (
+          <div data-responsive className={`${shell} pb-16 md:pb-20`}>
+            <Dashboard data={home.data} />
+            <div className="flex flex-col gap-16 md:gap-20 mt-12 md:mt-16">
+              <ForYou userId={home.userId} />
+              <Popular />
+              <Lists />
+              <Reviews />
+            </div>
+          </div>
+        ) : (
+          <Landing />
+        )
+      }
+    />
   );
 }

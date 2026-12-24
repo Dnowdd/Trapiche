@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidate } from "../revalidate";
+import { expireBooks } from "../cache-tags";
 import { db } from "../db";
 import { ensureBook } from "../books";
 import { editionIds } from "../works";
@@ -20,6 +21,7 @@ export async function saveReview(bookId: string, input: ReviewInput) {
     await db.$transaction((tx) =>
       upsertReview(tx, userId, bookId, ids, review),
     );
+    await expireBooks([bookId]);
     revalidate();
   });
 }
@@ -28,6 +30,7 @@ export async function deleteReview(bookId: string) {
   return withUser(async (userId) => {
     const ids = await editionIds(bookId);
     await db.review.deleteMany({ where: { userId, bookId: { in: ids } } });
+    await expireBooks([bookId]);
     revalidate();
   });
 }
@@ -37,7 +40,7 @@ export async function toggleReviewLike(reviewId: string) {
     await throttle(userId, "like", 300, 3_600_000);
     const review = await db.review.findUnique({
       where: { id: reviewId },
-      select: { userId: true },
+      select: { userId: true, bookId: true },
     });
     if (!review) fail("Essa resenha não existe mais.");
     if (review.userId === userId)
@@ -57,6 +60,7 @@ export async function toggleReviewLike(reviewId: string) {
       await db.reviewLike.create({ data: { userId, reviewId } });
       await notify(notice);
     }
+    await expireBooks([review.bookId]);
     revalidate();
     return { liked: !liked };
   });
@@ -81,6 +85,7 @@ export async function addReviewComment(reviewId: string, text: string) {
       reviewId,
       commentId: comment.id,
     });
+    await expireBooks([review.bookId]);
     revalidate();
   });
 }
@@ -89,12 +94,13 @@ export async function deleteReviewComment(commentId: string) {
   return withUser(async (userId) => {
     const comment = await db.reviewComment.findUnique({
       where: { id: commentId },
-      include: { review: { select: { userId: true } } },
+      include: { review: { select: { userId: true, bookId: true } } },
     });
     if (!comment) return;
     if (comment.userId !== userId && comment.review.userId !== userId)
       fail("Você não pode apagar esse comentário.");
     await db.reviewComment.delete({ where: { id: commentId } });
+    await expireBooks([comment.review.bookId]);
     revalidate();
   });
 }

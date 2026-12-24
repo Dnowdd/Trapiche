@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { cache } from "react";
+import { cacheLife, cacheTag } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Avatar from "@/components/shared/avatar";
@@ -12,7 +12,19 @@ interface Props {
   params: Promise<{ id: string }>;
 }
 
-const load = cache(getPublicQuote);
+const PLACEHOLDER = "__placeholder__";
+
+export function generateStaticParams() {
+  return [{ id: PLACEHOLDER }];
+}
+
+async function load(id: string) {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(`quote:${id}`);
+  if (id === PLACEHOLDER) return null;
+  return getPublicQuote(id);
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;

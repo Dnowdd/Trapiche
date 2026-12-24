@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Footer from "@/components/layout/footer";
 import SiteHeader from "@/components/layout/site-header";
 import { requireSession } from "@/lib/session";
@@ -8,15 +9,20 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const dynamic = "force-dynamic";
-
-const SecureLayout = async ({ children }: { children: React.ReactNode }) => {
+async function SessionGate({ children }: { children: React.ReactNode }) {
   await requireSession();
+  return children;
+}
 
+const SecureLayout = ({ children }: { children: React.ReactNode }) => {
   return (
     <>
       <SiteHeader />
-      <main className="flex-1">{children}</main>
+      <main className="flex-1">
+        <Suspense>
+          <SessionGate>{children}</SessionGate>
+        </Suspense>
+      </main>
       <Footer />
     </>
   );

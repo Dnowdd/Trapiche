@@ -1,8 +1,11 @@
+import { cacheLife } from "next/cache";
 import Link from "next/link";
 import BookCover from "@/components/shared/book-cover";
 import { getHomePopular } from "@/lib/queries/home";
 
 const Popular = async () => {
+  "use cache";
+  cacheLife("hours");
   const items = await getHomePopular(8);
   if (items.length === 0) return null;
 

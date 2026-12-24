@@ -1,3 +1,4 @@
+import { cacheLife } from "next/cache";
 import { type CSSProperties } from "react";
 import Avatar from "@/components/shared/avatar";
 import Link from "next/link";
@@ -15,6 +16,8 @@ const REVIEW_BOOK_STYLE: CSSProperties = {
 };
 
 const Reviews = async () => {
+  "use cache";
+  cacheLife("hours");
   const reviews = await getHomeReviews(6);
   if (reviews.length === 0) return null;
 
