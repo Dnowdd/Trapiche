@@ -33,7 +33,10 @@ function withZoom(url: string, zoom: number) {
 }
 
 async function sizeOf(url: string) {
-  const res = await fetch(url, { cache: "no-store" });
+  const res = await fetch(url, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(5_000),
+  });
   if (!res.ok) return null;
   return imageSize(new Uint8Array(await res.arrayBuffer()));
 }

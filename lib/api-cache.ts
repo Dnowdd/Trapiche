@@ -4,6 +4,7 @@ export const OPEN_DATA_TTL = 60 * 60 * 24 * 30;
 export const GOOGLE_TTL = 60 * 60 * 24;
 const EMPTY_TTL_MS = 30 * 60_000;
 const FAILURE_TTL_MS = 2 * 60_000;
+const FETCH_TIMEOUT_MS = 8_000;
 
 const negative = new Map<string, number>();
 
@@ -61,7 +62,11 @@ export async function cachedJson<T>(
     return await runCached(
       [key],
       async () => {
-        const res = await fetch(url, { ...init, cache: "no-store" });
+        const res = await fetch(url, {
+          signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+          ...init,
+          cache: "no-store",
+        });
         if (!res.ok)
           throw new HttpError(res.status, `${res.status} for ${key}`);
         const data = (await res.json()) as T;
@@ -73,6 +78,10 @@ export async function cachedJson<T>(
   } catch (err) {
     if (err instanceof Uncacheable) {
       remember(key, EMPTY_TTL_MS);
+      return null;
+    }
+    if (err instanceof Error && err.name === "TimeoutError") {
+      remember(key, FAILURE_TTL_MS);
       return null;
     }
     throw err;
