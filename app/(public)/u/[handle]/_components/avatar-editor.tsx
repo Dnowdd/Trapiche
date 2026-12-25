@@ -11,7 +11,7 @@ import Avatar from "@/components/shared/avatar";
 import { cn } from "@/lib/utils";
 import { toast } from "@/components/shared/toast";
 import { removeAvatar, uploadAvatar } from "@/lib/actions/profile";
-import { authClient } from "@/lib/auth-client";
+import { refreshSession } from "@/lib/auth-client";
 import { resizeImage } from "@/lib/client-image";
 
 const itemCls =
@@ -32,7 +32,7 @@ export default function AvatarEditor({
   const [busy, setBusy] = useState(false);
 
   const done = (message: string) => {
-    authClient.$store.notify("$sessionSignal");
+    void refreshSession();
     toast(message);
   };
 

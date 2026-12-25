@@ -11,3 +11,10 @@ export const authClient = createAuthClient({
 });
 
 export const { signIn, signUp, signOut, useSession } = authClient;
+
+export async function refreshSession() {
+  await authClient
+    .getSession({ query: { disableCookieCache: true } })
+    .catch(() => null);
+  authClient.$store.notify("$sessionSignal");
+}

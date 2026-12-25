@@ -14,7 +14,7 @@ import {
 import { useAction } from "@/components/reading/use-action";
 import { toast } from "@/components/shared/toast";
 import { deleteAccount, updateProfile } from "@/lib/actions/profile";
-import { signOut } from "@/lib/auth-client";
+import { refreshSession, signOut } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 import AccountSettings from "./account-settings";
 import PrivacySettings from "./privacy-settings";
@@ -60,8 +60,10 @@ export default function EditProfileModal({
       (data) => {
         onOpenChange(false);
         toast("Perfil atualizado.");
-        if (data && data.handle !== user.handle)
-          router.replace(`/u/${data.handle}`);
+        void refreshSession().then(() => {
+          if (data && data.handle !== user.handle)
+            router.replace(`/u/${data.handle}`);
+        });
       },
     );
   };

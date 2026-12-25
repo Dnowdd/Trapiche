@@ -29,6 +29,27 @@ test("email preferences save and persist", async ({ page }) => {
   expect(row).toEqual({ monthlyDigest: true, inactivityReminder: false });
 });
 
+test("renaming the profile updates the header right away", async ({ page }) => {
+  const user = await signUp(page);
+  await page.goto(`/u/${user.handle}`);
+  const header = page.locator("header");
+  await expect(header.getByText(user.name)).toBeAttached();
+
+  const handle = `${user.handle.slice(0, 24)}_novo`;
+  await page.getByRole("button", { name: "Editar perfil" }).click();
+  await page.getByLabel("Nome", { exact: true }).fill("Nome Novo");
+  await page.getByLabel("Usuário").fill(handle);
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await page.waitForURL(`**/u/${handle}`);
+  await expect(header.getByText("Nome Novo")).toBeAttached();
+  await expect(header.getByText(`@${handle}`)).toBeAttached();
+
+  await page.reload();
+  await expect(header.getByText("Nome Novo")).toBeAttached();
+  await page.goto("/profile");
+  await expect(page).toHaveURL(new RegExp(`/u/${handle}$`));
+});
+
 test("manage tags from the shelf", async ({ page }) => {
   const user = await signUp(page);
   await page.goto(`/book/${BOOK}`);
