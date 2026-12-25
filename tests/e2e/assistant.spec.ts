@@ -109,6 +109,9 @@ test("data sharing can be turned on before the first message", async ({
   await expect(
     page.getByRole("button", { name: "O que eu leio depois?" }),
   ).toBeVisible();
+  await expect(
+    page.getByText("O Prático agora usa os dados da sua conta."),
+  ).toBeVisible();
   await page.reload();
   await expect(
     page.getByRole("checkbox", { name: /Usar os dados da minha conta/ }),
