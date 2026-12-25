@@ -137,7 +137,7 @@ export default async function Image({
             justifyContent: "space-between",
           }}
         >
-          <Wordmark color={C.ink} accent={C.ink} letter={C.yellow} size={28} />
+          <Wordmark color={C.ink} size={28} />
           <div style={{ display: "flex", gap: 16 }}>
             {books.map((w, i) => (
               <Cover

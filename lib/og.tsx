@@ -146,48 +146,24 @@ export function clipText(text: string, max: number) {
   return flat.length <= max ? flat : `${flat.slice(0, max - 1).trimEnd()}…`;
 }
 
+const logo = readFileSync(join(process.cwd(), "public/trapiche.svg"), "utf8");
+
 export function Wordmark({
-  color = C.cream,
-  accent = C.yellow,
-  letter = C.dark,
+  color = C.yellow,
   size = 30,
 }: {
   color?: string;
-  accent?: string;
-  letter?: string;
   size?: number;
 }) {
+  const svg = Buffer.from(logo.replace(C.dark, color)).toString("base64");
+  const height = Math.round(size * 1.2);
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-      <div
-        style={{
-          width: size * 0.95,
-          height: size * 0.95,
-          borderRadius: 999,
-          background: accent,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          color: letter,
-          fontFamily: "Fraunces",
-          fontWeight: 800,
-          fontSize: size * 0.62,
-        }}
-      >
-        T
-      </div>
-      <div
-        style={{
-          fontFamily: "Inter",
-          fontWeight: 800,
-          fontSize: size,
-          letterSpacing: -0.8,
-          color,
-        }}
-      >
-        Trapiche
-      </div>
-    </div>
+    <img
+      alt="Trapiche"
+      src={`data:image/svg+xml;base64,${svg}`}
+      width={Math.round((height * 592) / 128)}
+      height={height}
+    />
   );
 }
 

@@ -47,7 +47,7 @@ export default async function Image({
           background: C.yellow,
         }}
       >
-        <Wordmark size={72} color={C.ink} accent={C.ink} letter={C.yellow} />
+        <Wordmark size={72} color={C.ink} />
       </div>,
     );
 
@@ -178,12 +178,7 @@ export default async function Image({
                 </div>
               </div>
             </div>
-            <Wordmark
-              color={C.ink}
-              accent={C.ink}
-              letter={C.yellow}
-              size={26}
-            />
+            <Wordmark color={C.ink} size={26} />
           </div>
         </div>
         <div style={{ flex: 1, display: "flex", position: "relative" }}>

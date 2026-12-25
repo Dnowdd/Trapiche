@@ -129,7 +129,7 @@ export default async function Image({
           @{user.handle} · perfil reservado
         </Eyebrow>
         <div style={{ position: "absolute", bottom: 46, display: "flex" }}>
-          <Wordmark color={C.ink} accent={C.ink} letter={C.yellow} size={28} />
+          <Wordmark color={C.ink} size={28} />
         </div>
       </div>,
     );
@@ -283,7 +283,7 @@ export default async function Image({
               </div>
             ))}
           </div>
-          <Wordmark color={C.ink} accent={C.ink} letter={C.yellow} size={28} />
+          <Wordmark color={C.ink} size={28} />
         </div>
       </div>
       {shelf.length > 0 && (
@@ -342,7 +342,7 @@ function Blank() {
         background: C.yellow,
       }}
     >
-      <Wordmark size={72} color={C.ink} accent={C.ink} letter={C.yellow} />
+      <Wordmark size={72} color={C.ink} />
     </div>
   );
 }

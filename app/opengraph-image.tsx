@@ -83,7 +83,7 @@ export default async function Image() {
           width: 590,
         }}
       >
-        <Wordmark size={34} color={C.ink} accent={C.ink} letter={C.yellow} />
+        <Wordmark size={34} color={C.ink} />
         <div style={{ display: "flex", flexDirection: "column" }}>
           <Eyebrow color={C.ink3}>Diário de leituras</Eyebrow>
           <div

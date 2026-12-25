@@ -35,7 +35,7 @@ export default async function Image({
           background: C.cream,
         }}
       >
-        <Wordmark size={72} color={C.ink} accent={C.ink} letter={C.yellow} />
+        <Wordmark size={72} color={C.ink} />
       </div>,
     );
   const cover = await coverImage(quote.book.coverUrl, 200);
@@ -147,7 +147,7 @@ export default async function Image({
             </Eyebrow>
           </div>
         </div>
-        <Wordmark color={C.ink} accent={C.ink} letter={C.yellow} size={26} />
+        <Wordmark color={C.ink} size={26} />
       </div>
     </div>,
   );

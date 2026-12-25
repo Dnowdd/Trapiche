@@ -2,10 +2,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
-export async function markImage(px: number, rounded: boolean) {
-  const font = readFileSync(
-    join(process.cwd(), "assets/fonts/fraunces-latin-800-normal.ttf"),
-  );
+const mark = readFileSync(
+  join(process.cwd(), "public/trapiche-mark.svg"),
+  "base64",
+);
+
+export function markImage(px: number, rounded: boolean) {
   return new ImageResponse(
     <div
       style={{
@@ -14,33 +16,19 @@ export async function markImage(px: number, rounded: boolean) {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background: "#2b2710",
+        backgroundColor: "#ffe767",
         borderRadius: rounded ? px * 0.22 : 0,
       }}
     >
       <div
         style={{
-          width: px * 0.72,
-          height: px * 0.72,
-          borderRadius: 999,
-          background: "#ffe767",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontFamily: "Fraunces",
-          fontWeight: 800,
-          fontSize: px * 0.48,
-          color: "#2b2710",
-          paddingBottom: px * 0.03,
+          width: px * 0.8,
+          height: px * 0.8,
+          backgroundImage: `url(data:image/svg+xml;base64,${mark})`,
+          backgroundSize: "100% 100%",
         }}
-      >
-        T
-      </div>
+      />
     </div>,
-    {
-      width: px,
-      height: px,
-      fonts: [{ name: "Fraunces", data: font, weight: 800, style: "normal" }],
-    },
+    { width: px, height: px },
   );
 }

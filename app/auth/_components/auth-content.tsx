@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { safeNext } from "@/lib/links";
+import Logo from "@/components/shared/logo";
 import Poster from "./poster";
 import LoginForm from "./login-form";
 import RegisterForm from "./register-form";
@@ -191,13 +192,13 @@ export default function AuthContent({
           <Link
             prefetch={false}
             href="/"
-            className="mr-auto text-[22px] font-extrabold tracking-[-0.02em] text-(--ink-2) min-[921px]:hidden"
+            className="mr-auto w-32 shrink-0 text-(--ink-2) min-[921px]:hidden"
           >
-            Trapiche
+            <Logo className="w-full" />
           </Link>
           {mode === "login" && (
             <>
-              Ainda não tem conta?{" "}
+              <span className="max-[420px]:hidden">Ainda não tem conta?</span>
               <span
                 className="text-(--ink-2) font-semibold border-b-[1.5px] border-(--yellow-deep) pb-px cursor-pointer hover:border-(--ink-2)"
                 onClick={() => go("register")}
@@ -208,7 +209,7 @@ export default function AuthContent({
           )}
           {mode === "register" && (
             <>
-              Já navega com a gente?{" "}
+              <span className="max-[420px]:hidden">Já navega com a gente?</span>
               <span
                 className="text-(--ink-2) font-semibold border-b-[1.5px] border-(--yellow-deep) pb-px cursor-pointer hover:border-(--ink-2)"
                 onClick={() => go("login")}

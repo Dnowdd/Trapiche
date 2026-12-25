@@ -20,6 +20,7 @@ import ThemeToggle from "./theme-toggle";
 import AssistantLauncher from "@/components/assistant/assistant-launcher";
 import HeaderSearch from "./header-search";
 import Avatar from "@/components/shared/avatar";
+import Logo from "@/components/shared/logo";
 import NotificationBell from "@/components/notifications/notification-bell";
 import {
   DropdownMenu,
@@ -47,21 +48,28 @@ export interface HeaderUser {
 }
 
 const headerCls =
-  "flex flex-wrap md:flex-nowrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3 sm:px-8 md:h-19 md:py-0 lg:px-18.75 bg-(--yellow)";
-const logoCls =
-  "text-[24px] md:text-[30px] font-extrabold tracking-[-0.02em] text-(--ink-2) flex items-baseline gap-2";
-const actionsCls = "flex items-center gap-3 md:gap-4 md:order-last";
+  "flex flex-wrap md:flex-nowrap items-center justify-between gap-x-2 sm:gap-x-6 gap-y-3 px-4 py-3 sm:px-8 md:h-19 md:py-0 lg:px-18.75 bg-(--yellow)";
+const actionsCls = "flex items-center gap-2 sm:gap-3 md:gap-4 md:order-last";
+
+function HeaderLogo() {
+  return (
+    <Link
+      href="/"
+      className="min-w-0 flex-1 max-w-35 md:flex-none md:max-w-none md:w-36 lg:w-43 text-(--ink-2)"
+    >
+      <Logo className="w-full" />
+    </Link>
+  );
+}
 
 export function HeaderPlaceholder() {
   return (
     <header className={headerCls} data-screen-label="00 Header">
-      <Link href="/" className={logoCls}>
-        Trapiche
-      </Link>
+      <HeaderLogo />
       <HeaderSearch />
       <div className={actionsCls}>
         <ThemeToggle />
-        <div aria-hidden className="h-9 w-47" />
+        <div aria-hidden className="h-9 w-36 sm:w-47" />
       </div>
     </header>
   );
@@ -92,9 +100,7 @@ const Header = ({
 
   return (
     <header className={headerCls} data-screen-label="00 Header">
-      <Link href="/" className={logoCls}>
-        Trapiche
-      </Link>
+      <HeaderLogo />
 
       <HeaderSearch />
 
@@ -234,16 +240,16 @@ const Header = ({
             </DropdownMenu>
           </>
         ) : (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2 whitespace-nowrap">
             <Link
               href={loginHref(pathname)}
-              className="h-9 px-4 rounded-lg text-[13px] font-medium text-(--ink-3) hover:text-(--ink-2) transition-colors duration-150 flex items-center"
+              className="h-9 px-1 sm:px-4 rounded-lg text-[13px] font-medium text-(--ink-3) hover:text-(--ink-2) transition-colors duration-150 flex items-center"
             >
               Entrar
             </Link>
             <Link
               href={loginHref(pathname, "register")}
-              className="h-9 px-4 rounded-lg bg-(--ink-2) text-(--cream) text-[13px] font-semibold flex items-center transition-[transform,box-shadow] duration-120 hover:-translate-y-px hover:shadow-[0_6px_16px_-8px_rgba(var(--shadow-rgb),0.4)]"
+              className="h-9 px-3 sm:px-4 rounded-lg bg-(--ink-2) text-(--cream) text-[13px] font-semibold flex items-center transition-[transform,box-shadow] duration-120 hover:-translate-y-px hover:shadow-[0_6px_16px_-8px_rgba(var(--shadow-rgb),0.4)]"
             >
               Criar conta
             </Link>

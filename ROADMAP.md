@@ -112,7 +112,7 @@ _Atualizado em 14/11/2026._
 - [ ] Aplicar `20261111120000_assistant` no Neon.
 - [ ] Aplicar `20261114120000_manual_books` no Neon.
 - [ ] Vercel: ativar Web Analytics e Speed Insights no painel do projeto.
-- [ ] Logo, favicon definitivo e ícones (hoje há uma marca provisória “T” em `lib/og-mark.tsx` e `lib/og.tsx`).
+- [x] [Logo](public/trapiche.svg) e [símbolo](public/trapiche-mark.svg) em SVG, favicon e ícones do app.
 
 ## Próximos passos
 

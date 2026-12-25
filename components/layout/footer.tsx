@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { cacheLife } from "next/cache";
+import Logo from "@/components/shared/logo";
 
 async function Year() {
   "use cache";
@@ -15,12 +16,8 @@ const Footer = () => {
     >
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
         <div>
-          <Link
-            prefetch={false}
-            href="/"
-            className="text-[30px] font-extrabold text-(--ink-2) tracking-[-0.02em]"
-          >
-            Trapiche
+          <Link prefetch={false} href="/" className="block w-43 text-(--ink-2)">
+            <Logo className="w-full" />
           </Link>
           <p className="m-0 mt-2 text-[13px] text-(--ink-3) max-w-80 leading-normal">
             O porto seguro das suas leituras. Indie, brasileiro e construído com
