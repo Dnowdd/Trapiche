@@ -2,6 +2,7 @@ import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { db } from "../db";
 import { consumeRateLimit, type RateLimitResult } from "../rate-limit";
+import { MAX_PAGE, parsePageNumber } from "../page-number";
 import { hashKey, looksLikeKey } from "./keys";
 import { runAs } from "../actor";
 import type { ActionResult } from "../actions/result";
@@ -33,6 +34,10 @@ export interface ApiContext {
   body: () => Promise<Record<string, unknown>>;
 }
 
+const NULL_CHAR = "\0";
+const nullChar = (name: string) =>
+  badParam(name, "não pode ter o caractere nulo.");
+
 const MAX_BODY_BYTES = 64 * 1024;
 
 async function readBody(req: Request) {
@@ -45,10 +50,15 @@ async function readBody(req: Request) {
     );
   if (!text.trim()) return {};
   try {
-    const parsed = JSON.parse(text);
+    const parsed = JSON.parse(text, (key, value) => {
+      if (typeof value === "string" && value.includes(NULL_CHAR))
+        throw nullChar(key);
+      return value;
+    });
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed))
       return parsed as Record<string, unknown>;
-  } catch {
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
     throw new ApiError(400, "invalid_json", "Envie um JSON válido.");
   }
   throw new ApiError(
@@ -58,17 +68,24 @@ async function readBody(req: Request) {
   );
 }
 
+const FAILURES = {
+  forbidden: { status: 403, code: "forbidden" },
+  not_found: { status: 404, code: "not_found" },
+  unavailable: { status: 503, code: "catalog_unavailable" },
+  internal: { status: 500, code: "internal_error" },
+} as const;
+
 export async function act<T>(
   userId: string,
   fn: () => Promise<ActionResult<T>>,
 ): Promise<T | undefined> {
   const result = await runAs(userId, fn);
-  if (!result.ok)
-    throw new ApiError(
-      result.error === "Sem permissão." ? 403 : 422,
-      result.error === "Sem permissão." ? "forbidden" : "invalid_request",
-      result.error,
-    );
+  if (!result.ok) {
+    const { status, code } = result.code
+      ? FAILURES[result.code]
+      : { status: 422, code: "invalid_request" };
+    throw new ApiError(status, code, result.error);
+  }
   return result.data;
 }
 
@@ -130,6 +147,15 @@ async function authenticate(req: Request) {
   return row;
 }
 
+export const routeNotFound = (req: Request) =>
+  errorResponse(
+    new ApiError(
+      404,
+      "not_found",
+      `A rota ${req.method} ${new URL(req.url).pathname} não existe.`,
+    ),
+  );
+
 export function apiRoute<P>(
   handler: (ctx: ApiContext, params: P) => Promise<unknown>,
   options: { write?: boolean; status?: number } = {},
@@ -165,14 +191,18 @@ export function apiRoute<P>(
             ),
           },
         );
+      const query = new URL(req.url).searchParams;
+      const path = await route.params;
+      for (const [name, value] of [...query, ...Object.entries(path ?? {})])
+        if (String(value).includes(NULL_CHAR)) throw nullChar(name);
       const body = await handler(
         {
           userId: key.userId,
           keyId: key.id,
-          params: new URL(req.url).searchParams,
+          params: query,
           body: () => readBody(req),
         },
-        await route.params,
+        path,
       );
       return NextResponse.json(body ?? { ok: true }, {
         status: options.status ?? 200,
@@ -191,17 +221,15 @@ export function apiRoute<P>(
 }
 
 export function pageParams(params: URLSearchParams) {
-  const int = (name: string, fallback: number) => {
+  const read = (name: string, fallback: number, max: number) => {
     const raw = params.get(name);
-    if (raw == null || raw === "") return fallback;
-    if (!/^\d+$/.test(raw)) throw badParam(name, "use um número inteiro.");
-    return Number(raw);
+    if (!raw) return fallback;
+    const value = parsePageNumber(raw, max);
+    if (!value) throw badParam(name, `use de 1 a ${max}.`);
+    return value;
   };
-  const page = int("page", 1);
-  const perPage = int("per_page", DEFAULT_PER_PAGE);
-  if (page < 1) throw badParam("page", "começa em 1.");
-  if (perPage < 1 || perPage > MAX_PER_PAGE)
-    throw badParam("per_page", `use de 1 a ${MAX_PER_PAGE}.`);
+  const page = read("page", 1, MAX_PAGE);
+  const perPage = read("per_page", DEFAULT_PER_PAGE, MAX_PER_PAGE);
   return { page, perPage, skip: (page - 1) * perPage, take: perPage };
 }
 

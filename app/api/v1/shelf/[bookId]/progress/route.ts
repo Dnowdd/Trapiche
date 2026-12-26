@@ -10,8 +10,11 @@ export const PUT = apiRoute<{ bookId: string }>(
         currentPage: num(b, "currentPage"),
         percent: num(b, "percent"),
         audioPosition: num(b, "audioPosition"),
-        audioLength: b.audioLength === null ? null : num(b, "audioLength"),
-        startedAt: str(b, "startedAt") ?? null,
+        audioLength:
+          b.audioLength === null || b.audioLength === ""
+            ? null
+            : num(b, "audioLength"),
+        startedAt: b.startedAt === null ? null : str(b, "startedAt"),
         pageCount: num(b, "pageCount") ?? null,
       }),
     );

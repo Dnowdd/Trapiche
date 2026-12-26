@@ -4,6 +4,8 @@ import { progressOf } from "../progress";
 import { ApiError, badParam } from "./http";
 import { apiBook, apiBookSelect, iso } from "./serialize";
 
+const MAX_NUMBER = 2_147_483_647;
+
 type Body = Record<string, unknown>;
 
 export function str(body: Body, name: string, required = false) {
@@ -24,6 +26,7 @@ export function num(body: Body, name: string, required = false) {
   }
   if (typeof v !== "number" || !Number.isFinite(v))
     throw badParam(name, "use um número.");
+  if (Math.abs(v) > MAX_NUMBER) throw badParam(name, "número grande demais.");
   return v;
 }
 

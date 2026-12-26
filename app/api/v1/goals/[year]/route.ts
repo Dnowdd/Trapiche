@@ -5,9 +5,8 @@ import { getGoal } from "@/lib/queries/stats";
 type P = { year: string };
 
 function parseYear(raw: string) {
-  const year = Number(raw);
-  if (!Number.isInteger(year)) throw badParam("year", "use um ano, ex.: 2026.");
-  return year;
+  if (!/^\d{4}$/.test(raw)) throw badParam("year", "use um ano, ex.: 2026.");
+  return Number(raw);
 }
 
 async function goal(userId: string, year: number) {

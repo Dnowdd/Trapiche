@@ -1,8 +1,9 @@
 import { act, apiRoute } from "@/lib/api/http";
-import { bool, str } from "@/lib/api/write";
+import { bool, oneOf, str } from "@/lib/api/write";
 import { createTag } from "@/lib/actions/tags";
 import { iso } from "@/lib/api/serialize";
 import { db } from "@/lib/db";
+import { TAG_COLORS } from "@/lib/tags";
 
 export const GET = apiRoute(async ({ userId }) => {
   const tags = await db.tag.findMany({
@@ -37,7 +38,7 @@ export const POST = apiRoute(
     const tag = await act(userId, () =>
       createTag({
         name: str(b, "name", true)!,
-        color: str(b, "color"),
+        color: oneOf(b, "color", TAG_COLORS),
         private: bool(b, "private"),
       }),
     );

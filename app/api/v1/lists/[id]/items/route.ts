@@ -31,7 +31,7 @@ export const GET = apiRoute<{ id: string }>(
     return paginated(
       rows.map((r) => ({
         addedAt: iso(r.createdAt),
-        addedBy: r.addedBy.handle,
+        addedBy: r.addedBy?.handle ?? null,
         book: apiBook(r.book),
       })),
       total,

@@ -1,7 +1,8 @@
 import { act, apiRoute, ApiError } from "@/lib/api/http";
-import { bool, str } from "@/lib/api/write";
+import { bool, oneOf, str } from "@/lib/api/write";
 import { deleteTag, updateTag } from "@/lib/actions/tags";
 import { db } from "@/lib/db";
+import { TAG_COLORS } from "@/lib/tags";
 
 type P = { id: string };
 
@@ -21,7 +22,7 @@ export const PATCH = apiRoute<P>(
     await act(userId, () =>
       updateTag(id, {
         name: str(b, "name") ?? current.name,
-        color: str(b, "color") ?? current.color,
+        color: oneOf(b, "color", TAG_COLORS) ?? current.color,
         private: bool(b, "private") ?? current.private,
       }),
     );

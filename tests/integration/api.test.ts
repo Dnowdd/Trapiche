@@ -10,6 +10,11 @@ import { GET as readings } from "@/app/api/v1/readings/route";
 import { GET as lists } from "@/app/api/v1/lists/route";
 import { GET as list } from "@/app/api/v1/lists/[id]/route";
 import { GET as items } from "@/app/api/v1/lists/[id]/items/route";
+import { GET as sessions } from "@/app/api/v1/shelf/[bookId]/sessions/route";
+import { GET as goal } from "@/app/api/v1/goals/[year]/route";
+import * as loansRoute from "@/app/api/v1/loans/route";
+import * as missing from "@/app/api/v1/[[...path]]/route";
+import { SHELF_EXAMPLE } from "@/components/developer/endpoints";
 import { testDb, viewer } from "./setup";
 
 const BASE = "http://localhost/api/v1";
@@ -227,5 +232,105 @@ describe("developer api", () => {
     expect(last!.status).toBe(429);
     expect(last!.headers.get("Retry-After")).not.toBeNull();
     expect((await last!.json()).error.code).toBe("rate_limited");
+  });
+
+  it("answers 400, not 500, to input it cannot use", async () => {
+    const key = await newKey();
+    for (const path of [
+      "/shelf?sort=toString",
+      "/shelf?page=99999999999999999999",
+      "/shelf?q=a%00b",
+      "/shelf?tag=%00",
+    ]) {
+      const res = await call(shelf, path, key);
+      expect([path, res.status]).toEqual([path, 400]);
+      expect((await res.json()).error.code).toBe("invalid_parameter");
+    }
+    for (const year of ["99999999", "1e3"])
+      expect((await call(goal, `/goals/${year}`, key, { year })).status).toBe(
+        400,
+      );
+    expect(
+      (await call(sessions, "/shelf/x/sessions", key, { bookId: "a\0b" }))
+        .status,
+    ).toBe(400);
+  });
+
+  it("paginates loans like the other lists", async () => {
+    const key = await newKey();
+    await testDb.loan.createMany({
+      data: Array.from({ length: 25 }, (_, i) => ({
+        userId: "user-test",
+        bookId: "OL1M",
+        person: `Pessoa ${i}`,
+        lentAt: new Date(Date.UTC(2026, 0, 1)),
+        returnedAt: i < 22 ? new Date(Date.UTC(2026, 1, 1)) : null,
+      })),
+    });
+    await testDb.loan.create({
+      data: {
+        userId: "user-other",
+        bookId: "OL1M",
+        person: "Alheia",
+        lentAt: new Date(),
+      },
+    });
+    const seen = new Set<string>();
+    for (const page of [1, 2]) {
+      const body = await (
+        await call(loansRoute.GET, `/loans?page=${page}`, key)
+      ).json();
+      expect(body.pagination).toEqual({
+        page,
+        perPage: 20,
+        totalPages: 2,
+        totalItems: 25,
+      });
+      for (const loan of body.data) seen.add(loan.id);
+    }
+    expect(seen.size).toBe(25);
+    const open = await (
+      await call(loansRoute.GET, "/loans?open=true", key)
+    ).json();
+    expect(open.pagination.totalItems).toBe(3);
+  });
+
+  it("answers unknown routes in the API format, for any method", async () => {
+    for (const [method, handler] of Object.entries(missing)) {
+      const res = handler(new Request(`${BASE}/nada`, { method }));
+      expect(res.status).toBe(404);
+      expect((await res.json()).error.code).toBe("not_found");
+    }
+    expect(Object.keys(missing).sort()).toEqual([
+      "DELETE",
+      "GET",
+      "OPTIONS",
+      "PATCH",
+      "POST",
+      "PUT",
+    ]);
+  });
+
+  it("documents the shelf with the fields it really returns", async () => {
+    const key = await newKey();
+    const tag = await testDb.tag.create({
+      data: { userId: "user-test", name: "clube", color: "#433e12" },
+    });
+    const entry = await testDb.userBook.findFirstOrThrow({
+      where: { userId: "user-test", bookId: "OL1M" },
+    });
+    await testDb.userBookTag.create({
+      data: { userBookId: entry.id, tagId: tag.id },
+    });
+    const body = await (await call(shelf, `/shelf?tag=${tag.id}`, key)).json();
+    const shape = (value: unknown): unknown =>
+      Array.isArray(value)
+        ? value.slice(0, 1).map(shape)
+        : value && typeof value === "object"
+          ? Object.fromEntries(
+              Object.entries(value).map(([k, v]) => [k, shape(v)]),
+            )
+          : "value";
+    expect(shape(body)).toEqual(shape(SHELF_EXAMPLE));
   });
 });

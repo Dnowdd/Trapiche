@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { becomeDeveloper, createApiKey } from "@/lib/actions/developer";
 import * as shelfItem from "@/app/api/v1/shelf/[bookId]/route";
 import { POST as finish } from "@/app/api/v1/shelf/[bookId]/finish/route";
+import { POST as abandon } from "@/app/api/v1/shelf/[bookId]/abandon/route";
 import { POST as session } from "@/app/api/v1/shelf/[bookId]/sessions/route";
 import { PUT as like } from "@/app/api/v1/shelf/[bookId]/like/route";
 import { PUT as bookTags } from "@/app/api/v1/shelf/[bookId]/tags/route";
@@ -17,6 +18,9 @@ import * as loansRoute from "@/app/api/v1/loans/route";
 import { POST as returnLoanRoute } from "@/app/api/v1/loans/[id]/return/route";
 import * as challengesRoute from "@/app/api/v1/challenges/route";
 import { PUT as formatRoute } from "@/app/api/v1/shelf/[bookId]/format/route";
+import * as tagRoute from "@/app/api/v1/tags/[id]/route";
+import * as listRoute from "@/app/api/v1/lists/[id]/route";
+import { PUT as progressRoute } from "@/app/api/v1/shelf/[bookId]/progress/route";
 import { testDb, viewer } from "./setup";
 
 const BASE = "http://localhost/api/v1";
@@ -371,5 +375,123 @@ describe("api writes", () => {
       audioLength: 300,
       progress: 0,
     });
+  });
+
+  it("refuses a review without a rating instead of dropping the text", async () => {
+    const k = await key(true);
+    const p = { bookId: BOOK };
+    for (const [handler, method, path, body] of [
+      [finish, "POST", `/shelf/${BOOK}/finish`, { review: "Bonito." }],
+      [review.PUT, "PUT", `/reviews/${BOOK}`, { text: "Bonito." }],
+    ] as const) {
+      const res = await call(handler as Handler, method, path, k, p, body);
+      expect(res.status).toBe(400);
+      expect(res.json.error.message).toContain("rating");
+    }
+    expect(await testDb.reading.count()).toBe(0);
+    const ok = await call(
+      finish as Handler,
+      "POST",
+      `/shelf/${BOOK}/finish`,
+      k,
+      p,
+      { review: "" },
+    );
+    expect(ok.status).toBe(200);
+  });
+
+  it("keeps the review text that is not sent and clears it with null", async () => {
+    const k = await key(true);
+    const save = (body: object) =>
+      call(
+        review.PUT as Handler,
+        "PUT",
+        `/reviews/${BOOK}`,
+        k,
+        { bookId: BOOK },
+        body,
+      );
+    await save({ rating: 4, text: "Bonito." });
+    expect((await save({ rating: 5 })).json.data).toMatchObject({
+      rating: 5,
+      text: "Bonito.",
+    });
+    expect((await save({ rating: 5, text: null })).json.data.text).toBeNull();
+  });
+
+  it("keeps the audiobook length that is not sent and clears it on demand", async () => {
+    const k = await key(true);
+    const p = { bookId: BOOK };
+    const put = (handler: unknown, path: string, body: object) =>
+      call(handler as Handler, "PUT", `/shelf/${BOOK}${path}`, k, p, body);
+    await put(shelfItem.PUT, "", { status: "READING" });
+    await put(formatRoute, "/format", { format: "AUDIO", audioLength: 300 });
+    const kept = await put(progressRoute, "/progress", { audioPosition: 30 });
+    expect(kept.json.data.audioLength).toBe(300);
+    for (const audioLength of [null, ""]) {
+      await put(formatRoute, "/format", { format: "AUDIO", audioLength: 300 });
+      const cleared = await put(progressRoute, "/progress", {
+        audioPosition: 30,
+        audioLength,
+      });
+      expect(cleared.json.data.audioLength).toBeNull();
+    }
+  });
+
+  it("refuses null characters, huge numbers and colors outside the palette", async () => {
+    const k = await key(true);
+    const tag = await testDb.tag.create({
+      data: { userId: "user-test", name: "clube", color: "#433e12" },
+    });
+    const huge = { page: 9_999_999_999 };
+    await testDb.book.update({
+      where: { id: BOOK },
+      data: { pageCount: null },
+    });
+    for (const [handler, method, path, params, body] of [
+      [newQuote, "POST", "/quotes", {}, { bookId: BOOK, text: "a\0b" }],
+      [newTag, "POST", "/tags", {}, { name: "nova", color: "#ff0000" }],
+      [
+        tagRoute.PATCH,
+        "PATCH",
+        `/tags/${tag.id}`,
+        { id: tag.id },
+        { color: "toString" },
+      ],
+      [abandon, "POST", `/shelf/${BOOK}/abandon`, { bookId: BOOK }, huge],
+    ] as const) {
+      const res = await call(handler as Handler, method, path, k, params, body);
+      expect([path, res.status]).toEqual([path, 400]);
+      expect(res.json.error.code).toBe("invalid_parameter");
+    }
+    expect(await testDb.tag.count()).toBe(1);
+  });
+
+  it("refuses to delete a list that is not the reader's", async () => {
+    const now = new Date();
+    await testDb.user.create({
+      data: {
+        id: "u2",
+        name: "Outra",
+        email: "o@x.com",
+        emailVerified: true,
+        handle: "outra2",
+        createdAt: now,
+        updatedAt: now,
+      },
+    });
+    const theirs = await testDb.list.create({
+      data: { ownerId: "u2", title: "Dela" },
+    });
+    const mine = await testDb.list.create({
+      data: { ownerId: "user-test", title: "Minha" },
+    });
+    const k = await key(true);
+    const remove = (id: string) =>
+      call(listRoute.DELETE as Handler, "DELETE", `/lists/${id}`, k, { id });
+    expect((await remove("nada")).status).toBe(404);
+    expect((await remove(theirs.id)).status).toBe(403);
+    expect((await remove(mine.id)).status).toBe(200);
+    expect(await testDb.list.count()).toBe(1);
   });
 });

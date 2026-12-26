@@ -26,7 +26,7 @@ export const GET = apiRoute(async ({ userId, params }) => {
   const tag = params.get("tag")?.trim();
   if (q && q.length > 100) throw badParam("q", "no máximo 100 caracteres.");
   const sort = params.get("sort") ?? "updated";
-  if (!(sort in SORTS))
+  if (!Object.hasOwn(SORTS, sort))
     throw badParam(
       "sort",
       `valores aceitos: ${Object.keys(SORTS).join(", ")}.`,

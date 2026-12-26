@@ -16,7 +16,7 @@ export const GET = apiRoute<{ id: string }>(async ({ userId }, { id }) => {
 export const PATCH = apiRoute<{ id: string }>(
   async ({ userId, body }, { id }) => {
     const current = await db.list.findFirst({
-      where: { id, ownerId: userId },
+      where: { id, ...visibleTo(userId) },
       select: { title: true, note: true, visibility: true },
     });
     if (!current) throw new ApiError(404, "not_found", "Lista não encontrada.");

@@ -1,8 +1,28 @@
-import { act, apiRoute } from "@/lib/api/http";
+import { db } from "@/lib/db";
+import { act, apiRoute, pageParams, paginated } from "@/lib/api/http";
+import { apiSession, apiSessionSelect } from "@/lib/api/sessions";
 import { num, shelfItem, str } from "@/lib/api/write";
-import { logReadingSession } from "@/lib/actions/shelf";
+import { logReadingSession } from "@/lib/actions/sessions";
 
-export const POST = apiRoute<{ bookId: string }>(
+type P = { bookId: string };
+
+export const GET = apiRoute<P>(async ({ userId, params }, { bookId }) => {
+  const page = pageParams(params);
+  const where = { userId, bookId };
+  const [rows, total] = await Promise.all([
+    db.readingSession.findMany({
+      where,
+      orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+      skip: page.skip,
+      take: page.take,
+      select: apiSessionSelect,
+    }),
+    db.readingSession.count({ where }),
+  ]);
+  return paginated(rows.map(apiSession), total, page);
+});
+
+export const POST = apiRoute<P>(
   async ({ userId, body }, { bookId }) => {
     const b = await body();
     await act(userId, () =>

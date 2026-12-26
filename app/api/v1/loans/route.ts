@@ -1,22 +1,35 @@
-import { act, apiRoute, boolParam } from "@/lib/api/http";
+import {
+  act,
+  apiRoute,
+  boolParam,
+  pageParams,
+  paginated,
+} from "@/lib/api/http";
 import { str } from "@/lib/api/write";
 import { lendBook } from "@/lib/actions/loans";
 import { apiLoan, loanSelect } from "@/lib/api/loans";
 import { db } from "@/lib/db";
+import type { Prisma } from "@/lib/generated/prisma/client";
 
 export const GET = apiRoute(async ({ userId, params }) => {
+  const page = pageParams(params);
   const open = boolParam(params, "open");
-  const rows = await db.loan.findMany({
-    where: {
-      userId,
-      ...(open === true ? { returnedAt: null } : {}),
-      ...(open === false ? { returnedAt: { not: null } } : {}),
-    },
-    orderBy: { lentAt: "desc" },
-    take: 200,
-    select: loanSelect,
-  });
-  return { data: rows.map(apiLoan) };
+  const where: Prisma.LoanWhereInput = {
+    userId,
+    ...(open === true ? { returnedAt: null } : {}),
+    ...(open === false ? { returnedAt: { not: null } } : {}),
+  };
+  const [rows, total] = await Promise.all([
+    db.loan.findMany({
+      where,
+      orderBy: [{ lentAt: "desc" }, { id: "asc" }],
+      skip: page.skip,
+      take: page.take,
+      select: loanSelect,
+    }),
+    db.loan.count({ where }),
+  ]);
+  return paginated(rows.map(apiLoan), total, page);
 });
 
 export const POST = apiRoute(

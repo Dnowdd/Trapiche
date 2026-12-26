@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "@/components/shared/toast";
 import { cn } from "@/lib/utils";
 
 export default function CopyButton({
@@ -17,7 +18,12 @@ export default function CopyButton({
     <button
       type="button"
       onClick={async () => {
-        await navigator.clipboard.writeText(value).catch(() => null);
+        try {
+          await navigator.clipboard.writeText(value);
+        } catch {
+          toast("Não deu pra copiar. Selecione o texto e copie à mão.");
+          return;
+        }
         setCopied(true);
         setTimeout(() => setCopied(false), 1600);
       }}

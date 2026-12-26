@@ -75,7 +75,7 @@ function CreateKey({ disabled }: { disabled: boolean }) {
                 perder, é só revogar e criar outra.
               </div>
               <div className="flex gap-2 items-center">
-                <code className="flex-1 min-w-0 truncate rounded-lg bg-(--ink-2) text-(--yellow) px-3 py-2.5 font-mono text-[12.5px]">
+                <code className="flex-1 min-w-0 break-all select-all rounded-lg bg-(--ink-2) text-(--yellow) px-3 py-2.5 font-mono text-[12.5px]">
                   {key}
                 </code>
                 <CopyButton value={key} className="h-10" />

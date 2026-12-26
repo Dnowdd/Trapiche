@@ -48,7 +48,7 @@ export const PUT = apiRoute<P>(
     await act(userId, () =>
       saveReview(bookId, {
         rating: num(b, "rating", true)!,
-        text: str(b, "text"),
+        text: b.text === null ? "" : str(b, "text"),
         spoiler: bool(b, "spoiler"),
       }),
     );
