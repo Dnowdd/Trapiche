@@ -1,8 +1,25 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant data-open {
+  &:where([data-state="open"]),
+  &:where([data-open]:not([data-open="false"])) {
+    @slot;
+  }
+}
+@custom-variant data-closed {
+  &:where([data-state="closed"]),
+  &:where([data-closed]:not([data-closed="false"])) {
+    @slot;
+  }
+}
+@custom-variant data-disabled {
+  &:where([data-disabled="true"]),
+  &:where([data-disabled]:not([data-disabled="false"])) {
+    @slot;
+  }
+}
 
 @theme inline {
   --color-background: var(--background);
@@ -409,6 +426,10 @@
     0 18px 40px -14px rgba(36, 33, 12, 0.75),
     0 0 0 1px rgba(255, 231, 103, 0.08),
     0 10px 34px -10px rgba(255, 196, 64, 0.55);
+}
+
+body:has(.pratico-fab) footer {
+  padding-bottom: 6rem;
 }
 
 .pratico-fab::before {

@@ -76,27 +76,21 @@ export async function rateLimited(
   return (await consumeRateLimit(key, limit, windowMs)).limited;
 }
 
-interface AuthRateLimit {
-  key: string;
-  count: number;
-  lastRequest: number;
-}
-
 export const authRateLimitStorage =
   UPSTASH_URL && UPSTASH_TOKEN
     ? {
-        async get(key: string) {
-          try {
-            const [raw] = await upstash([["GET", `auth-rl:${key}`]]);
-            return raw ? (JSON.parse(String(raw)) as AuthRateLimit) : null;
-          } catch {
-            return null;
-          }
-        },
-        async set(key: string, value: AuthRateLimit) {
-          await upstash([
-            ["SET", `auth-rl:${key}`, JSON.stringify(value), "EX", 3600],
-          ]).catch(() => null);
+        async consume(key: string, rule: { window: number; max: number }) {
+          const { limited, resetAt } = await consumeRateLimit(
+            `auth:${key}`,
+            rule.max,
+            rule.window * 1000,
+          );
+          return {
+            allowed: !limited,
+            retryAfter: limited
+              ? Math.ceil((resetAt - Date.now()) / 1000)
+              : null,
+          };
         },
       }
     : undefined;
