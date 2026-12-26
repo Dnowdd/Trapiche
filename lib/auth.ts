@@ -1,9 +1,10 @@
 import { betterAuth } from "better-auth";
-import { createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { db } from "./db";
 import { authRateLimitStorage } from "./rate-limit";
-import { uniqueHandle } from "./handles";
+import { HANDLE_RULE, cleanHandle, validHandle } from "./handle-rule";
+import { handleTaken, uniqueHandle } from "./handles";
 import {
   sendChangeEmailConfirmation,
   sendNewEmailVerification,
@@ -15,6 +16,21 @@ import {
 const skipEmailVerification = process.env.SKIP_EMAIL_VERIFICATION === "true";
 
 const handleOf = (user: object) => (user as { handle?: string }).handle ?? "";
+
+async function acceptHandle(value: unknown, userId?: string) {
+  const handle = typeof value === "string" ? cleanHandle(value) : "";
+  if (!validHandle(handle))
+    throw new APIError("BAD_REQUEST", {
+      code: "INVALID_HANDLE",
+      message: HANDLE_RULE,
+    });
+  if (await handleTaken(handle, userId))
+    throw new APIError("BAD_REQUEST", {
+      code: "HANDLE_TAKEN",
+      message: `O usuário @${handle} já está em uso.`,
+    });
+  return handle;
+}
 
 export const googleEnabled = Boolean(
   process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET,
@@ -51,11 +67,23 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (user) => {
-          if (typeof user.handle === "string" && user.handle) return;
           return {
             data: {
               ...user,
-              handle: await uniqueHandle(user.email, user.name),
+              handle: user.handle
+                ? await acceptHandle(user.handle)
+                : await uniqueHandle(user.email, user.name),
+            },
+          };
+        },
+      },
+      update: {
+        before: async (changes, ctx) => {
+          const { handle } = changes as { handle?: unknown };
+          if (handle === undefined) return;
+          return {
+            data: {
+              handle: await acceptHandle(handle, ctx?.context.session?.user.id),
             },
           };
         },
@@ -124,6 +152,16 @@ export const auth = betterAuth({
   },
 
   hooks: {
+    // Must run before the e-mail lookup: a repeated e-mail has to fail or pass exactly like a new one.
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/sign-up/email" || ctx.body?.handle === undefined)
+        return;
+      return {
+        context: {
+          body: { ...ctx.body, handle: await acceptHandle(ctx.body.handle) },
+        },
+      };
+    }),
     after: createAuthMiddleware(async (ctx) => {
       if (ctx.path !== "/change-password") return;
       const user = ctx.context.newSession?.user ?? ctx.context.session?.user;

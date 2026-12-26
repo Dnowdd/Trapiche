@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { MailIcon, LockIcon, Arrow, Check, Loader } from "./icons";
+import { MailIcon, LockIcon } from "./icons";
 import Field from "./field";
-import type { AuthMode } from "./types";
+import CheckField from "./check-field";
+import SubmitButton from "./submit-button";
+import type { AuthErrors, AuthMode } from "./types";
 
 interface LoginFormProps {
   email: string;
@@ -14,7 +16,8 @@ interface LoginFormProps {
   setRemember: (v: boolean) => void;
   loading: boolean;
   go: (mode: AuthMode) => void;
-  submit: (e: { preventDefault(): void }) => void;
+  submit: (e: React.FormEvent<HTMLFormElement>) => void;
+  errors: AuthErrors;
   social?: React.ReactNode;
 }
 
@@ -30,19 +33,24 @@ export default function LoginForm({
   loading,
   go,
   submit,
+  errors,
   social,
 }: LoginFormProps) {
   return (
     <form
       className="animate-[modeIn_0.4s_cubic-bezier(0.2,0.7,0.2,1)]"
       onSubmit={submit}
+      noValidate
     >
       <div className="mb-7">
         <div className="font-mono text-[11px] text-(--ink-4) tracking-[0.08em] uppercase flex items-center gap-2 mb-3.5">
           <span className="w-1.25 h-1.25 rounded-full bg-(--ink-3)"></span>
           Bem-vindo de volta
         </div>
-        <h1 className="m-0 mb-2 text-[34px] font-extrabold tracking-tight leading-[1.05] text-(--ink) text-balance">
+        <h1
+          tabIndex={-1}
+          className="m-0 mb-2 outline-none text-[34px] font-extrabold tracking-tight leading-[1.05] text-(--ink) text-balance"
+        >
           Atraque no porto.
         </h1>
         <p className="m-0 text-[14px] text-(--ink-3) leading-[1.55]">
@@ -52,16 +60,20 @@ export default function LoginForm({
 
       {social}
       <Field
+        name="email"
         label="E-mail"
+        error={errors.email}
         icon={<MailIcon />}
         type="email"
         placeholder="voce@email.com"
         value={email}
         onChange={setEmail}
-        autoComplete="email"
+        autoComplete="username"
       />
       <Field
+        name="password"
         label="Senha"
+        error={errors.password}
         icon={<LockIcon />}
         placeholder="Sua senha"
         value={pw}
@@ -71,44 +83,28 @@ export default function LoginForm({
         onToggle={() => setShowPw(!showPw)}
         autoComplete="current-password"
         foot={
-          <div className="flex justify-between items-center mt-1.75">
-            <span className="text-[11px] text-(--ink-4)">&nbsp;</span>
-            <span
+          <div className="flex justify-end mt-1.75">
+            <button
+              type="button"
               className="text-[12px] text-(--ink-3) cursor-pointer border-b border-transparent hover:text-(--ink-2) hover:border-(--ink-4)"
               onClick={() => go("forgot")}
             >
               Esqueci minha senha
-            </span>
+            </button>
           </div>
         }
       />
 
-      <label className="flex items-start gap-2.5 mt-1 mb-5 text-[12px] text-(--ink-3) leading-normal cursor-pointer">
-        <input
-          type="checkbox"
-          checked={remember}
-          onChange={(e) => setRemember(e.target.checked)}
-          className="peer hidden"
-        />
-        <span className="w-4.5 h-4.5 rounded-[5px] border-[1.5px] border-[rgba(var(--ink-rgb),0.3)] shrink-0 mt-px flex items-center justify-center transition-[background,border-color] duration-120 text-(--ink) peer-checked:bg-(--yellow) peer-checked:border-(--yellow-deep) [&_svg]:w-2.75 [&_svg]:h-2.75 [&_svg]:opacity-0 peer-checked:[&_svg]:opacity-100">
-          <Check />
-        </span>
-        Manter conectado neste dispositivo
-      </label>
-
-      <button
-        className="w-full h-12.5 rounded-[10px] bg-(--ink-2) text-(--yellow) text-[15px] font-semibold tracking-[-0.005em] border border-(--ink-2) flex items-center justify-center gap-2.25 transition-[transform,box-shadow,opacity] duration-100 hover:enabled:-translate-y-px hover:enabled:shadow-[0_12px_24px_-14px_rgba(var(--shadow-rgb),0.6)] disabled:opacity-60 disabled:cursor-not-allowed [&_svg]:w-3.75 [&_svg]:h-3.75"
-        type="submit"
-        disabled={loading}
+      <CheckField
+        name="remember"
+        className="mt-1 mb-5"
+        checked={remember}
+        onChange={setRemember}
       >
-        {loading ? (
-          <Loader className="animate-spin" />
-        ) : (
-          <>
-            Entrar <Arrow />
-          </>
-        )}
-      </button>
+        Manter conectado neste dispositivo
+      </CheckField>
+
+      <SubmitButton loading={loading}>Entrar</SubmitButton>
 
       <div className="mt-5.5 text-center text-[12px] text-(--ink-4) leading-normal">
         Ao entrar você concorda com os{" "}

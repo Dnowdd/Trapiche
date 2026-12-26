@@ -65,15 +65,11 @@ export default function Poster({ books }: PosterProps) {
   const reshuffle = () => setPicked(shuffle(books).slice(0, 3));
 
   return (
-    <div className="relative bg-[#2b2710] text-(--cream) py-12 px-14 max-[920px]:hidden flex flex-col justify-between overflow-hidden min-h-screen before:content-[''] before:absolute before:inset-0 before:[background:radial-gradient(120%_80%_at_75%_15%,rgba(255,231,103,0.16),transparent_55%),radial-gradient(90%_70%_at_10%_100%,rgba(255,231,103,0.07),transparent_60%)] before:pointer-events-none after:content-[''] after:absolute after:inset-0 after:bg-[radial-gradient(rgba(255,248,213,0.05)_1px,transparent_1px)] after:bg-size-[4px_4px] after:mix-blend-overlay after:pointer-events-none">
+    <aside className="relative bg-[#2b2710] text-(--cream) py-12 px-14 max-[920px]:hidden flex flex-col justify-between overflow-hidden min-h-screen before:content-[''] before:absolute before:inset-0 before:[background:radial-gradient(120%_80%_at_75%_15%,rgba(255,231,103,0.16),transparent_55%),radial-gradient(90%_70%_at_10%_100%,rgba(255,231,103,0.07),transparent_60%)] before:pointer-events-none after:content-[''] after:absolute after:inset-0 after:bg-[radial-gradient(rgba(255,248,213,0.05)_1px,transparent_1px)] after:bg-size-[4px_4px] after:mix-blend-overlay after:pointer-events-none">
       <Logo className="relative z-1 w-40 text-[#ffe767]" />
 
       <div className="relative z-1 flex-1 flex items-center justify-center my-5">
-        <div
-          className="relative w-105 h-90"
-          onClick={reshuffle}
-          style={{ cursor: "pointer" }}
-        >
+        <div className="relative w-105 h-90">
           {picked.map((b, i) => (
             <BookCover key={b.id} book={b} size="lg" style={POSITIONS[i]} />
           ))}
@@ -81,6 +77,12 @@ export default function Poster({ books }: PosterProps) {
             <span className="w-1.25 h-1.25 rounded-full bg-(--yellow)"></span>
             toda visita, uma estante diferente
           </div>
+          <button
+            type="button"
+            aria-label="Mostrar outros livros"
+            className="absolute inset-0 z-10 cursor-pointer"
+            onClick={reshuffle}
+          />
         </div>
       </div>
 
@@ -97,6 +99,6 @@ export default function Poster({ books }: PosterProps) {
           Jorge Amado · Capitães da Areia
         </cite>
       </div>
-    </div>
+    </aside>
   );
 }

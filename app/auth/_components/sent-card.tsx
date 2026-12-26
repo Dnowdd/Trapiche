@@ -24,7 +24,10 @@ export default function SentCard({ email, context, go }: SentCardProps) {
         </svg>
       </div>
       <div className="mb-2">
-        <h1 className="m-0 mb-2 text-[34px] font-extrabold tracking-tight leading-[1.05] text-(--ink) text-balance">
+        <h1
+          tabIndex={-1}
+          className="m-0 mb-2 outline-none text-[34px] font-extrabold tracking-tight leading-[1.05] text-(--ink) text-balance"
+        >
           {context === "reset" ? "Senha redefinida!" : "Verifique seu e-mail."}
         </h1>
       </div>
@@ -43,12 +46,14 @@ export default function SentCard({ email, context, go }: SentCardProps) {
             {email || "voce@email.com"}
           </div>
           <p className="text-[12px] text-(--ink-4) leading-normal m-0 mt-2">
-            O link expira em 30 minutos. Não esqueça de olhar a caixa de spam.
+            O link expira em {context === "verify" ? "24 horas" : "30 minutos"}.
+            Não esqueça de olhar a caixa de spam.
           </p>
         </>
       )}
 
       <button
+        type="button"
         className="w-full h-12.5 rounded-[10px] bg-(--ink-2) text-(--yellow) text-[15px] font-semibold tracking-[-0.005em] border border-(--ink-2) cursor-pointer flex items-center justify-center gap-2.25 transition-[transform,box-shadow] duration-100 hover:-translate-y-px hover:shadow-[0_12px_24px_-14px_rgba(var(--shadow-rgb),0.6)] [&_svg]:w-3.75 [&_svg]:h-3.75 mt-6"
         onClick={() => go("login")}
       >
@@ -58,12 +63,13 @@ export default function SentCard({ email, context, go }: SentCardProps) {
       {context === "forgot" && (
         <div className="mt-5 text-[12px] text-(--ink-4)">
           Não chegou?{" "}
-          <a
+          <button
+            type="button"
             className="text-(--ink-2) font-semibold cursor-pointer border-b border-(--ink-4)"
             onClick={() => go("forgot")}
           >
             Reenviar link
-          </a>
+          </button>
         </div>
       )}
     </div>

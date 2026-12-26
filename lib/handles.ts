@@ -10,23 +10,23 @@ export function handleBase(seed: string) {
   return base.length >= 3 ? base : `leitor${base}`.slice(0, 24);
 }
 
+export async function handleTaken(handle: string, exceptUserId = "") {
+  const rows = await db.$queryRaw<unknown[]>`
+    SELECT 1 FROM "User"
+    WHERE lower("handle") = ${handle.toLowerCase()} AND "id" <> ${exceptUserId}
+    LIMIT 1`;
+  return rows.length > 0;
+}
+
 export async function uniqueHandle(...seeds: (string | null | undefined)[]) {
   const bases = seeds.filter((s): s is string => Boolean(s)).map(handleBase);
   for (const base of bases.length ? bases : ["leitor"]) {
-    const taken = await db.user.findUnique({
-      where: { handle: base },
-      select: { id: true },
-    });
-    if (!taken) return base;
+    if (!(await handleTaken(base))) return base;
   }
   const base = bases[0] ?? "leitor";
   for (let i = 0; i < 20; i++) {
     const candidate = `${base.slice(0, 24)}${Math.floor(100 + Math.random() * 9900)}`;
-    const taken = await db.user.findUnique({
-      where: { handle: candidate },
-      select: { id: true },
-    });
-    if (!taken) return candidate;
+    if (!(await handleTaken(candidate))) return candidate;
   }
   return `${base.slice(0, 20)}${Date.now().toString(36)}`;
 }

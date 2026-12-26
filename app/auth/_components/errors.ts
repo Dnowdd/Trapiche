@@ -1,3 +1,6 @@
+import { HANDLE_RULE } from "@/lib/handle-rule";
+import type { FieldName } from "./types";
+
 const MESSAGES: Record<string, string> = {
   INVALID_EMAIL_OR_PASSWORD: "E-mail ou senha incorretos.",
   INVALID_EMAIL: "Esse e-mail não parece válido.",
@@ -10,6 +13,8 @@ const MESSAGES: Record<string, string> = {
   USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Já existe uma conta com esse e-mail.",
   FAILED_TO_CREATE_USER:
     "Não foi possível criar a conta. Talvez esse usuário já esteja em uso.",
+  INVALID_HANDLE: HANDLE_RULE,
+  HANDLE_TAKEN: "Esse usuário já está em uso. Escolha outro.",
   INVALID_TOKEN: "Esse link de redefinição é inválido ou já foi usado.",
   TOKEN_EXPIRED: "Esse link expirou. Peça um novo.",
   EMAIL_ALREADY_VERIFIED: "Esse e-mail já foi confirmado. Você já pode entrar.",
@@ -18,6 +23,25 @@ const MESSAGES: Record<string, string> = {
   CREDENTIAL_ACCOUNT_NOT_FOUND: "Sua conta não tem senha cadastrada.",
   EMAIL_IS_THE_SAME: "Esse já é o seu e-mail.",
 };
+
+const FIELD_OF: Record<string, FieldName> = {
+  INVALID_EMAIL: "email",
+  USER_ALREADY_EXISTS: "email",
+  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "email",
+  INVALID_HANDLE: "handle",
+  HANDLE_TAKEN: "handle",
+  FAILED_TO_CREATE_USER: "handle",
+  PASSWORD_TOO_SHORT: "password",
+  PASSWORD_TOO_LONG: "password",
+};
+
+export const OFFLINE =
+  "Não deu para falar com o Trapiche. Confira sua conexão e tente de novo.";
+
+export function authErrorField(error: { code?: string; status?: number }) {
+  if (error.status === 429) return undefined;
+  return error.code ? FIELD_OF[error.code] : undefined;
+}
 
 export function authErrorMessage(
   error: { code?: string; status?: number } | null | undefined,

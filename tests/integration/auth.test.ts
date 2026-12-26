@@ -1,0 +1,302 @@
+import { generateKeyPairSync, createSign } from "node:crypto";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { HANDLE_RULE } from "@/lib/handle-rule";
+import { sentEmails, testDb, viewer } from "./setup";
+
+const BASE = "http://localhost:3000";
+const PASSWORD = "Senha-forte-123";
+
+vi.hoisted(() => {
+  process.env.BETTER_AUTH_SECRET = "integration-secret-0123456789abcdef";
+  process.env.BETTER_AUTH_URL = "http://localhost:3000";
+  process.env.SKIP_EMAIL_VERIFICATION = "";
+  process.env.GOOGLE_CLIENT_ID = "test-client";
+  process.env.GOOGLE_CLIENT_SECRET = "test-secret";
+});
+
+let auth: typeof import("@/lib/auth").auth;
+let updateProfile: typeof import("@/lib/actions/profile").updateProfile;
+beforeAll(async () => {
+  ({ auth } = await import("@/lib/auth"));
+  ({ updateProfile } = await import("@/lib/actions/profile"));
+});
+afterEach(() => vi.unstubAllGlobals());
+
+let visitor = 0;
+class Browser {
+  private cookies = new Map<string, string>();
+  private ip = `198.51.100.${++visitor}`;
+
+  async call(path: string, body?: unknown) {
+    const res = await auth.handler(
+      new Request(path.startsWith("http") ? path : `${BASE}/api/auth${path}`, {
+        method: body === undefined ? "GET" : "POST",
+        redirect: "manual",
+        headers: {
+          origin: BASE,
+          "x-forwarded-for": this.ip,
+          ...(body === undefined ? {} : { "content-type": "application/json" }),
+          ...(this.cookies.size
+            ? {
+                cookie: [...this.cookies]
+                  .map(([k, v]) => `${k}=${v}`)
+                  .join("; "),
+              }
+            : {}),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      }),
+    );
+    for (const cookie of res.headers.getSetCookie()) {
+      const [pair] = cookie.split(";");
+      const at = pair.indexOf("=");
+      this.cookies.set(pair.slice(0, at), pair.slice(at + 1));
+    }
+    const text = await res.text();
+    return {
+      status: res.status,
+      location: res.headers.get("location"),
+      json: text.startsWith("{") ? JSON.parse(text) : null,
+    };
+  }
+
+  signUp(handle: unknown, extra: object = {}) {
+    return this.call("/sign-up/email", {
+      name: "Joana",
+      email: `reader${visitor}@example.test`,
+      password: PASSWORD,
+      handle,
+      ...extra,
+    });
+  }
+}
+
+const handles = async () =>
+  (await testDb.user.findMany({ orderBy: { handle: "asc" } })).map(
+    (u) => u.handle,
+  );
+
+async function signedIn(handle: string) {
+  const email = `${handle}@example.test`;
+  const browser = new Browser();
+  expect((await browser.signUp(handle, { email })).status).toBe(200);
+  await testDb.user.update({ where: { email }, data: { emailVerified: true } });
+  const res = await browser.call("/sign-in/email", {
+    email,
+    password: PASSWORD,
+  });
+  expect(res.status).toBe(200);
+  return browser;
+}
+
+describe("handles on sign up", () => {
+  it("refuses anything the profile would refuse", async () => {
+    for (const bad of [
+      "Joana Lima",
+      "x/../y",
+      "x?tab=1",
+      "joão",
+      "ab",
+      "",
+      "z".repeat(5000),
+      42,
+      null,
+    ]) {
+      const res = await new Browser().signUp(bad);
+      expect([bad, res.status, res.json]).toEqual([
+        bad,
+        400,
+        { code: "INVALID_HANDLE", message: HANDLE_RULE },
+      ]);
+    }
+    expect(await handles()).toEqual(["teste"]);
+  });
+
+  it("stores the handle in lowercase and without the @", async () => {
+    const res = await new Browser().signUp("@Joana.Lima_1");
+    expect(res.status).toBe(200);
+    expect(res.json.user.handle).toBe("joana.lima_1");
+    expect(await handles()).toEqual(["joana.lima_1", "teste"]);
+  });
+
+  it("treats handles that differ only in case as the same", async () => {
+    await testDb.user.update({
+      where: { id: "user-test" },
+      data: { handle: "Joana" },
+    });
+    for (const same of ["joana", "Joana", "JOANA", "@joana"]) {
+      const res = await new Browser().signUp(same);
+      expect(res.status).toBe(400);
+      expect(res.json).toEqual({
+        code: "HANDLE_TAKEN",
+        message: "O usuário @joana já está em uso.",
+      });
+    }
+    expect(await handles()).toEqual(["Joana"]);
+  });
+
+  it("does not take _ for a wildcard", async () => {
+    await testDb.user.update({
+      where: { id: "user-test" },
+      data: { handle: "joanaxlima" },
+    });
+    expect((await new Browser().signUp("joana_lima")).status).toBe(200);
+  });
+});
+
+describe("handles on update", () => {
+  it("applies the same rule and ignores the reader's own handle", async () => {
+    const browser = await signedIn("joana");
+    for (const [handle, code] of [
+      ["Joana Lima", "INVALID_HANDLE"],
+      ["", "INVALID_HANDLE"],
+      [null, "INVALID_HANDLE"],
+      ["TESTE", "HANDLE_TAKEN"],
+    ]) {
+      const res = await browser.call("/update-user", { handle });
+      expect([handle, res.status, res.json?.code]).toEqual([handle, 400, code]);
+    }
+    expect(await handles()).toEqual(["joana", "teste"]);
+
+    expect(
+      (await browser.call("/update-user", { handle: "@JOANA" })).status,
+    ).toBe(200);
+    expect(
+      (await browser.call("/update-user", { name: "Joana Lima" })).status,
+    ).toBe(200);
+    expect(await handles()).toEqual(["joana", "teste"]);
+    expect(
+      (await browser.call("/update-user", { handle: "Joana.Nova" })).status,
+    ).toBe(200);
+    expect(await handles()).toEqual(["joana.nova", "teste"]);
+  });
+
+  it("keeps the profile form on the same rule", async () => {
+    await new Browser().signUp("joana");
+    await testDb.user.updateMany({
+      where: { handle: "joana" },
+      data: { handle: "Joana" },
+    });
+    viewer.id = "user-test";
+    expect(await updateProfile({ name: "T", handle: "joana" })).toMatchObject({
+      ok: false,
+      error: "O usuário @joana já está em uso.",
+    });
+    expect(
+      await updateProfile({ name: "T", handle: "não vale" }),
+    ).toMatchObject({ ok: false, error: HANDLE_RULE });
+    expect(await updateProfile({ name: "T", handle: "@Teste" })).toMatchObject({
+      ok: true,
+      data: { handle: "teste" },
+    });
+  });
+});
+
+describe("accounts", () => {
+  it("ignores isAdmin sent on sign up", async () => {
+    const res = await new Browser().signUp("joana", { isAdmin: true });
+    expect(res.status).toBe(200);
+    const user = await testDb.user.findUniqueOrThrow({
+      where: { handle: "joana" },
+    });
+    expect(user.isAdmin).toBe(false);
+  });
+
+  it("keeps an unverified account out until the e-mail is confirmed", async () => {
+    const browser = new Browser();
+    const email = "joana@example.test";
+    const created = await browser.signUp("joana", { email });
+    expect(created.json.token).toBeNull();
+    const res = await browser.call("/sign-in/email", {
+      email,
+      password: PASSWORD,
+    });
+    expect(res.status).toBe(403);
+    expect(res.json.code).toBe("EMAIL_NOT_VERIFIED");
+    expect(await testDb.session.count()).toBe(0);
+  });
+
+  it("answers a repeated e-mail exactly like a new one", async () => {
+    const shape = (res: Awaited<ReturnType<Browser["signUp"]>>) => ({
+      status: res.status,
+      code: res.json.code,
+      token: res.json.token,
+      keys: Object.keys(res.json.user ?? {}).sort(),
+      handle: res.json.user?.handle,
+    });
+    const fresh = shape(
+      await new Browser().signUp("Joana", { email: "new@example.test" }),
+    );
+    await testDb.user.delete({ where: { email: "new@example.test" } });
+    sentEmails.length = 0;
+    const repeated = shape(
+      await new Browser().signUp("Joana", { email: "teste@example.com" }),
+    );
+    expect(repeated).toEqual(fresh);
+    expect(fresh).toMatchObject({ status: 200, handle: "joana" });
+    expect(sentEmails).toEqual([]);
+
+    for (const handle of ["não vale", "TESTE"]) {
+      const [known, unknown] = await Promise.all(
+        ["teste@example.com", "other@example.test"].map((email) =>
+          new Browser().signUp(handle, { email }),
+        ),
+      );
+      expect(known).toEqual(unknown);
+      expect(known.status).toBe(400);
+    }
+  });
+
+  it("creates a Google account with a free, valid handle", async () => {
+    await testDb.user.update({
+      where: { id: "user-test" },
+      data: { handle: "Gil.Souza" },
+    });
+    const keys = generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const encode = (o: object) =>
+      Buffer.from(JSON.stringify(o)).toString("base64url");
+    const now = Math.floor(Date.now() / 1000);
+    const unsigned = `${encode({ alg: "RS256", kid: "k1", typ: "JWT" })}.${encode(
+      {
+        iss: "https://accounts.google.com",
+        aud: "test-client",
+        iat: now,
+        exp: now + 3600,
+        sub: "google-1",
+        email: "gil.souza@example.test",
+        email_verified: true,
+        name: "Gil Souza",
+      },
+    )}`;
+    const idToken = `${unsigned}.${createSign("RSA-SHA256")
+      .update(unsigned)
+      .sign(keys.privateKey)
+      .toString("base64url")}`;
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url.startsWith("https://oauth2.googleapis.com/token"))
+        return Response.json({
+          access_token: "at",
+          expires_in: 3600,
+          token_type: "Bearer",
+          scope: "openid email profile",
+          id_token: idToken,
+        });
+      throw new Error(`network blocked: ${url}`);
+    });
+
+    const browser = new Browser();
+    const start = await browser.call("/sign-in/social", {
+      provider: "google",
+      callbackURL: "/",
+      errorCallbackURL: "/auth",
+    });
+    const state = new URL(start.json.url).searchParams.get("state");
+    const back = await browser.call(`/callback/google?code=abc&state=${state}`);
+    expect(back.location).toBe("/");
+    const user = await testDb.user.findUniqueOrThrow({
+      where: { email: "gil.souza@example.test" },
+    });
+    expect(user.handle).toMatch(/^gil\.souza\d{3,4}$/);
+  });
+});

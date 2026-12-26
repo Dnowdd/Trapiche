@@ -7,14 +7,14 @@ export const authClient = createAuthClient({
     typeof window !== "undefined"
       ? window.location.origin
       : process.env.NEXT_PUBLIC_APP_URL,
+  sessionOptions: { refetchOnWindowFocus: false },
   plugins: [inferAdditionalFields<typeof auth>()],
 });
 
-export const { signIn, signUp, signOut, useSession } = authClient;
+export const { signIn, signUp, signOut } = authClient;
 
 export async function refreshSession() {
   await authClient
     .getSession({ query: { disableCookieCache: true } })
     .catch(() => null);
-  authClient.$store.notify("$sessionSignal");
 }

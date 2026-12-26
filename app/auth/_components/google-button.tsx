@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { GoogleMark, Loader } from "./icons";
-import { authErrorMessage } from "./errors";
+import { OFFLINE, authErrorMessage } from "./errors";
+
+export const GOOGLE_FAILED = "Não deu pra entrar com o Google agora.";
 
 export default function GoogleButton({
   next,
@@ -20,17 +22,18 @@ export default function GoogleButton({
 
   const go = async () => {
     setLoading(true);
-    const { error } = await authClient.signIn.social({
-      provider: "google",
-      callbackURL: next ?? "/",
-      errorCallbackURL: "/auth",
-    });
-    if (error) {
-      setLoading(false);
-      onError(
-        authErrorMessage(error, "Não deu pra entrar com o Google agora."),
-      );
+    try {
+      const { error } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: next ?? "/",
+        errorCallbackURL: "/auth",
+      });
+      if (!error) return;
+      onError(authErrorMessage(error, GOOGLE_FAILED));
+    } catch {
+      onError(OFFLINE);
     }
+    setLoading(false);
   };
 
   return (
@@ -39,6 +42,7 @@ export default function GoogleButton({
         type="button"
         onClick={go}
         disabled={loading}
+        aria-busy={loading}
         className="w-full h-12 rounded-[10px] bg-white text-[#433e12] text-[14px] font-semibold border border-[rgba(var(--ink-rgb),0.18)] flex items-center justify-center gap-2.5 transition-[transform,box-shadow] duration-100 hover:enabled:-translate-y-px hover:enabled:shadow-[0_10px_20px_-14px_rgba(var(--shadow-rgb),0.5)] disabled:opacity-60 cursor-pointer [&_svg]:w-4.5 [&_svg]:h-4.5"
       >
         {loading ? <Loader className="animate-spin" /> : <GoogleMark />}
