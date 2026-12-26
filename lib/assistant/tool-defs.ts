@@ -140,7 +140,11 @@ export const TOOLS: FunctionTool[] = [
     obj({
       book_id: str("Id do livro."),
       rating: nullable(num("Nota de 0,5 a 5, em passos de 0,5.")),
-      review: nullable(str("Texto da resenha, nas palavras do usuário.")),
+      review: nullable(
+        str(
+          "Texto da resenha, nas palavras do usuário. null = não mexe no texto que já existe.",
+        ),
+      ),
       finished_on: nullable(str("Data de término AAAA-MM-DD. null = hoje.")),
     }),
   ),
@@ -164,12 +168,16 @@ export const TOOLS: FunctionTool[] = [
     obj({
       book_id: str("Id do livro."),
       rating: num("Nota de 0,5 a 5, em passos de 0,5."),
-      text: nullable(str("Texto da resenha, nas palavras do usuário.")),
+      text: nullable(
+        str(
+          "Texto da resenha, nas palavras do usuário. null = muda só a nota e mantém o texto que já existe.",
+        ),
+      ),
     }),
   ),
   tool(
     "propose_quote",
-    "Propõe guardar uma citação (trecho curto) de um livro, exatamente como o usuário escreveu. O usuário confirma antes.",
+    "Propõe guardar uma citação (trecho curto) de um livro, exatamente como o usuário escreveu. A citação fica pública na página do livro. O usuário confirma antes.",
     obj({
       book_id: str("Id do livro."),
       text: str("O trecho."),

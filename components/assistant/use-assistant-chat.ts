@@ -2,10 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  getAssistantDataSharing,
   loadAssistantThread,
   setAssistantDataSharing,
 } from "@/lib/actions/assistant";
+import { settle } from "@/components/reading/use-action";
 import { toast } from "@/components/shared/toast";
+import { ANSWER_WINDOW_MS } from "@/lib/assistant/config";
 import type {
   ActionCard,
   BookCard,
@@ -18,7 +21,10 @@ export interface UiMessage extends ChatMessage {
   status?: string | null;
   error?: string | null;
   stopped?: boolean;
+  truncated?: boolean;
   retry?: string;
+  waiting?: boolean;
+  rejected?: boolean;
 }
 
 interface Options {
@@ -29,7 +35,31 @@ interface Options {
   onThread?: (thread: { id: string; title: string }) => void;
 }
 
+const SHARING_EVENT = "pratico:sharing";
+const POLL_MS = [4000, 8000, 16_000, 32_000, 64_000];
+
 const tempId = () => `tmp-${Math.random().toString(36).slice(2)}`;
+
+function unanswered(messages: ChatMessage[]) {
+  const last = messages.at(-1);
+  return last?.role === "user" ? last : null;
+}
+
+function placeholder(question: ChatMessage, waiting: boolean): UiMessage {
+  return {
+    id: tempId(),
+    role: "assistant",
+    content: "",
+    blocks: [],
+    createdAt: question.createdAt,
+    ...(waiting
+      ? { waiting: true, streaming: true, status: "Respondendo…" }
+      : {
+          error: "Essa pergunta ficou sem resposta.",
+          retry: question.content,
+        }),
+  };
+}
 
 export function useAssistantChat(options: Options = {}) {
   const [threadId, setThreadId] = useState<string | null>(
@@ -38,20 +68,48 @@ export function useAssistantChat(options: Options = {}) {
   const [messages, setMessages] = useState<UiMessage[]>(options.messages ?? []);
   const [streaming, setStreaming] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [unopened, setUnopened] = useState<string | null>(null);
   const [remaining, setRemaining] = useState<number | null>(null);
   const [shareData, setShareDataState] = useState(options.shareData ?? false);
   const [savingShare, setSavingShare] = useState(false);
   const controller = useRef<AbortController | null>(null);
   const pendingShare = useRef<Promise<unknown> | null>(null);
+  const confirmed = useRef<boolean | null>(options.shareData ?? null);
+  const current = useRef(options.threadId ?? null);
+  const opening = useRef(0);
+  const busy = useRef(false);
+  const latest = useRef(messages);
+  const poll = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const onThread = useRef(options.onThread);
   const bookId = useRef(options.bookId ?? null);
 
   useEffect(() => {
     onThread.current = options.onThread;
     bookId.current = options.bookId ?? null;
+    latest.current = messages;
   });
 
-  useEffect(() => () => controller.current?.abort(), []);
+  useEffect(
+    () => () => {
+      controller.current?.abort();
+      clearTimeout(poll.current);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const onSharing = (e: Event) => {
+      confirmed.current = (e as CustomEvent<boolean>).detail;
+      setShareDataState(confirmed.current);
+    };
+    window.addEventListener(SHARING_EVENT, onSharing);
+    return () => window.removeEventListener(SHARING_EVENT, onSharing);
+  }, []);
+
+  const goTo = useCallback((id: string | null) => {
+    current.current = id;
+    setThreadId(id);
+  }, []);
 
   const patch = useCallback(
     (id: string, fn: (m: UiMessage) => UiMessage) =>
@@ -59,16 +117,48 @@ export function useAssistantChat(options: Options = {}) {
     [],
   );
 
+  const showThread = useCallback(
+    function show(
+      thread: { id: string; messages: ChatMessage[] },
+      attempt = 0,
+    ) {
+      clearTimeout(poll.current);
+      const question = unanswered(thread.messages);
+      goTo(thread.id);
+      if (!question) {
+        setMessages(thread.messages);
+        return;
+      }
+      const age = Date.now() - new Date(question.createdAt).getTime();
+      const waiting = age < ANSWER_WINDOW_MS && attempt < POLL_MS.length;
+      setMessages([...thread.messages, placeholder(question, waiting)]);
+      if (!waiting) return;
+      const token = opening.current;
+      const again = async () => {
+        const result = await settle(() => loadAssistantThread(thread.id));
+        if (token !== opening.current || controller.current) return;
+        show(result.ok ? result.data! : thread, attempt + 1);
+      };
+      poll.current = setTimeout(again, POLL_MS[attempt]);
+    },
+    [goTo],
+  );
+
   const send = useCallback(
-    async (raw: string) => {
+    async (raw: string, again = false): Promise<string | null> => {
       const text = raw.trim();
-      if (!text || controller.current) return;
+      if (!text) return null;
+      if (controller.current || busy.current) return text;
+      clearTimeout(poll.current);
+      opening.current++;
+      setUnopened(null);
       const now = new Date().toISOString();
+      const questionId = tempId();
       let assistantId = tempId();
       setMessages((prev) => [
-        ...prev,
+        ...prev.filter((m) => !m.waiting && !m.rejected),
         {
-          id: tempId(),
+          id: questionId,
           role: "user",
           content: text,
           blocks: [],
@@ -88,14 +178,23 @@ export function useAssistantChat(options: Options = {}) {
       controller.current = abort;
       setStreaming(true);
 
-      let retryable = true;
+      let settled = false;
+      const interrupted = (message: string) =>
+        patch(assistantId, (m) => ({
+          ...m,
+          streaming: false,
+          status: null,
+          error: message,
+          retry: text,
+        }));
       const handle = (event: StreamEvent) => {
+        if (abort.signal.aborted) return;
         switch (event.type) {
           case "thread": {
             const previous = assistantId;
             assistantId = event.messageId;
             patch(previous, (m) => ({ ...m, id: event.messageId }));
-            setThreadId(event.threadId);
+            goTo(event.threadId);
             onThread.current?.({ id: event.threadId, title: event.title });
             break;
           }
@@ -116,21 +215,18 @@ export function useAssistantChat(options: Options = {}) {
             }));
             break;
           case "done":
+            settled = true;
             setRemaining(event.remaining);
             patch(assistantId, (m) => ({
               ...m,
               streaming: false,
               status: null,
+              truncated: event.truncated,
             }));
             break;
           case "error":
-            patch(assistantId, (m) => ({
-              ...m,
-              streaming: false,
-              status: null,
-              error: event.message,
-              retry: retryable ? text : undefined,
-            }));
+            settled = true;
+            interrupted(event.message);
             break;
         }
       };
@@ -142,8 +238,10 @@ export function useAssistantChat(options: Options = {}) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             message: text,
-            threadId,
+            threadId: current.current,
             bookId: bookId.current,
+            retry: again,
+            shareData: confirmed.current ?? false,
           }),
           signal: abort.signal,
         });
@@ -151,13 +249,28 @@ export function useAssistantChat(options: Options = {}) {
           const data = (await res.json().catch(() => null)) as {
             error?: string;
           } | null;
-          retryable = res.status >= 500 || res.status === 404;
-          handle({
-            type: "error",
-            message: data?.error ?? "Não consegui responder agora.",
-          });
-          if (res.status === 404) setThreadId(null);
-          return;
+          const message = data?.error ?? "Não consegui responder agora.";
+          if (res.status >= 500 || res.status === 404) {
+            if (res.status === 404) goTo(null);
+            interrupted(message);
+            return null;
+          }
+          setMessages((prev) =>
+            prev
+              .filter((m) => m.id !== questionId)
+              .map((m) =>
+                m.id === assistantId
+                  ? {
+                      ...m,
+                      streaming: false,
+                      status: null,
+                      error: message,
+                      rejected: true,
+                    }
+                  : m,
+              ),
+          );
+          return text;
         }
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
@@ -173,9 +286,7 @@ export function useAssistantChat(options: Options = {}) {
             if (line) handle(JSON.parse(line) as StreamEvent);
           }
         }
-        patch(assistantId, (m) =>
-          m.streaming ? { ...m, streaming: false, status: null } : m,
-        );
+        if (!settled) throw new Error("stream ended early");
       } catch {
         if (abort.signal.aborted)
           patch(assistantId, (m) => ({
@@ -184,52 +295,85 @@ export function useAssistantChat(options: Options = {}) {
             status: null,
             stopped: true,
           }));
-        else
-          handle({
-            type: "error",
-            message: "A conexão caiu no meio do caminho. Tente de novo.",
-          });
+        else if (!settled)
+          interrupted("A conexão caiu no meio do caminho. Tente de novo.");
       } finally {
-        controller.current = null;
-        setStreaming(false);
+        if (controller.current === abort) {
+          controller.current = null;
+          setStreaming(false);
+        }
       }
+      return null;
     },
-    [patch, threadId],
+    [goTo, patch],
   );
 
   const stop = useCallback(() => controller.current?.abort(), []);
 
   const retry = useCallback(
     (messageId: string) => {
-      const failed = messages.find((m) => m.id === messageId);
-      if (!failed?.retry) return;
       const index = messages.findIndex((m) => m.id === messageId);
+      const text = messages[index]?.retry;
+      if (!text || controller.current) return;
       setMessages((prev) => prev.slice(0, Math.max(0, index - 1)));
-      void send(failed.retry);
+      void send(text, true);
     },
     [messages, send],
   );
 
-  const reset = useCallback(() => {
+  const clear = useCallback(() => {
     controller.current?.abort();
-    setThreadId(null);
-    setMessages([]);
+    controller.current = null;
+    clearTimeout(poll.current);
+    opening.current++;
+    busy.current = false;
+    setStreaming(false);
+    setLoading(false);
+    setUnopened(null);
   }, []);
 
-  const open = useCallback(async (id: string) => {
-    controller.current?.abort();
-    setLoading(true);
-    const result = await loadAssistantThread(id);
-    setLoading(false);
-    if (!result.ok) {
-      setThreadId(null);
+  const reset = useCallback(() => {
+    clear();
+    goTo(null);
+    setMessages([]);
+  }, [clear, goTo]);
+
+  const open = useCallback(
+    async (id: string): Promise<"ok" | "missing" | "error"> => {
+      clear();
+      const token = opening.current;
+      busy.current = true;
+      setLoading(true);
+      const result = await settle(() => loadAssistantThread(id));
+      if (token !== opening.current) return "ok";
+      busy.current = false;
+      setLoading(false);
+      if (result.ok) {
+        showThread(result.data!);
+        return "ok";
+      }
+      goTo(null);
       setMessages([]);
-      return false;
-    }
-    setThreadId(result.data!.id);
-    setMessages(result.data!.messages);
-    return true;
-  }, []);
+      if (result.code === "not_found") return "missing";
+      setUnopened(id);
+      return "error";
+    },
+    [clear, goTo, showThread],
+  );
+
+  const sync = useCallback(
+    (thread: { id: string; messages: ChatMessage[] }) => {
+      if (controller.current || busy.current || current.current !== thread.id)
+        return;
+      const local = latest.current.filter((m) => !m.waiting);
+      if (
+        thread.messages.length > local.length ||
+        (unanswered(thread.messages) && unanswered(local))
+      )
+        showThread(thread);
+    },
+    [showThread],
+  );
 
   const updateAction = useCallback(
     (messageId: string, action: ActionCard) =>
@@ -264,19 +408,35 @@ export function useAssistantChat(options: Options = {}) {
     [],
   );
 
+  const loadShareData = useCallback(async () => {
+    if (confirmed.current !== null || pendingShare.current) return;
+    setSavingShare(true);
+    const reading = settle(() => getAssistantDataSharing());
+    pendingShare.current = reading;
+    const result = await reading;
+    if (pendingShare.current !== reading) return;
+    pendingShare.current = null;
+    setSavingShare(false);
+    if (!result.ok) return;
+    confirmed.current = result.data!.enabled;
+    setShareDataState(result.data!.enabled);
+  }, []);
+
   const setShareData = useCallback(async (enabled: boolean) => {
     setShareDataState(enabled);
     setSavingShare(true);
-    const saving = setAssistantDataSharing(enabled);
+    const saving = settle(() => setAssistantDataSharing(enabled));
     pendingShare.current = saving;
     const result = await saving;
     if (pendingShare.current === saving) pendingShare.current = null;
     setSavingShare(false);
     if (!result.ok) {
-      setShareDataState(!enabled);
+      setShareDataState(confirmed.current ?? false);
       toast(result.error);
       return;
     }
+    confirmed.current = enabled;
+    window.dispatchEvent(new CustomEvent(SHARING_EVENT, { detail: enabled }));
     toast(
       enabled
         ? "O Prático agora usa os dados da sua conta."
@@ -288,17 +448,19 @@ export function useAssistantChat(options: Options = {}) {
     threadId,
     messages,
     shareData,
-    syncShareData: setShareDataState,
+    loadShareData,
     savingShare,
     setShareData,
     streaming,
     loading,
+    unopened,
     remaining,
     send,
     stop,
     retry,
     reset,
     open,
+    sync,
     updateAction,
     updateBook,
   };

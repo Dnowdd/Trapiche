@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { MessageSquare, SquarePen, Trash2 } from "lucide-react";
 import ChatView, {
   PilotMark,
@@ -16,27 +17,18 @@ import {
 import { ASSISTANT_NAME } from "@/lib/assistant/config";
 import type { ChatMessage } from "@/lib/assistant/types";
 import type { ThreadSummary } from "@/lib/queries/assistant";
+import { dayOf, daysBetween, today } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
-const DAY = 86_400_000;
-
-function groupOf(iso: string, now: number) {
-  const start = new Date(now);
-  start.setHours(0, 0, 0, 0);
-  const t = new Date(iso).getTime();
-  if (t >= start.getTime()) return "Hoje";
-  if (t >= start.getTime() - DAY) return "Ontem";
-  if (t >= start.getTime() - 6 * DAY) return "Nos últimos 7 dias";
+function groupOf(iso: string, now: Date) {
+  const days = daysBetween(dayOf(new Date(iso)), now);
+  if (days <= 0) return "Hoje";
+  if (days === 1) return "Ontem";
+  if (days < 7) return "Nos últimos 7 dias";
   return "Antes";
 }
 
-function setUrl(threadId: string | null) {
-  window.history.replaceState(
-    null,
-    "",
-    threadId ? `/assistente?c=${threadId}` : "/assistente",
-  );
-}
+const urlThread = () => new URLSearchParams(window.location.search).get("c");
 
 export default function AssistantPage({
   firstName,
@@ -50,10 +42,25 @@ export default function AssistantPage({
   thread: { id: string; title: string; messages: ChatMessage[] } | null;
 }) {
   const [threads, setThreads] = useState(initialThreads);
+  const [served, setServed] = useState(initialThreads);
+  if (served !== initialThreads) {
+    setServed(initialThreads);
+    setThreads(initialThreads);
+  }
   const [showList, setShowList] = useState(false);
-  const [now] = useState(() => Date.now());
+  const [now] = useState(today);
   const composer = useRef<ComposerHandle>(null);
   const removing = useAction();
+  const c = useSearchParams().get("c");
+  const shownUrl = useRef(c);
+  const setUrl = (id: string | null) => {
+    shownUrl.current = id;
+    window.history.replaceState(
+      null,
+      "",
+      id ? `/assistente?c=${id}` : "/assistente",
+    );
+  };
   const chat = useAssistantChat({
     threadId: thread?.id ?? null,
     messages: thread?.messages ?? [],
@@ -66,6 +73,18 @@ export default function AssistantPage({
       ]);
     },
   });
+
+  const { open, reset, sync } = chat;
+  useEffect(() => {
+    if (urlThread() !== c || c === shownUrl.current) return;
+    shownUrl.current = c;
+    if (c) void open(c);
+    else reset();
+  }, [c, open, reset]);
+
+  useEffect(() => {
+    if (thread) sync(thread);
+  }, [thread, sync]);
 
   const groups = useMemo(() => {
     const map = new Map<string, ThreadSummary[]>();
@@ -87,11 +106,11 @@ export default function AssistantPage({
     setShowList(false);
     if (id === chat.threadId) return;
     setUrl(id);
-    if (!(await chat.open(id))) {
-      toast("Essa conversa não existe mais.");
-      setThreads((prev) => prev.filter((t) => t.id !== id));
-      setUrl(null);
-    }
+    const opened = await chat.open(id);
+    if (opened !== "missing") return;
+    setUrl(null);
+    toast("Essa conversa não existe mais.");
+    setThreads((prev) => prev.filter((t) => t.id !== id));
   };
 
   const remove = (t: ThreadSummary) => {
@@ -177,7 +196,7 @@ export default function AssistantPage({
       data-responsive
       className="bg-(--cream) rounded-[22px] md:rounded-[30px] border-8 md:border-15 border-(--yellow) mx-2 md:mx-3.75 overflow-hidden"
     >
-      <div className="grid lg:grid-cols-[288px_minmax(0,1fr)] lg:h-[calc(100dvh-7.75rem)] min-h-[calc(100dvh-9rem)] lg:min-h-0">
+      <div className="grid lg:grid-cols-[288px_minmax(0,1fr)] h-[calc(100dvh-9rem)] min-h-110 grid-rows-[auto_minmax(0,1fr)] lg:h-[calc(100dvh-7.75rem)] lg:grid-rows-1">
         <aside className="border-b lg:border-b-0 lg:border-r border-(--rule) flex flex-col min-h-0">
           <div className="flex items-center gap-3 px-5 pt-5 pb-4">
             <PilotMark size={38} spinning={chat.streaming} />
@@ -217,7 +236,7 @@ export default function AssistantPage({
             id="pratico-threads"
             className={cn(
               "min-h-0 flex-1 overflow-y-auto px-2.5 pb-4",
-              showList ? "block" : "hidden lg:block",
+              showList ? "block max-lg:max-h-[40dvh]" : "hidden lg:block",
             )}
           >
             {threads.length ? (
@@ -246,10 +265,7 @@ export default function AssistantPage({
             </div>
           )}
         </aside>
-        <section
-          aria-label="Conversa"
-          className="flex min-h-[70dvh] lg:min-h-0 flex-col"
-        >
+        <section aria-label="Conversa" className="flex min-h-0 flex-col">
           <ChatView
             chat={chat}
             firstName={firstName}

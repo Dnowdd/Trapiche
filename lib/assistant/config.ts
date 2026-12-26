@@ -5,8 +5,17 @@ export const BURST_LIMIT = 8;
 export const MAX_TOOL_ROUNDS = 6;
 export const MAX_MESSAGE_CHARS = 2000;
 export const HISTORY_MESSAGES = 14;
+export const MAX_CALLS_PER_ROUND = 8;
+export const MAX_TOOL_OUTPUT_CHARS = 12_000;
+export const MAX_MESSAGE_TOKENS = 80_000;
+export const MAX_OUTPUT_TOKENS = 8000;
+export const RUN_TIMEOUT_MS = 100_000;
+export const IDLE_TIMEOUT_MS = 20_000;
+export const ANSWER_WINDOW_MS = 120_000;
 
 const DEFAULT_DAILY_TOKEN_BUDGET = 5_000_000;
+const DAILY_READER_TOKENS = 800_000;
+const READER_SHARE = 0.2;
 
 export function dailyTokenBudget() {
   const raw = process.env.ASSISTANT_DAILY_TOKEN_BUDGET;
@@ -15,6 +24,13 @@ export function dailyTokenBudget() {
   return Number.isFinite(value) && value >= 0
     ? value
     : DEFAULT_DAILY_TOKEN_BUDGET;
+}
+
+export function dailyReaderTokens() {
+  const budget = dailyTokenBudget();
+  return budget
+    ? Math.min(DAILY_READER_TOKENS, Math.floor(budget * READER_SHARE))
+    : DAILY_READER_TOKENS;
 }
 
 export function assistantEnabled() {

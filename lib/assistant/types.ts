@@ -36,6 +36,10 @@ export interface ActionCard {
   status: "pending" | "done" | "dismissed" | "failed";
   result: string | null;
   href: string | null;
+  text?: string | null;
+  items?: string[];
+  notice?: string | null;
+  isPublic?: boolean;
 }
 
 export type Block =
@@ -47,7 +51,12 @@ export type StreamEvent =
   | { type: "status"; label: string }
   | { type: "delta"; text: string }
   | { type: "block"; block: Block }
-  | { type: "done"; messageId: string | null; remaining: number }
+  | {
+      type: "done";
+      messageId: string | null;
+      remaining: number;
+      truncated?: boolean;
+    }
   | { type: "error"; message: string };
 
 export interface ChatMessage {

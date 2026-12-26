@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
+import { UnavailableError } from "../action-error";
 import { db } from "../db";
+import { Prisma } from "../generated/prisma/client";
 import { cleanAuthors, loadBook, toCover } from "../books";
-import { sameTitle } from "../editions";
+import { workKey } from "../editions";
 import { smartSearch } from "../google-books";
 import { editionIds } from "../works";
-import { today, toISODay } from "../dates";
+import { dayFromISO, daysBetween, today, toISODay } from "../dates";
 import { getEstante, getReadingNow, SHELF_LABEL } from "../queries/profile";
 import { getGoal, getRetrospective } from "../queries/stats";
 import { getRetroStats } from "../queries/retro-stats";
@@ -12,72 +14,151 @@ import { getChallenges } from "../queries/challenges";
 import { getOpenLoans } from "../queries/loans";
 import { getRecommendations } from "../queries/recommendations";
 import { FORMAT_LABEL } from "../progress";
-import { CHALLENGE_KINDS, describeChallenge } from "../challenges";
+import {
+  CHALLENGE_KINDS,
+  FORMATS,
+  LANGUAGES,
+  describeChallenge,
+} from "../challenges";
 import { ACCOUNT_TOOLS, SHELF_STATUSES } from "./tool-defs";
-import type { ActionCard, ActionKind, Block, BookCard } from "./types";
+import type {
+  ActionCard,
+  ActionKind,
+  Block,
+  BookCard,
+  ShelfStatusId,
+} from "./types";
 
 export interface ToolContext {
   userId: string;
   shareData: boolean;
   emit: (block: Block) => void;
+  memo?: { shelf?: ReturnType<typeof shelfIndex> };
 }
 
 const clip = (s: string | null | undefined, n: number) =>
   s ? (s.length > n ? `${s.slice(0, n - 1)}…` : s) : null;
 
-async function shelfIndex(userId: string) {
-  const rows = await db.userBook.findMany({
-    where: { userId, status: { not: null } },
-    select: {
-      bookId: true,
-      status: true,
-      book: { select: { workId: true, title: true } },
-    },
-  });
-  const reviews = await db.review.findMany({
-    where: { userId },
-    select: { bookId: true, rating: true, book: { select: { workId: true } } },
-  });
-  return {
-    statusOf(book: { id: string; workId?: string | null; title: string }) {
-      const hit =
-        rows.find((r) => r.bookId === book.id) ??
-        (book.workId
-          ? rows.find((r) => r.book.workId === book.workId)
-          : undefined) ??
-        rows.find((r) => sameTitle(r.book.title, book.title));
-      return hit?.status ?? null;
-    },
-    ratingOf(book: { id: string; workId?: string | null }) {
-      const hit =
-        reviews.find((r) => r.bookId === book.id) ??
-        (book.workId
-          ? reviews.find((r) => r.book.workId === book.workId)
-          : undefined);
-      return hit?.rating ?? null;
-    },
-  };
+function keyOf(title: string, authors: string[]) {
+  const author = cleanAuthors(authors)[0];
+  if (!author) return null;
+  const key = workKey(title, author);
+  return key.startsWith("|") ? null : key;
 }
 
-async function bookCard(
-  id: string,
-  index?: Awaited<ReturnType<typeof shelfIndex>>,
-): Promise<BookCard | null> {
-  const book = await loadBook(id).catch(() => null);
+interface ShelfRow {
+  bookId: string;
+  status: ShelfStatusId;
+  workId: string | null;
+  key: string | null;
+  title: string | null;
+  authors: string[] | null;
+}
+
+async function shelfIndex(userId: string) {
+  const rows = await db.$queryRaw<ShelfRow[]>`
+    SELECT ub."bookId", ub."status"::text AS "status", b."workId", w."key",
+      CASE WHEN w."id" IS NULL THEN b."title" END AS "title",
+      CASE WHEN w."id" IS NULL THEN b."authors" END AS "authors"
+    FROM "UserBook" ub
+    JOIN "Book" b ON b."id" = ub."bookId"
+    LEFT JOIN "Work" w ON w."id" = b."workId"
+    WHERE ub."userId" = ${userId} AND ub."status" IS NOT NULL
+    ORDER BY ub."updatedAt" DESC`;
+  const byId = new Map<string, ShelfStatusId>();
+  const byWork = new Map<string, ShelfStatusId>();
+  const byKey = new Map<string, ShelfStatusId>();
+  for (const r of rows) {
+    byId.set(r.bookId, r.status);
+    if (r.workId && !byWork.has(r.workId)) byWork.set(r.workId, r.status);
+    const key = r.key ?? (r.title ? keyOf(r.title, r.authors ?? []) : null);
+    if (key && !byKey.has(key)) byKey.set(key, r.status);
+  }
+  return { byId, byWork, byKey };
+}
+
+function sharedShelf(ctx: ToolContext) {
+  const memo = (ctx.memo ??= {});
+  return (memo.shelf ??= shelfIndex(ctx.userId));
+}
+
+async function loadForCard(id: string) {
+  const book = await loadBook(id).catch((err) => {
+    if (err instanceof UnavailableError) throw err;
+    return null;
+  });
   if (!book) return null;
-  const workId = (book as { workId?: string | null }).workId ?? null;
   const cover = toCover(book);
-  const status = index?.statusOf({ id, workId, title: book.title }) ?? null;
-  return {
+  const card: BookCard = {
     id,
     title: book.title,
     author: cover.author,
     year: book.publishedDate?.slice(0, 4) ?? null,
     pages: book.pageCount ?? null,
-    status,
-    rating: index?.ratingOf({ id, workId }) ?? null,
+    status: null,
+    rating: null,
     cover,
   };
+  return {
+    card,
+    workId: (book as { workId?: string | null }).workId ?? null,
+  };
+}
+
+async function loadCards(ids: string[]) {
+  const loaded = await Promise.all(
+    ids.map((id) => loadForCard(id).catch(() => null)),
+  );
+  return loaded.filter((c) => c != null);
+}
+
+async function markedCards(userId: string, ids: string[]) {
+  const loaded = await loadCards(ids);
+  const workIds = loaded.flatMap((b) => (b.workId ? [b.workId] : []));
+  const where = {
+    userId,
+    OR: [
+      { bookId: { in: loaded.map((b) => b.card.id) } },
+      { book: { workId: { in: workIds } } },
+    ],
+  };
+  const orderBy = { updatedAt: "desc" as const };
+  const book = { select: { workId: true } };
+  const [shelf, reviews] = await Promise.all([
+    db.userBook.findMany({
+      where: { ...where, status: { not: null } },
+      orderBy,
+      select: { bookId: true, status: true, book },
+    }),
+    db.review.findMany({
+      where,
+      orderBy,
+      select: { bookId: true, rating: true, book },
+    }),
+  ]);
+  return loaded.map(({ card, workId }): BookCard => {
+    const mine = <
+      T extends { bookId: string; book: { workId: string | null } },
+    >(
+      rows: T[],
+    ) =>
+      rows.find((r) => r.bookId === card.id) ??
+      (workId ? rows.find((r) => r.book.workId === workId) : undefined);
+    return {
+      ...card,
+      status: mine(shelf)?.status ?? null,
+      rating: mine(reviews)?.rating ?? null,
+    };
+  });
+}
+
+function idList(raw: unknown, max: number) {
+  return Array.isArray(raw)
+    ? [...new Set(raw.filter((x): x is string => typeof x === "string"))].slice(
+        0,
+        max,
+      )
+    : [];
 }
 
 function validDay(raw: unknown) {
@@ -98,6 +179,7 @@ function propose(
   detail: string,
   params: Record<string, unknown>,
   book: BookCard | null,
+  extras: Pick<ActionCard, "text" | "items" | "notice" | "isPublic"> = {},
 ) {
   const action: ActionCard = {
     id: randomUUID(),
@@ -109,18 +191,45 @@ function propose(
     status: "pending",
     result: null,
     href: null,
+    ...extras,
   };
   ctx.emit({ type: "action", action });
   return {
     status: "awaiting_user_confirmation",
     summary: ctx.shareData
-      ? `${title}${detail ? ` — ${detail}` : ""}`
+      ? [title, detail, extras.notice].filter(Boolean).join(" — ")
       : `${kind}${book ? `: ${book.title}` : ""}`,
     note: "Um cartão com botão Confirmar apareceu para o usuário. Nada foi salvo ainda. Diga em uma frase o que vai acontecer quando ele confirmar.",
   };
 }
 
 const fail = (message: string) => ({ error: message });
+
+const failFromAccount = (ctx: ToolContext, message: string) =>
+  fail(
+    ctx.shareData
+      ? message
+      : "Não deu para preparar esse cartão. Sugira ao leitor fazer isso pela página do livro.",
+  );
+
+async function reviewNotice(
+  userId: string,
+  bookId: string,
+  text: string | null,
+) {
+  const found = await db.review.findMany({
+    where: { userId, bookId: { in: await editionIds(bookId) } },
+    orderBy: { updatedAt: "desc" },
+    select: { bookId: true, rating: true, text: true },
+  });
+  const existing = found.find((r) => r.bookId === bookId) ?? found[0];
+  if (!existing) return null;
+  const now = `Sua nota de hoje é ${existing.rating.toLocaleString("pt-BR")} ★.`;
+  if (!existing.text) return now;
+  return text
+    ? `${now} Este texto substitui a resenha que você já escreveu.`
+    : `${now} O texto da sua resenha continua como está.`;
+}
 
 async function currentEntry(userId: string, bookId: string) {
   return db.userBook.findFirst({
@@ -136,7 +245,7 @@ async function currentEntry(userId: string, bookId: string) {
 
 async function requireBook(id: unknown) {
   if (typeof id !== "string" || !id) return null;
-  return bookCard(id);
+  return (await loadForCard(id))?.card ?? null;
 }
 
 type Args = Record<string, unknown>;
@@ -153,29 +262,74 @@ export async function runTool(
     case "search_books": {
       const query = String(args.query ?? "").trim();
       if (query.length < 2) return fail("Busca curta demais.");
-      const { works, google } = await smartSearch(query, 6);
-      const index = await shelfIndex(userId);
+      const { works, google, degraded } = await smartSearch(query, 6);
+      if (degraded)
+        return fail(
+          "O catálogo de livros está fora do ar agora. Avise o leitor e sugira tentar mais tarde.",
+        );
       const volumes = [
         ...works.map((w) => ({ v: w.main, editions: w.editions.length })),
         ...google.map((v) => ({ v, editions: 1 })),
-      ].slice(0, 6);
+      ]
+        .slice(0, 6)
+        .map(({ v, editions }) => {
+          const authors = v.volumeInfo.authors ?? [];
+          const keys = [v.volumeInfo.title, v.volumeInfo.olWorkTitle].flatMap(
+            (t) => (t ? (keyOf(t, authors) ?? []) : []),
+          );
+          return { v, editions, keys };
+        });
+      const [known, shelf] = await Promise.all([
+        db.book.findMany({
+          where: {
+            OR: [
+              { id: { in: volumes.map((x) => x.v.id) } },
+              {
+                pageCount: { not: null },
+                work: { key: { in: volumes.flatMap((x) => x.keys) } },
+              },
+            ],
+          },
+          take: 60,
+          select: {
+            id: true,
+            pageCount: true,
+            workId: true,
+            work: { select: { key: true } },
+          },
+        }),
+        ctx.shareData ? sharedShelf(ctx) : null,
+      ]);
       return {
-        results: volumes.map(({ v, editions }) => ({
-          id: v.id,
-          title: v.volumeInfo.title,
-          authors: cleanAuthors(v.volumeInfo.authors ?? []).slice(0, 3),
-          year: v.volumeInfo.publishedDate?.slice(0, 4) ?? null,
-          pages: v.volumeInfo.pageCount ?? null,
-          editions,
-          ...(ctx.shareData
-            ? {
-                my_status: index.statusOf({
-                  id: v.id,
-                  title: v.volumeInfo.title,
-                }),
-              }
-            : {}),
-        })),
+        results: volumes.map(({ v, editions, keys }) => {
+          const own = known.find((b) => b.id === v.id);
+          const sibling = known.find(
+            (b) => b.pageCount && b.work && keys.includes(b.work.key),
+          );
+          return {
+            id: v.id,
+            title: v.volumeInfo.title,
+            authors: cleanAuthors(v.volumeInfo.authors ?? []).slice(0, 3),
+            year: v.volumeInfo.publishedDate?.slice(0, 4) ?? null,
+            pages:
+              v.volumeInfo.pageCount ??
+              own?.pageCount ??
+              sibling?.pageCount ??
+              null,
+            editions,
+            ...(shelf
+              ? {
+                  my_status:
+                    shelf.byId.get(v.id) ??
+                    (own?.workId ? shelf.byWork.get(own.workId) : undefined) ??
+                    keys
+                      .map((k) => shelf.byKey.get(k))
+                      .find((status) => status) ??
+                    null,
+                }
+              : {}),
+          };
+        }),
       };
     }
     case "discover_books": {
@@ -186,37 +340,39 @@ export async function runTool(
         typeof args.subject === "string"
           ? args.subject.trim().toLowerCase()
           : "";
-      const rows = await db.book.findMany({
-        where: {
-          ...(max || min
-            ? { pageCount: { ...(max ? { lte: max } : {}), gte: min ?? 1 } }
-            : {}),
-          ...(language ? { language: { startsWith: language } } : {}),
-        },
-        orderBy: { shelf: { _count: "desc" } },
-        take: 400,
-        select: {
-          id: true,
-          title: true,
-          authors: true,
-          pageCount: true,
-          publishedDate: true,
-          categories: true,
-          description: true,
-          workId: true,
-        },
-      });
+      const like = `%${subject.replace(/[\\%_]/g, "\\$&")}%`;
+      const filters = [
+        max || min ? Prisma.sql`b."pageCount" >= ${min ?? 1}` : null,
+        max ? Prisma.sql`b."pageCount" <= ${max}` : null,
+        language ? Prisma.sql`b."language" LIKE ${`${language}%`}` : null,
+        subject
+          ? Prisma.sql`(array_to_string(b."categories", ' ') ILIKE ${like} OR b."description" ILIKE ${like})`
+          : null,
+      ].filter((f) => f != null);
+      const rows = await db.$queryRaw<
+        {
+          id: string;
+          title: string;
+          authors: string[];
+          pageCount: number | null;
+          publishedDate: string | null;
+          categories: string[] | null;
+          workId: string | null;
+        }[]
+      >`
+        SELECT b."id", b."title", b."authors", b."pageCount",
+          b."publishedDate", b."categories", b."workId"
+        FROM "Book" b
+        LEFT JOIN (
+          SELECT "bookId", count(*) AS readers FROM "UserBook" GROUP BY "bookId"
+        ) s ON s."bookId" = b."id"
+        ${filters.length ? Prisma.sql`WHERE ${Prisma.join(filters, " AND ")}` : Prisma.empty}
+        ORDER BY s.readers DESC NULLS LAST, b."id"
+        LIMIT 60`;
       const seen = new Set<string>();
       const picked = rows.filter((b) => {
         const key = b.workId ?? b.id;
         if (seen.has(key)) return false;
-        if (
-          subject &&
-          !`${b.categories.join(" ")} ${b.description ?? ""}`
-            .toLowerCase()
-            .includes(subject)
-        )
-          return false;
         seen.add(key);
         return true;
       });
@@ -227,16 +383,22 @@ export async function runTool(
           authors: cleanAuthors(b.authors).slice(0, 2),
           pages: b.pageCount,
           year: b.publishedDate?.slice(0, 4) ?? null,
-          categories: b.categories.slice(0, 3),
+          categories: (b.categories ?? []).slice(0, 3),
         })),
+        truncated: picked.length > 15,
         note: picked.length
           ? "Livros do catálogo do Trapiche. Você também pode sugerir outros e buscá-los por título."
-          : "Nada no catálogo com esses filtros. Sugira títulos pelo seu conhecimento e busque cada um com search_books.",
+          : subject
+            ? "Nenhum livro com esse assunto anotado. Muitos livros do catálogo não têm assunto, então não diga que ele não existe aqui: sugira títulos pelo seu conhecimento e busque cada um com search_books."
+            : "Nada no catálogo com esses filtros. Sugira títulos pelo seu conhecimento e busque cada um com search_books.",
       };
     }
     case "get_book": {
       const id = String(args.book_id ?? "");
-      const book = await loadBook(id).catch(() => null);
+      const book = await loadBook(id).catch((err) => {
+        if (err instanceof UnavailableError) throw err;
+        return null;
+      });
       if (!book)
         return fail(
           "Livro não encontrado. Use search_books para achar o id certo.",
@@ -248,22 +410,28 @@ export async function runTool(
           _avg: { rating: true },
           _count: { rating: true },
         }),
-        db.userBook.findFirst({
-          where: { userId, bookId: { in: ids } },
-          orderBy: { updatedAt: "desc" },
-          select: {
-            status: true,
-            currentPage: true,
-            format: true,
-            progressPercent: true,
-            liked: true,
-          },
-        }),
-        db.quote.count({ where: { userId, bookId: { in: ids } } }),
-        db.review.findFirst({
-          where: { userId, bookId: { in: ids } },
-          select: { rating: true, text: true },
-        }),
+        ctx.shareData
+          ? db.userBook.findFirst({
+              where: { userId, bookId: { in: ids } },
+              orderBy: { updatedAt: "desc" },
+              select: {
+                status: true,
+                currentPage: true,
+                format: true,
+                progressPercent: true,
+                liked: true,
+              },
+            })
+          : null,
+        ctx.shareData
+          ? db.quote.count({ where: { userId, bookId: { in: ids } } })
+          : 0,
+        ctx.shareData
+          ? db.review.findFirst({
+              where: { userId, bookId: { in: ids } },
+              select: { rating: true, text: true },
+            })
+          : null,
       ]);
       return {
         id,
@@ -282,19 +450,18 @@ export async function runTool(
             : null,
           ratings: community._count.rating,
         },
-        me:
-          ctx.shareData && entry
-            ? {
-                status: entry.status ? SHELF_LABEL[entry.status] : null,
-                format: FORMAT_LABEL[entry.format],
-                current_page: entry.currentPage,
-                percent: entry.progressPercent,
-                liked: entry.liked,
-                my_rating: review?.rating ?? null,
-                my_review: clip(review?.text, 400),
-                quotes_saved: quotes,
-              }
-            : null,
+        me: entry
+          ? {
+              status: entry.status ? SHELF_LABEL[entry.status] : null,
+              format: FORMAT_LABEL[entry.format],
+              current_page: entry.currentPage,
+              percent: entry.progressPercent,
+              liked: entry.liked,
+              my_rating: review?.rating ?? null,
+              my_review: clip(review?.text, 400),
+              quotes_saved: quotes,
+            }
+          : null,
         url: `/book/${id}`,
       };
     }
@@ -324,6 +491,7 @@ export async function runTool(
       );
       return {
         totals: counts,
+        matched: filtered.length,
         books: filtered.slice(0, limit).map((i) => ({
           id: i.book.id,
           title: i.book.title,
@@ -380,6 +548,7 @@ export async function runTool(
           author: b.author,
           rating: b.rating,
         })),
+        truncated: retro.books.length > 40,
         average_rating: stats.average,
         languages: stats.languages,
         formats: stats.formats,
@@ -398,29 +567,37 @@ export async function runTool(
       const bookId = typeof args.book_id === "string" ? args.book_id : null;
       const ids = bookId ? await editionIds(bookId) : null;
       const where = { userId, ...(ids ? { bookId: { in: ids } } : {}) };
-      const [reviews, quotes] = await Promise.all([
-        db.review.findMany({
-          where,
-          orderBy: { updatedAt: "desc" },
-          take: 40,
-          select: {
-            rating: true,
-            text: true,
-            book: { select: { id: true, title: true } },
-          },
-        }),
-        db.quote.findMany({
-          where,
-          orderBy: { createdAt: "desc" },
-          take: 40,
-          select: {
-            text: true,
-            page: true,
-            book: { select: { id: true, title: true } },
-          },
-        }),
-      ]);
+      const [totalReviews, written, totalQuotes, reviews, quotes] =
+        await Promise.all([
+          db.review.count({ where }),
+          db.review.count({ where: { ...where, text: { not: null } } }),
+          db.quote.count({ where }),
+          db.review.findMany({
+            where,
+            orderBy: { updatedAt: "desc" },
+            take: 40,
+            select: {
+              rating: true,
+              text: true,
+              book: { select: { id: true, title: true } },
+            },
+          }),
+          db.quote.findMany({
+            where,
+            orderBy: { createdAt: "desc" },
+            take: 40,
+            select: {
+              text: true,
+              page: true,
+              book: { select: { id: true, title: true } },
+            },
+          }),
+        ]);
       return {
+        total_ratings: totalReviews,
+        total_with_text: written,
+        total_quotes: totalQuotes,
+        truncated: totalReviews > reviews.length || totalQuotes > quotes.length,
         reviews: reviews.map((r) => ({
           book_id: r.book.id,
           book: r.book.title,
@@ -490,21 +667,13 @@ export async function runTool(
           books: l._count.items,
           mine: l.ownerId === userId,
         })),
+        truncated: lists.length === 30,
       };
     }
     case "show_books": {
-      const ids = Array.isArray(args.book_ids)
-        ? [
-            ...new Set(
-              args.book_ids.filter((x): x is string => typeof x === "string"),
-            ),
-          ].slice(0, 8)
-        : [];
+      const ids = idList(args.book_ids, 8);
       if (!ids.length) return fail("Informe ids de livros.");
-      const index = await shelfIndex(userId);
-      const cards = (
-        await Promise.all(ids.map((id) => bookCard(id, index)))
-      ).filter((c): c is BookCard => c != null);
+      const cards = await markedCards(userId, ids);
       if (!cards.length)
         return fail("Nenhum desses ids existe. Busque os livros antes.");
       ctx.emit({
@@ -529,7 +698,8 @@ export async function runTool(
       const status = args.status === "READING" ? "READING" : "WANT";
       const entry = await currentEntry(userId, book.id);
       if (entry?.status === status)
-        return fail(
+        return failFromAccount(
+          ctx,
           `Esse livro já está como “${SHELF_LABEL[status]}”. Não precisa mudar nada.`,
         );
       return propose(
@@ -557,7 +727,7 @@ export async function runTool(
         return fail("A data de término não pode ser no futuro.");
       const review =
         typeof args.review === "string"
-          ? args.review.trim().slice(0, 5000)
+          ? args.review.trim().slice(0, 5000) || null
           : null;
       if (review && rating == null)
         return fail(
@@ -577,6 +747,13 @@ export async function runTool(
           .join(" · "),
         { bookId: entry?.bookId ?? book.id, rating, review, finishedOn },
         book,
+        rating
+          ? {
+              text: review,
+              isPublic: true,
+              notice: await reviewNotice(userId, book.id, review),
+            }
+          : {},
       );
     }
     case "propose_log_session": {
@@ -590,7 +767,8 @@ export async function runTool(
         return fail("A data não pode ser no futuro.");
       const entry = await currentEntry(userId, book.id);
       if (entry?.status !== "READING" && entry?.status !== "REREADING")
-        return fail(
+        return failFromAccount(
+          ctx,
           "O livro não está como “Lendo”. Proponha antes propose_shelf_status com READING.",
         );
       const needs = {
@@ -599,7 +777,8 @@ export async function runTool(
         AUDIO: "audio_position_minutes",
       }[entry.format];
       if (typeof args[needs] !== "number")
-        return fail(
+        return failFromAccount(
+          ctx,
           `Este livro está no formato ${FORMAT_LABEL[entry.format]}. Informe ${needs}.`,
         );
       const where =
@@ -638,14 +817,21 @@ export async function runTool(
       const rating = Math.round(Number(args.rating) * 2) / 2;
       if (!(rating >= 0.5 && rating <= 5)) return fail("Nota inválida.");
       const text =
-        typeof args.text === "string" ? args.text.trim().slice(0, 5000) : null;
+        typeof args.text === "string"
+          ? args.text.trim().slice(0, 5000) || null
+          : null;
       return propose(
         ctx,
         "review",
         "Salvar avaliação",
-        `${book.title} · ${rating.toLocaleString("pt-BR")} ★${text ? " · com resenha" : ""}`,
+        `${book.title} · ${rating.toLocaleString("pt-BR")} ★`,
         { bookId: book.id, rating, text },
         book,
+        {
+          text,
+          isPublic: true,
+          notice: await reviewNotice(userId, book.id, text),
+        },
       );
     }
     case "propose_quote": {
@@ -656,13 +842,16 @@ export async function runTool(
       if (text.length > 1200)
         return fail("Trecho longo demais para uma citação.");
       const page = typeof args.page === "number" ? args.page : null;
+      if (page != null && (!Number.isInteger(page) || page < 1 || page > 20000))
+        return fail("Página inválida.");
       return propose(
         ctx,
         "quote",
         "Guardar citação",
-        `“${clip(text, 120)}” · ${book.title}${page ? `, p. ${page}` : ""}`,
+        `${book.title}${page ? `, p. ${page}` : ""}`,
         { bookId: book.id, text, page },
         book,
+        { text, isPublic: true },
       );
     }
     case "propose_create_list": {
@@ -670,17 +859,12 @@ export async function runTool(
         .trim()
         .slice(0, 100);
       if (!title) return fail("Dê um nome para a lista.");
-      const ids = Array.isArray(args.book_ids)
-        ? [
-            ...new Set(
-              args.book_ids.filter((x): x is string => typeof x === "string"),
-            ),
-          ].slice(0, 30)
-        : [];
-      const cards = (await Promise.all(ids.map((id) => bookCard(id)))).filter(
-        (c): c is BookCard => c != null,
+      const cards = (await loadCards(idList(args.book_ids, 30))).map(
+        (b) => b.card,
       );
       const visibility = args.visibility === "PRIVATE" ? "PRIVATE" : "PUBLIC";
+      const note =
+        typeof args.note === "string" ? args.note.trim().slice(0, 500) : "";
       return propose(
         ctx,
         "create_list",
@@ -688,11 +872,16 @@ export async function runTool(
         `“${title}” · ${cards.length} ${cards.length === 1 ? "livro" : "livros"} · ${visibility === "PUBLIC" ? "pública" : "privada"}`,
         {
           title,
-          note: typeof args.note === "string" ? args.note.slice(0, 500) : null,
+          note: note || null,
           visibility,
           bookIds: cards.map((c) => c.id),
         },
         cards[0] ?? null,
+        {
+          text: note || null,
+          items: cards.map((c) => c.title),
+          isPublic: visibility === "PUBLIC",
+        },
       );
     }
     case "propose_add_to_list": {
@@ -701,34 +890,36 @@ export async function runTool(
           id: String(args.list_id ?? ""),
           members: { some: { userId } },
         },
-        select: { id: true, title: true },
+        select: { id: true, title: true, visibility: true },
       });
       if (!list) return fail("Lista não encontrada entre as do usuário.");
-      const ids = Array.isArray(args.book_ids)
-        ? [
-            ...new Set(
-              args.book_ids.filter((x): x is string => typeof x === "string"),
-            ),
-          ].slice(0, 30)
-        : [];
-      const cards = (await Promise.all(ids.map((id) => bookCard(id)))).filter(
-        (c): c is BookCard => c != null,
+      const cards = (await loadCards(idList(args.book_ids, 30))).map(
+        (b) => b.card,
       );
       if (!cards.length) return fail("Nenhum livro válido.");
       return propose(
         ctx,
         "add_to_list",
         `Adicionar à lista “${list.title}”`,
-        cards.map((c) => c.title).join(", "),
+        `${cards.length} ${cards.length === 1 ? "livro" : "livros"}`,
         { listId: list.id, bookIds: cards.map((c) => c.id) },
         cards[0],
+        {
+          items: cards.map((c) => c.title),
+          isPublic: list.visibility === "PUBLIC",
+        },
       );
     }
     case "propose_goal": {
       const year = Number(args.year);
       const target = Number(args.target);
       if (!Number.isInteger(target) || target < 1 || target > 1000)
-        return fail("Meta inválida.");
+        return fail("Meta inválida. Use de 1 a 1000 livros.");
+      const thisYear = today().getUTCFullYear();
+      if (!Number.isInteger(year) || Math.abs(year - thisYear) > 1)
+        return fail(
+          `Só dá para definir a meta de ${thisYear - 1} a ${thisYear + 1}.`,
+        );
       return propose(
         ctx,
         "goal",
@@ -748,15 +939,32 @@ export async function runTool(
       const startsOn = validDay(args.starts_on);
       const endsOn = validDay(args.ends_on);
       if (!startsOn || !endsOn) return fail("Datas inválidas.");
-      const value = typeof args.value === "string" ? args.value : null;
+      const length = daysBetween(dayFromISO(startsOn), dayFromISO(endsOn));
+      if (length < 0) return fail("O fim precisa ser depois do início.");
+      if (length > 3 * 366)
+        return fail("O desafio pode durar no máximo 3 anos.");
+      if (!Number.isInteger(target) || target < 1 || target > 500)
+        return fail("A meta precisa ser de 1 a 500 livros.");
       const title = String(args.title ?? "")
         .trim()
         .slice(0, 80);
+      if (!title) return fail("Dê um nome para o desafio.");
+      const value =
+        ["AUTHOR", "LANGUAGE", "FORMAT"].includes(kind) &&
+        typeof args.value === "string"
+          ? args.value.trim()
+          : null;
+      if (kind === "AUTHOR" && (!value || value.length > 120))
+        return fail("Informe o nome do autor em value.");
+      if (kind === "LANGUAGE" && !(value && Object.hasOwn(LANGUAGES, value)))
+        return fail("Em value, use pt, en, es ou fr.");
+      if (kind === "FORMAT" && !(value && Object.hasOwn(FORMATS, value)))
+        return fail("Em value, use PRINT, EBOOK ou AUDIO.");
       return propose(
         ctx,
         "challenge",
         "Criar desafio",
-        `“${title}” · ${target} livros ${describeChallenge(kind, value)} · até ${fmtDate(endsOn)}`,
+        `“${title}” · ${target} livros ${describeChallenge(kind, value)} · de ${fmtDate(startsOn)} a ${fmtDate(endsOn)}`,
         { title, kind, value, target, startsAt: startsOn, endsAt: endsOn },
         null,
       );
@@ -777,8 +985,13 @@ export async function runTool(
         select: { person: true },
       });
       if (open)
-        return fail(`Esse livro já está emprestado para ${open.person}.`);
+        return failFromAccount(
+          ctx,
+          `Esse livro já está emprestado para ${open.person}.`,
+        );
       const dueOn = validDay(args.due_on);
+      if (dueOn && dueOn < toISODay(today()))
+        return fail("A devolução não pode ser no passado.");
       return propose(
         ctx,
         "loan",

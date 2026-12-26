@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { consumeRateLimit } from "@/lib/rate-limit";
@@ -11,6 +11,7 @@ import {
   AssistantRequestError,
   assertGlobalBudget,
   consumeDailyMessage,
+  refundDailyMessage,
   runAssistant,
 } from "@/lib/assistant/runner";
 import type { StreamEvent } from "@/lib/assistant/types";
@@ -22,6 +23,14 @@ const fail = (error: string, status: number) =>
 
 const ID = /^[\w-]{1,80}$/;
 
+async function sharesData(userId: string) {
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { assistantShareData: true },
+  });
+  return user?.assistantShareData ?? false;
+}
+
 export async function POST(request: Request) {
   if (!assistantEnabled())
     return fail("O assistente não está disponível agora.", 503);
@@ -29,6 +38,8 @@ export async function POST(request: Request) {
   if (!session) return fail("Entre na sua conta.", 401);
 
   const origin = request.headers.get("origin");
+  if (!origin && request.headers.get("sec-fetch-site") !== "same-origin")
+    return fail("Origem não permitida.", 403);
   const hosts = [
     request.headers.get("x-forwarded-host"),
     request.headers.get("host"),
@@ -41,6 +52,8 @@ export async function POST(request: Request) {
     message?: unknown;
     threadId?: unknown;
     bookId?: unknown;
+    retry?: unknown;
+    shareData?: unknown;
   } | null;
   const message = typeof body?.message === "string" ? body.message.trim() : "";
   if (!message) return fail("Escreva uma mensagem.", 400);
@@ -89,59 +102,73 @@ export async function POST(request: Request) {
     throw err;
   }
 
-  const abort = new AbortController();
-  request.signal.addEventListener("abort", () => abort.abort());
+  const closed = new AbortController();
+  const signal = AbortSignal.any([request.signal, closed.signal]);
   const encoder = new TextEncoder();
 
-  const stream = new ReadableStream<Uint8Array>({
-    async start(controller) {
-      const send = (event: StreamEvent) => {
-        if (abort.signal.aborted) return;
-        try {
-          controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
-        } catch {
-          abort.abort();
-        }
-      };
+  const respond = async (
+    controller: ReadableStreamDefaultController<Uint8Array>,
+  ) => {
+    const send = (event: StreamEvent) => {
+      if (signal.aborted) return;
       try {
-        const result = await runAssistant({
-          userId,
-          shareData: user.assistantShareData,
-          name: user.name,
-          handle: user.handle,
-          threadId,
-          message,
-          bookId,
-          signal: abort.signal,
-          send,
-        });
+        controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
+      } catch {
+        closed.abort();
+      }
+    };
+    try {
+      const result = await runAssistant({
+        userId,
+        shareData: user.assistantShareData && body?.shareData !== false,
+        name: user.name,
+        handle: user.handle,
+        threadId,
+        message,
+        bookId,
+        retry: body?.retry === true,
+        stillShared: () => sharesData(userId),
+        signal,
+        send,
+      });
+      if (result.refundable) await refundDailyMessage(userId);
+      if (!result.failed)
         send({
           type: "done",
           messageId: result.saved ? result.messageId : null,
           remaining,
+          truncated: result.truncated,
         });
-      } catch (err) {
-        if (!(err instanceof AssistantRequestError))
-          console.error("[assistant] route", err);
-        send({
-          type: "error",
-          message:
-            err instanceof AssistantRequestError
-              ? err.message
-              : "Algo deu errado. Tente de novo.",
-        });
-      } finally {
-        try {
-          controller.close();
-        } catch {
-          abort.abort();
-        }
+    } catch (err) {
+      if (!(err instanceof AssistantRequestError))
+        console.error("[assistant] route", err);
+      send({
+        type: "error",
+        message:
+          err instanceof AssistantRequestError
+            ? err.message
+            : "Algo deu errado. Tente de novo.",
+      });
+    } finally {
+      try {
+        controller.close();
+      } catch {
+        closed.abort();
       }
+    }
+  };
+
+  let work = Promise.resolve();
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      work = respond(controller);
     },
     cancel() {
-      abort.abort();
+      closed.abort();
     },
   });
+  // With supportsCancellation, Vercel may kill the function on disconnect; after() keeps it alive to save usage and text.
+  after(() => work);
 
   return new Response(stream, {
     headers: {

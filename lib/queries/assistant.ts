@@ -22,7 +22,7 @@ export async function getAssistantThread(userId: string, threadId: string) {
       id: true,
       title: true,
       messages: {
-        orderBy: { createdAt: "asc" },
+        orderBy: { createdAt: "desc" },
         take: 300,
         select: {
           id: true,
@@ -35,9 +35,10 @@ export async function getAssistantThread(userId: string, threadId: string) {
     },
   });
   if (!thread) return null;
+  const messages = thread.messages.reverse();
 
   const ids = new Set<string>();
-  for (const m of thread.messages)
+  for (const m of messages)
     for (const b of (m.blocks as Block[] | null) ?? [])
       if (b.type === "books") b.books.forEach((x) => ids.add(x.id));
   const shelf = ids.size
@@ -51,7 +52,7 @@ export async function getAssistantThread(userId: string, threadId: string) {
   return {
     id: thread.id,
     title: thread.title,
-    messages: thread.messages.map((m): ChatMessage => ({
+    messages: messages.map((m): ChatMessage => ({
       id: m.id,
       role: m.role === "USER" ? "user" : "assistant",
       content: m.content,

@@ -1,3 +1,4 @@
+import { appendFileSync } from "node:fs";
 import http from "node:http";
 
 const PORT = Number(process.env.MOCK_OPENAI_PORT ?? 4010);
@@ -60,6 +61,35 @@ function plan(body) {
       args: { status: null, query: null, limit: 10 },
     };
   if (/simule um erro/.test(text)) return { fail: true };
+  if (/resposta longa/.test(text))
+    return {
+      text: Array.from(
+        { length: 30 },
+        (_, i) => `Parágrafo ${i + 1} de uma resposta longa sobre livros.`,
+      ).join("\n\n"),
+    };
+  if (/devagar/.test(text))
+    return { text: "Uma resposta bem devagar. ".repeat(12), delay: 160 };
+  if (/caia no meio/.test(text))
+    return { text: "Comecei a responder e a linha caiu aqui.", drop: true };
+  if (/corte a resposta/.test(text))
+    return { text: "Esta resposta foi cortada", cut: true };
+  if (/crie uma meta/.test(text))
+    return {
+      call: "propose_goal",
+      args: { year: new Date().getFullYear(), target: 24 },
+    };
+  if (/minha resenha/.test(text) && bookId)
+    return {
+      call: "propose_review",
+      args: {
+        book_id: bookId,
+        rating: 4.5,
+        text: "Um livro que fica com a gente depois da última página. ".repeat(
+          12,
+        ),
+      },
+    };
   return {
     text: "Oi! Sou o Prático em modo de teste. Posso olhar a sua **estante**, sugerir leituras e deixar mudanças prontas para você confirmar.\n\n- Pergunte sobre a sua estante\n- Peça uma recomendação",
   };
@@ -161,7 +191,11 @@ async function stream(res, body) {
       delta: part,
       logprobs: [],
     });
-    await sleep(18);
+    await sleep(step.delay ?? 18);
+  }
+  if (step.drop) {
+    res.destroy();
+    return;
   }
   const message = {
     type: "message",
@@ -171,7 +205,14 @@ async function stream(res, body) {
     content: [{ type: "output_text", text: step.text, annotations: [] }],
   };
   send({ type: "response.output_item.done", output_index: 0, item: message });
-  send({ type: "response.completed", response: response(model, [message]) });
+  send(
+    step.cut
+      ? {
+          type: "response.incomplete",
+          response: response(model, [message], "incomplete"),
+        }
+      : { type: "response.completed", response: response(model, [message]) },
+  );
   res.end();
 }
 
@@ -190,6 +231,8 @@ http
         res.end();
         return;
       }
+      if (process.env.MOCK_OPENAI_LOG)
+        appendFileSync(process.env.MOCK_OPENAI_LOG, `${raw}\n`);
       stream(res, JSON.parse(raw || "{}")).catch(() => res.end());
     });
   })

@@ -35,6 +35,11 @@ vi.mock("openai", () => {
   return { default: OpenAI, APIError };
 });
 
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: () => {},
+}));
+
 vi.mock("@/lib/google-books", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/google-books")>()),
   getVolume: async () => {
@@ -56,6 +61,7 @@ vi.mock("@/lib/google-books", async (importOriginal) => ({
     ],
     authors: [],
     google: [],
+    degraded: false,
   }),
 }));
 
@@ -476,7 +482,10 @@ describe("assistant runner", () => {
       await POST(
         new Request("http://localhost/api/assistant", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "Sec-Fetch-Site": "same-origin",
+          },
           body: JSON.stringify({ message: "oi" }),
         }),
       )
@@ -615,7 +624,11 @@ describe("assistant route", () => {
     POST(
       new Request("http://localhost/api/assistant", {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...headers },
+        headers: {
+          "Content-Type": "application/json",
+          "Sec-Fetch-Site": "same-origin",
+          ...headers,
+        },
         body: JSON.stringify(body),
       }),
     );

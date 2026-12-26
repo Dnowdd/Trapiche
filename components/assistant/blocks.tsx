@@ -1,11 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import {
   BookCheck,
   BookmarkPlus,
   Check,
   CircleAlert,
+  Globe,
   Handshake,
   ListPlus,
   Quote,
@@ -160,6 +162,65 @@ const STATE_LABEL: Record<ActionCard["status"], string> = {
   failed: "Não deu certo",
 };
 
+const LONG_TEXT = 240;
+const SHORT_LIST = 4;
+
+function CardContent({ action }: { action: ActionCard }) {
+  const [expanded, setExpanded] = useState(false);
+  const text = action.text ?? "";
+  const items = action.items ?? [];
+  const long =
+    text.length > LONG_TEXT ||
+    text.split("\n").length > 5 ||
+    items.length > SHORT_LIST;
+  const shown = expanded ? items : items.slice(0, SHORT_LIST);
+  if (!text && !items.length && !action.notice && !action.isPublic) return null;
+  return (
+    <div className="mt-3 flex flex-col gap-2 text-[12.5px] leading-normal text-(--ink-3)">
+      {text && (
+        <p
+          className={cn(
+            "m-0 border-l-2 border-[rgba(var(--ink-rgb),0.2)] pl-3 whitespace-pre-wrap text-(--ink-2) [overflow-wrap:anywhere]",
+            long && !expanded && "line-clamp-5",
+          )}
+        >
+          {text}
+        </p>
+      )}
+      {items.length > 0 && (
+        <ul className="m-0 pl-4 list-disc text-(--ink-2) [overflow-wrap:anywhere]">
+          {shown.map((title, i) => (
+            <li key={i}>{title}</li>
+          ))}
+        </ul>
+      )}
+      {long && (
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+          className="w-fit font-semibold text-(--ink-2) underline underline-offset-[3px] cursor-pointer"
+        >
+          {expanded
+            ? "Ver menos"
+            : items.length > SHORT_LIST
+              ? `Ver os ${items.length} livros`
+              : "Ver o texto inteiro"}
+        </button>
+      )}
+      {action.status === "pending" && action.notice && (
+        <p className="m-0">{action.notice}</p>
+      )}
+      {action.status === "pending" && action.isPublic && (
+        <p className="m-0 flex items-center gap-1.5 font-semibold text-(--ink-2)">
+          <Globe size={13} className="shrink-0" aria-hidden />
+          Ficará público
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function ActionCardView({
   action,
   messageId,
@@ -213,6 +274,8 @@ export function ActionCardView({
           </div>
         </div>
       </div>
+
+      <CardContent action={action} />
 
       {pending && (
         <div className="mt-3.5 flex flex-wrap items-center gap-2">

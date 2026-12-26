@@ -2,11 +2,11 @@
 
 import { db } from "../db";
 import { partialToISO, todayISO } from "../dates";
-import type { Prisma } from "../generated/prisma/client";
 import type { ActionCard, Block } from "../assistant/types";
 import { getAssistantThread, getAssistantThreads } from "../queries/assistant";
 import { fail, withUser, type ActionResult } from "./result";
-import { finishBook, logReadingSession, setShelfStatus } from "./shelf";
+import { finishBook, setShelfStatus } from "./shelf";
+import { logReadingSession } from "./sessions";
 import { saveReview } from "./reviews";
 import { addQuote } from "./quotes";
 import { addBookToList, createList } from "./lists";
@@ -22,7 +22,7 @@ export async function listAssistantThreads() {
 export async function loadAssistantThread(threadId: string) {
   return withUser(async (userId) => {
     const thread = await getAssistantThread(userId, threadId);
-    if (!thread) fail("Essa conversa não existe mais.");
+    if (!thread) fail("Essa conversa não existe mais.", "not_found");
     return thread;
   });
 }
@@ -74,6 +74,19 @@ function outcome(
   return result.ok
     ? { ok: true, message, href }
     : { ok: false, error: result.error };
+}
+
+async function addBooks(listId: string, { params, items }: ActionCard) {
+  const ids = Array.isArray(params.bookIds) ? params.bookIds.map(String) : [];
+  const missing: string[] = [];
+  let error: string | null = null;
+  for (const [i, id] of ids.entries()) {
+    const result = await addBookToList(listId, id);
+    if (result.ok) continue;
+    missing.push(items?.[i] ?? "um livro");
+    error ??= result.error;
+  }
+  return { added: ids.length - missing.length, missing, error };
 }
 
 async function execute(userId: string, action: ActionCard): Promise<Outcome> {
@@ -159,29 +172,26 @@ async function execute(userId: string, action: ActionCard): Promise<Outcome> {
       });
       if (!created.ok) return { ok: false, error: created.error };
       const listId = created.data!.id;
-      const ids = Array.isArray(p.bookIds) ? p.bookIds.map(String) : [];
-      for (const id of ids) await addBookToList(listId, id);
+      const { added, missing } = await addBooks(listId, action);
       return {
         ok: true,
-        message: "Lista criada.",
+        message: missing.length
+          ? `Lista criada com ${added} de ${added + missing.length} livros. Não entrou: ${missing.join(", ")}.`
+          : "Lista criada.",
         href: `/lists/${listId}`,
       };
     }
     case "add_to_list": {
       const listId = text(p.listId);
-      const ids = Array.isArray(p.bookIds) ? p.bookIds.map(String) : [];
-      let added = 0;
-      let error: string | null = null;
-      for (const id of ids) {
-        const r = await addBookToList(listId, id);
-        if (r.ok) added++;
-        else error ??= r.error;
-      }
+      const { added, missing, error } = await addBooks(listId, action);
       if (!added && error) return { ok: false, error };
+      const done =
+        added === 1 ? "Livro adicionado." : `${added} livros adicionados.`;
       return {
         ok: true,
-        message:
-          added === 1 ? "Livro adicionado." : `${added} livros adicionados.`,
+        message: missing.length
+          ? `${done} Não entrou: ${missing.join(", ")}.`
+          : done,
         href: `/lists/${listId}`,
       };
     }
@@ -229,29 +239,25 @@ async function findAction(userId: string, messageId: string, actionId: string) {
     fail(
       "Não encontrei esse cartão. Espere a resposta terminar e tente de novo.",
     );
-  return {
-    blocks,
-    index,
-    action: (blocks[index] as { action: ActionCard }).action,
-  };
+  return { index, action: (blocks[index] as { action: ActionCard }).action };
 }
 
-function patched(blocks: Block[], index: number, patch: Partial<ActionCard>) {
-  return blocks.map((b, i) =>
-    i === index && b.type === "action"
-      ? { ...b, action: { ...b.action, ...patch } }
-      : b,
-  );
-}
-
-async function swap(messageId: string, before: Block[], after: Block[]) {
-  const { count } = await db.assistantMessage.updateMany({
-    where: {
-      id: messageId,
-      blocks: { equals: before as unknown as Prisma.InputJsonValue },
-    },
-    data: { blocks: after as unknown as Prisma.InputJsonValue },
-  });
+async function patchAction(
+  messageId: string,
+  index: number,
+  patch: Partial<ActionCard>,
+  onlyPending = false,
+) {
+  const slot = [String(index), "action"];
+  const count = await db.$executeRaw`
+    UPDATE "AssistantMessage"
+    SET "blocks" = jsonb_set(
+      "blocks", ${slot}::text[],
+      ("blocks" #> ${slot}::text[]) || ${JSON.stringify(patch)}::jsonb
+    )
+    WHERE "id" = ${messageId}
+      AND (NOT ${onlyPending}::boolean
+        OR "blocks" #>> ${[...slot, "status"]}::text[] = 'pending')`;
   return count > 0;
 }
 
@@ -260,18 +266,15 @@ export async function confirmAssistantAction(
   actionId: string,
 ) {
   return withUser(async (userId): Promise<ActionCard> => {
-    const { blocks, index, action } = await findAction(
-      userId,
-      messageId,
-      actionId,
-    );
+    const { index, action } = await findAction(userId, messageId, actionId);
     if (action.status !== "pending") return action;
-    const claimed = patched(blocks, index, {
-      status: "failed",
-      result: "A ação foi interrompida. Peça de novo.",
-    });
-    if (!(await swap(messageId, blocks, claimed)))
-      fail("Esse cartão já foi usado.");
+    const claimed = await patchAction(
+      messageId,
+      index,
+      { status: "failed", result: "A ação foi interrompida. Peça de novo." },
+      true,
+    );
+    if (!claimed) fail("Esse cartão já foi usado.");
 
     const result = await execute(userId, action).catch((err) => {
       console.error("[assistant] confirm", err);
@@ -280,16 +283,7 @@ export async function confirmAssistantAction(
     const final: Partial<ActionCard> = result.ok
       ? { status: "done", result: result.message, href: result.href }
       : { status: "failed", result: result.error };
-    await db.assistantMessage.update({
-      where: { id: messageId },
-      data: {
-        blocks: patched(
-          claimed,
-          index,
-          final,
-        ) as unknown as Prisma.InputJsonValue,
-      },
-    });
+    await patchAction(messageId, index, final);
     return { ...action, ...final };
   });
 }
@@ -299,14 +293,10 @@ export async function dismissAssistantAction(
   actionId: string,
 ) {
   return withUser(async (userId): Promise<ActionCard> => {
-    const { blocks, index, action } = await findAction(
-      userId,
-      messageId,
-      actionId,
-    );
+    const { index, action } = await findAction(userId, messageId, actionId);
     if (action.status !== "pending") return action;
     const patch = { status: "dismissed" as const, result: null };
-    if (!(await swap(messageId, blocks, patched(blocks, index, patch))))
+    if (!(await patchAction(messageId, index, patch, true)))
       fail("Esse cartão já foi usado.");
     return { ...action, ...patch };
   });

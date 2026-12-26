@@ -346,10 +346,12 @@ function segments(content: string, blocks: Block[]) {
 function AssistantMessage({
   m,
   chat,
+  last,
   onNavigate,
 }: {
   m: UiMessage;
   chat: AssistantChat;
+  last: boolean;
   onNavigate?: () => void;
 }) {
   const parts = segments(m.content, m.blocks);
@@ -400,6 +402,12 @@ function AssistantMessage({
             Você interrompeu a resposta.
           </p>
         )}
+        {m.truncated && (
+          <p className="m-0 text-[12.5px] italic text-(--ink-4)">
+            A resposta ficou longa demais e foi cortada aqui. Peça para ele
+            continuar.
+          </p>
+        )}
         {m.error && (
           <div
             role="alert"
@@ -409,7 +417,7 @@ function AssistantMessage({
               <CircleAlert size={15} className="mt-0.5 shrink-0" aria-hidden />
               {m.error}
             </span>
-            {m.retry && !chat.streaming && (
+            {m.retry && last && !chat.streaming && (
               <button
                 type="button"
                 onClick={() => chat.retry(m.id)}
@@ -431,6 +439,7 @@ function AssistantMessage({
 
 export interface ComposerHandle {
   focus: () => void;
+  restore: (text: string) => void;
 }
 
 export const Composer = forwardRef<
@@ -444,7 +453,10 @@ export const Composer = forwardRef<
   const [value, setValue] = useState("");
   const area = useRef<HTMLTextAreaElement>(null);
 
-  useImperativeHandle(ref, () => ({ focus: () => area.current?.focus() }));
+  useImperativeHandle(ref, () => ({
+    focus: () => area.current?.focus(),
+    restore: (text) => setValue((typed) => typed || text),
+  }));
 
   useLayoutEffect(() => {
     const el = area.current;
@@ -455,7 +467,7 @@ export const Composer = forwardRef<
 
   const submit = () => {
     const text = value.trim();
-    if (!text || chat.streaming) return;
+    if (!text || chat.streaming || chat.loading) return;
     onSend(text);
     setValue("");
   };
@@ -506,7 +518,7 @@ export const Composer = forwardRef<
           <button
             type="submit"
             aria-label="Enviar"
-            disabled={!value.trim()}
+            disabled={!value.trim() || chat.loading}
             className="size-9 shrink-0 rounded-full bg-(--ink-2) text-(--yellow) flex items-center justify-center cursor-pointer transition-opacity hover:bg-(--ink) disabled:opacity-35 disabled:cursor-default"
           >
             <ArrowUp size={17} strokeWidth={2.4} aria-hidden />
@@ -540,7 +552,7 @@ export default function ChatView({
   onBook: boolean;
   variant: "panel" | "page";
   onNavigate?: () => void;
-  composerRef?: React.Ref<ComposerHandle>;
+  composerRef: React.RefObject<ComposerHandle | null>;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
@@ -555,9 +567,10 @@ export default function ChatView({
     stick.current = true;
   }, [chat.threadId]);
 
-  const send = (text: string) => {
+  const send = async (text: string) => {
     stick.current = true;
-    void chat.send(text);
+    const unsent = await chat.send(text);
+    if (unsent) composerRef.current?.restore(unsent);
   };
 
   const remaining =
@@ -584,6 +597,20 @@ export default function ChatView({
           <div className="flex h-full items-center justify-center py-16">
             <StatusLine label="Abrindo a conversa…" />
           </div>
+        ) : chat.unopened ? (
+          <div className="flex h-full flex-col items-center justify-center gap-3 py-16 text-center">
+            <p role="alert" className="m-0 text-[13.5px] text-(--ink-3)">
+              Não deu para abrir a conversa. Confira sua conexão.
+            </p>
+            <button
+              type="button"
+              onClick={() => void chat.open(chat.unopened!)}
+              className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-(--ink-2) underline underline-offset-[3px] cursor-pointer"
+            >
+              <RotateCcw size={13} aria-hidden />
+              Tentar de novo
+            </button>
+          </div>
         ) : chat.messages.length === 0 ? (
           <EmptyState
             chat={chat}
@@ -603,7 +630,7 @@ export default function ChatView({
               !compact && "max-w-3xl mx-auto w-full py-8",
             )}
           >
-            {chat.messages.map((m) =>
+            {chat.messages.map((m, i) =>
               m.role === "user" ? (
                 <div key={m.id} className="flex justify-end">
                   <div className="max-w-[85%] rounded-[18px] rounded-br-[6px] bg-(--ink-2) text-(--cream) px-4 py-2.5 text-[14px] leading-normal whitespace-pre-wrap [overflow-wrap:anywhere] animate-[rise_0.25s_ease-out]">
@@ -615,6 +642,7 @@ export default function ChatView({
                   key={m.id}
                   m={m}
                   chat={chat}
+                  last={i === chat.messages.length - 1}
                   onNavigate={onNavigate}
                 />
               ),
