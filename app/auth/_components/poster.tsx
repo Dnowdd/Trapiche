@@ -66,7 +66,7 @@ export default function Poster({ books }: PosterProps) {
 
   return (
     <aside className="relative bg-[#2b2710] text-(--cream) py-12 px-14 max-[920px]:hidden flex flex-col justify-between overflow-hidden min-h-screen before:content-[''] before:absolute before:inset-0 before:[background:radial-gradient(120%_80%_at_75%_15%,rgba(255,231,103,0.16),transparent_55%),radial-gradient(90%_70%_at_10%_100%,rgba(255,231,103,0.07),transparent_60%)] before:pointer-events-none after:content-[''] after:absolute after:inset-0 after:bg-[radial-gradient(rgba(255,248,213,0.05)_1px,transparent_1px)] after:bg-size-[4px_4px] after:mix-blend-overlay after:pointer-events-none">
-      <Logo className="relative z-1 w-40 text-[#ffe767]" />
+      <Logo className="relative z-1 text-[26px] text-[#ffe767]" />
 
       <div className="relative z-1 flex-1 flex items-center justify-center my-5">
         <div className="relative w-105 h-90">

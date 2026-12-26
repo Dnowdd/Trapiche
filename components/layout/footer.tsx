@@ -16,8 +16,12 @@ const Footer = () => {
     >
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
         <div>
-          <Link prefetch={false} href="/" className="block w-43 text-(--ink-2)">
-            <Logo className="w-full" />
+          <Link
+            prefetch={false}
+            href="/"
+            className="inline-flex text-(--ink-2)"
+          >
+            <Logo className="text-[28px]" />
           </Link>
           <p className="m-0 mt-2 text-[13px] text-(--ink-3) max-w-80 leading-normal">
             O porto seguro das suas leituras. Indie, brasileiro e construído com

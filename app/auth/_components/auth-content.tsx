@@ -248,9 +248,9 @@ export default function AuthContent({
           <Link
             prefetch={false}
             href="/"
-            className="mr-auto w-32 shrink-0 text-(--ink-2) min-[921px]:hidden"
+            className="mr-auto flex shrink-0 text-(--ink-2) min-[921px]:hidden"
           >
-            <Logo className="w-full" />
+            <Logo className="text-[21px]" />
           </Link>
           {mode === "login" && (
             <>
