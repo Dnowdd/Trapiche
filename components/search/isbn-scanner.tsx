@@ -3,13 +3,16 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
 import { useRouter } from "next/navigation";
-import { ScanBarcode } from "lucide-react";
+import { CameraOff, ScanBarcode } from "lucide-react";
 import Modal from "@/components/shared/modal";
+import { Button, FormField, TextInput } from "@/components/shared/form";
+import { parseIsbn } from "@/lib/isbn";
 import { cn } from "@/lib/utils";
 
 interface Detector {
@@ -63,28 +66,101 @@ async function makeDecoder(): Promise<Decode> {
 
 const isIsbn = (v: string) => /^97[89]\d{10}$/.test(v);
 
+const CAMERA_OFF = {
+  denied:
+    "Sem acesso à câmera. Libere a permissão no navegador e tente de novo, ou digite o ISBN.",
+  error: "Não deu pra abrir a câmera neste aparelho. Digite o ISBN do livro.",
+};
+
+function IsbnForm({
+  searching,
+  onSubmit,
+}: {
+  searching: boolean;
+  onSubmit: (isbn: string) => void;
+}) {
+  const errorId = useId();
+  const form = useRef<HTMLFormElement>(null);
+  const [text, setText] = useState("");
+  const [invalid, setInvalid] = useState(false);
+
+  const focusField = () => form.current?.querySelector("input")?.focus();
+
+  useEffect(focusField, []);
+
+  return (
+    <form
+      ref={form}
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        const isbn = parseIsbn(text);
+        setInvalid(!isbn);
+        if (isbn) onSubmit(isbn);
+        else focusField();
+      }}
+    >
+      <FormField
+        label="ISBN"
+        hint="O número de 10 ou 13 dígitos perto do código de barras."
+        className="mb-0"
+      >
+        <TextInput
+          value={text}
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="978…"
+          aria-invalid={invalid || undefined}
+          aria-describedby={invalid ? errorId : undefined}
+          className={cn(invalid && "border-(--danger) focus:border-(--danger)")}
+          onChange={(e) => {
+            setText(e.target.value);
+            setInvalid(false);
+          }}
+        />
+      </FormField>
+      {invalid && (
+        <p
+          id={errorId}
+          role="alert"
+          className="m-0 mt-1.5 text-[12px] text-(--danger) leading-normal"
+        >
+          Esse ISBN não confere. Veja se faltou ou sobrou algum número.
+        </p>
+      )}
+      <Button type="submit" loading={searching} className="mt-4 w-full">
+        Procurar livro
+      </Button>
+    </form>
+  );
+}
+
 function Scanner({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const video = useRef<HTMLVideoElement>(null);
+  const lookup = useRef<AbortController | null>(null);
   const [status, setStatus] = useState<
     "starting" | "scanning" | "found" | "denied" | "error"
   >("starting");
   const [found, setFound] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => () => lookup.current?.abort(), []);
 
   const resolve = useCallback(
     async (isbn: string) => {
+      const controller = new AbortController();
+      lookup.current = controller;
       setFound(isbn);
-      setStatus("found");
-      navigator.vibrate?.(60);
-      try {
-        const res = await fetch(`/api/books/isbn/${isbn}`);
-        const data = (await res.json()) as { id?: string | null };
-        onClose();
-        router.push(data.id ? `/book/${data.id}` : `/search?q=${isbn}`);
-      } catch {
-        onClose();
-        router.push(`/search?q=${isbn}`);
-      }
+      const id = await fetch(`/api/books/isbn/${isbn}`, {
+        signal: controller.signal,
+      })
+        .then((res) => res.json() as Promise<{ id?: string | null }>)
+        .then((data) => data.id)
+        .catch(() => null);
+      if (controller.signal.aborted) return;
+      onClose();
+      router.push(id ? `/book/${id}` : `/search?q=${isbn}`);
     },
     [onClose, router],
   );
@@ -114,6 +190,8 @@ function Scanner({ onClose }: { onClose: () => void }) {
         const code = (await decode(el)).find(isIsbn);
         if (code && !stopped) {
           stopped = true;
+          setStatus("found");
+          navigator.vibrate?.(60);
           void resolve(code);
           return;
         }
@@ -136,7 +214,30 @@ function Scanner({ onClose }: { onClose: () => void }) {
       window.clearTimeout(frame);
       stream?.getTracks().forEach((t) => t.stop());
     };
-  }, [resolve]);
+  }, [resolve, attempt]);
+
+  if (status === "denied" || status === "error")
+    return (
+      <div>
+        <div className="mb-5 rounded-[14px] border border-[rgba(var(--ink-rgb),0.12)] bg-(--cream-card) px-4 py-3.5 flex items-start gap-3 text-[13px] text-(--ink-3) leading-normal">
+          <CameraOff size={17} aria-hidden className="shrink-0 mt-0.5" />
+          <div>
+            <span role="alert">{CAMERA_OFF[status]}</span>{" "}
+            <button
+              type="button"
+              className="font-semibold text-(--ink-2) border-b border-(--ink-4) cursor-pointer hover:text-(--ink)"
+              onClick={() => {
+                setStatus("starting");
+                setAttempt((n) => n + 1);
+              }}
+            >
+              Tentar a câmera de novo
+            </button>
+          </div>
+        </div>
+        <IsbnForm searching={found !== null} onSubmit={resolve} />
+      </div>
+    );
 
   return (
     <div>
@@ -160,19 +261,21 @@ function Scanner({ onClose }: { onClose: () => void }) {
           </div>
         </div>
         {status !== "scanning" && (
-          <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/70 to-transparent px-4 pt-10 pb-4 text-center text-[13px] text-white">
+          <div
+            role="status"
+            className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/70 to-transparent px-4 pt-10 pb-4 text-center text-[13px] text-white"
+          >
             {status === "starting" && "Abrindo a câmera…"}
             {status === "found" && `ISBN ${found} · procurando o livro…`}
-            {status === "denied" &&
-              "Sem acesso à câmera. Libere a permissão no navegador e tente de novo."}
-            {status === "error" && "Não deu pra abrir a câmera neste aparelho."}
           </div>
         )}
       </div>
-      <p className="m-0 mt-3 text-[12.5px] text-(--ink-4) text-center">
-        Aponte para o código de barras da contracapa (o que começa com 978 ou
-        979).
-      </p>
+      {status === "scanning" && (
+        <p className="m-0 mt-3 text-[12.5px] text-(--ink-4) text-center">
+          Aponte para o código de barras da contracapa (o que começa com 978 ou
+          979).
+        </p>
+      )}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { logReadingSession } from "@/lib/actions/sessions";
 import {
   finishBook,
-  logReadingSession,
   setShelfStatus,
   updateProgress,
 } from "@/lib/actions/shelf";

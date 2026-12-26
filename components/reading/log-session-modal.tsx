@@ -10,12 +10,18 @@ import {
   TextArea,
   TextInput,
 } from "@/components/shared/form";
-import { logReadingSession } from "@/lib/actions/shelf";
+import {
+  deleteReadingSession,
+  logReadingSession,
+  updateReadingSession,
+} from "@/lib/actions/sessions";
 import { toast } from "@/components/shared/toast";
+import { useConfirm } from "@/components/shared/use-confirm";
 import { useAction } from "./use-action";
 import PartialDateInput from "./partial-date-input";
 import { DurationField, PageCountField, PercentField } from "./progress-modal";
 import { fmtDuration, type ReadingFormat } from "@/lib/progress";
+import type { EditableSession } from "@/lib/reading-sessions";
 
 export interface ReadingOption {
   id: string;
@@ -33,6 +39,7 @@ interface LogSessionModalProps {
   onOpenChange: (open: boolean) => void;
   books: ReadingOption[];
   today: string;
+  session?: EditableSession;
   onReachedEnd?: (bookId: string) => void;
 }
 
@@ -41,22 +48,31 @@ export default function LogSessionModal({
   onOpenChange,
   books,
   today,
+  session,
   onReachedEnd,
 }: LogSessionModalProps) {
   const [bookId, setBookId] = useState(books[0]?.id ?? "");
   const book = books.find((b) => b.id === bookId) ?? books[0];
-  const [date, setDate] = useState<string | null>(today);
+  const [date, setDate] = useState<string | null>(session?.date ?? today);
   const [total, setTotal] = useState("");
-  const [page, setPage] = useState("");
-  const [percent, setPercent] = useState("");
-  const [position, setPosition] = useState("");
-  const [minutes, setMinutes] = useState("");
-  const [note, setNote] = useState("");
+  const [page, setPage] = useState(session ? String(session.pageEnd) : "");
+  const [percent, setPercent] = useState(
+    session?.percent != null ? String(session.percent) : "",
+  );
+  const [position, setPosition] = useState(
+    session?.audioPosition ? fmtDuration(session.audioPosition) : "",
+  );
+  const [minutes, setMinutes] = useState(
+    session ? String(session.minutes) : "",
+  );
+  const [note, setNote] = useState(session?.note ?? "");
   const { pending, error, run } = useAction();
+  const removing = useAction();
+  const { confirm, confirmDialog } = useConfirm();
 
-  const format = book?.format ?? "PRINT";
+  const format = session?.format ?? book?.format ?? "PRINT";
   const pagesRead =
-    book && page ? Math.max(0, Number(page) - book.currentPage) : 0;
+    book && page && !session ? Math.max(0, Number(page) - book.currentPage) : 0;
 
   const dateInvalid = !date || date > today.slice(0, date.length);
   const max = book?.pageCount ?? (Number(total) || undefined);
@@ -64,15 +80,28 @@ export default function LogSessionModal({
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!book || dateInvalid) return;
+    const input = {
+      date: date!,
+      pageEnd: page,
+      percentEnd: percent,
+      audioPosition: position,
+      minutes,
+      note,
+    };
+    if (session) {
+      run(
+        () => updateReadingSession(session.id, input),
+        () => {
+          onOpenChange(false);
+          toast("Registro atualizado.");
+        },
+      );
+      return;
+    }
     run(
       () =>
         logReadingSession(book.id, {
-          date: date!,
-          pageEnd: page,
-          percentEnd: percent,
-          audioPosition: position,
-          minutes,
-          note,
+          ...input,
           pageCount: book.pageCount || format !== "PRINT" ? null : total,
         }),
       (data) => {
@@ -88,16 +117,34 @@ export default function LogSessionModal({
     );
   };
 
+  const remove = async (s: EditableSession) => {
+    const sure = await confirm({
+      title: "Apagar esse registro do diário?",
+      description: "Isso não pode ser desfeito.",
+      confirmLabel: "Apagar registro",
+    });
+    if (!sure) return;
+    removing.run(
+      () => deleteReadingSession(s.id),
+      () => {
+        onOpenChange(false);
+        toast("Registro apagado.");
+      },
+    );
+  };
+
   return (
     <Modal
       open={open}
       onOpenChange={onOpenChange}
-      eyebrow="Diário"
-      title="Registrar leitura"
+      eyebrow={session ? book?.title : "Diário"}
+      title={session ? "Editar registro" : "Registrar leitura"}
       description={
-        books.length
-          ? "Anote até onde você chegou e quanto tempo leu. Não lembra o dia? Pode colocar só o mês ou o ano."
-          : undefined
+        session
+          ? "As páginas dos registros seguintes são recalculadas."
+          : books.length
+            ? "Anote até onde você chegou e quanto tempo leu. Não lembra o dia? Pode colocar só o mês ou o ano."
+            : undefined
       }
     >
       {!books.length ? (
@@ -107,7 +154,7 @@ export default function LogSessionModal({
         </p>
       ) : (
         <form onSubmit={submit}>
-          <FormError message={error} />
+          <FormError message={error || removing.error} />
           {books.length > 1 && (
             <FormField label="Livro">
               <select
@@ -129,7 +176,7 @@ export default function LogSessionModal({
             onChange={setDate}
             today={today}
           />
-          {book && !book.pageCount && format === "PRINT" && (
+          {book && !session && !book.pageCount && format === "PRINT" && (
             <PageCountField value={total} onChange={setTotal} />
           )}
           <div className="grid grid-cols-2 gap-3.5">
@@ -144,7 +191,7 @@ export default function LogSessionModal({
                 label="Ouvi até"
                 value={position}
                 onChange={setPosition}
-                required
+                required={!session || session.audioPosition != null}
                 hint={
                   book?.audioLength
                     ? `de ${fmtDuration(book.audioLength)}`
@@ -178,6 +225,7 @@ export default function LogSessionModal({
             )}
             <FormField
               label={format === "AUDIO" ? "Minutos ouvidos" : "Minutos"}
+              hint="Obrigatório"
             >
               <TextInput
                 type="number"
@@ -200,6 +248,18 @@ export default function LogSessionModal({
             />
           </FormField>
           <FormActions>
+            {session && (
+              <Button
+                type="button"
+                variant="danger"
+                className="mr-auto"
+                loading={removing.pending}
+                disabled={pending}
+                onClick={() => remove(session)}
+              >
+                Apagar
+              </Button>
+            )}
             <Button
               type="button"
               variant="ghost"
@@ -211,11 +271,12 @@ export default function LogSessionModal({
               type="submit"
               variant="yellow"
               loading={pending}
-              disabled={dateInvalid}
+              disabled={dateInvalid || removing.pending}
             >
-              Registrar
+              {session ? "Salvar" : "Registrar"}
             </Button>
           </FormActions>
+          {confirmDialog}
         </form>
       )}
     </Modal>

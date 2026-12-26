@@ -58,30 +58,43 @@ export async function getOpenLoans(userId: string) {
   return rows.map((l) => ({ ...shapeLoan(l), book: toCover(l.book) }));
 }
 
-export async function remindOverdueLoans(now = new Date()) {
-  const twoWeeksAgo = new Date(now.getTime() - 14 * 86_400_000);
-  const due = await db.loan.findMany({
-    where: {
-      returnedAt: null,
-      dueAt: { lt: today() },
-      OR: [{ remindedAt: null }, { remindedAt: { lt: twoWeeksAgo } }],
-    },
-    select: { id: true, userId: true },
-    take: 500,
-  });
-  for (const loan of due) {
-    await db.notification.create({
-      data: {
-        userId: loan.userId,
-        actorId: loan.userId,
-        kind: "LOAN_DUE",
-        loanId: loan.id,
-      },
+const REMINDER_BATCH = 500;
+
+export async function remindOverdueLoans(now = new Date(), budgetMs = 20_000) {
+  const deadline = Date.now() + budgetMs;
+  const overdue = {
+    returnedAt: null,
+    dueAt: { lt: today() },
+    OR: [
+      { remindedAt: null },
+      { remindedAt: { lt: new Date(now.getTime() - 14 * 86_400_000) } },
+    ],
+  };
+  let reminded = 0;
+  for (;;) {
+    const batch = await db.loan.findMany({
+      where: overdue,
+      orderBy: { id: "asc" },
+      select: { id: true },
+      take: REMINDER_BATCH,
     });
-    await db.loan.update({
-      where: { id: loan.id },
-      data: { remindedAt: now },
+    reminded += await db.$transaction(async (tx) => {
+      const loans = await tx.loan.updateManyAndReturn({
+        where: { ...overdue, id: { in: batch.map((l) => l.id) } },
+        data: { remindedAt: now },
+        select: { id: true, userId: true },
+      });
+      await tx.notification.createMany({
+        data: loans.map((loan) => ({
+          userId: loan.userId,
+          actorId: loan.userId,
+          kind: "LOAN_DUE" as const,
+          loanId: loan.id,
+        })),
+      });
+      return loans.length;
     });
+    if (batch.length < REMINDER_BATCH || Date.now() >= deadline)
+      return { reminded };
   }
-  return { reminded: due.length };
 }

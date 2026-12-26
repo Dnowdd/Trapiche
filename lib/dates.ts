@@ -40,8 +40,10 @@ export const WEEKDAYS_LONG = [
   "sábado",
 ];
 
+const isoDay = new Intl.DateTimeFormat("en-CA", { timeZone: TZ });
+
 export function todayISO() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());
+  return isoDay.format(new Date());
 }
 
 export function dayFromISO(iso: string) {
@@ -61,9 +63,13 @@ export function isISODay(v: unknown): v is string {
 }
 
 export function dayOf(ts: Date) {
-  return dayFromISO(
-    new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(ts),
-  );
+  return dayFromISO(isoDay.format(ts));
+}
+
+const SAO_PAULO_OFFSET_MS = 3 * 3_600_000;
+
+export function startOfDay(day: Date) {
+  return new Date(day.getTime() + SAO_PAULO_OFFSET_MS);
 }
 
 export function daysBetween(start: Date, end: Date) {

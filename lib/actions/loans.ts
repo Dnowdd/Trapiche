@@ -4,6 +4,7 @@ import { db } from "../db";
 import { ensureBook } from "../books";
 import { today, toISODay } from "../dates";
 import { revalidate } from "../revalidate";
+import { lockUser } from "../shelf";
 import { fail, throttle, withUser } from "./result";
 
 export interface LoanInput {
@@ -43,14 +44,17 @@ export async function lendBook(bookId: string, input: LoanInput) {
     await throttle(userId, "loan", 60, 3_600_000);
     const data = parseLoan(input);
     await ensureBook(bookId);
-    const open = await db.loan.findFirst({
-      where: { userId, bookId, returnedAt: null },
-      select: { person: true },
-    });
-    if (open) fail(`Esse livro já está com ${open.person}.`);
-    const loan = await db.loan.create({
-      data: { ...data, userId, bookId },
-      select: { id: true },
+    const loan = await db.$transaction(async (tx) => {
+      await lockUser(tx, userId);
+      const open = await tx.loan.findFirst({
+        where: { userId, bookId, returnedAt: null },
+        select: { person: true },
+      });
+      if (open) fail(`Esse livro já está com ${open.person}.`);
+      return tx.loan.create({
+        data: { ...data, userId, bookId },
+        select: { id: true },
+      });
     });
     revalidate();
     return loan;
@@ -60,11 +64,16 @@ export async function lendBook(bookId: string, input: LoanInput) {
 export async function updateLoan(loanId: string, input: LoanInput) {
   return withUser(async (userId) => {
     const data = parseLoan(input);
-    const { count } = await db.loan.updateMany({
+    const loan = await db.loan.findFirst({
       where: { id: loanId, userId },
-      data: { ...data, remindedAt: null },
+      select: { dueAt: true },
     });
-    if (!count) fail("Empréstimo não encontrado.");
+    if (!loan) fail("Empréstimo não encontrado.");
+    const sameDue = loan.dueAt?.getTime() === data.dueAt?.getTime();
+    await db.loan.update({
+      where: { id: loanId },
+      data: { ...data, ...(sameDue ? {} : { remindedAt: null }) },
+    });
     revalidate();
   });
 }

@@ -202,6 +202,7 @@ export default function PilePicker({
                         startedAt: todayISO(),
                       }),
                     () => {
+                      setOpen(false);
                       toast(`Boa leitura com ${pick.book.title}!`);
                       router.push(`/book/${pick.book.id}`);
                     },
