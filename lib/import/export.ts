@@ -1,3 +1,5 @@
+import { dayOf, partialToISO, type Precision } from "../dates";
+
 type Status = "WANT" | "READING" | "READ" | "ABANDONED" | "REREADING";
 
 export interface ExportRow {
@@ -12,6 +14,7 @@ export interface ExportRow {
   status: Status;
   addedAt: Date;
   readAt: Date | null;
+  readPrecision: Precision;
   readCount: number;
   rating: number | null;
   review: string | null;
@@ -47,15 +50,19 @@ const SHELF: Record<Status, string> = {
   ABANDONED: "did-not-finish",
 };
 
-const day = (d: Date | null) =>
-  d ? d.toISOString().slice(0, 10).replaceAll("-", "/") : "";
+const day = (d: Date | null, precision: Precision = "DAY") =>
+  partialToISO(d, precision).replaceAll("-", "/");
+
+const quoted = (s: string) =>
+  /[",\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 
 function cell(value: string | number | null | undefined) {
-  const s = value == null ? "" : String(value);
-  return /[",\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+  if (typeof value !== "string") return value == null ? "" : String(value);
+  return quoted(/^'*[=+\-@\t\r]/.test(value) ? `'${value}` : value);
 }
 
-const isbn = (v: string | null) => (v ? `="${v}"` : "");
+const isbn = (v: string | null) =>
+  v ? quoted(`="${v.replace(/[^\dX]/gi, "")}"`) : "";
 
 export function toGoodreadsCsv(rows: ExportRow[]) {
   const lines = rows.map((r) => {
@@ -64,26 +71,24 @@ export function toGoodreadsCsv(rows: ExportRow[]) {
       ...new Set([shelf, ...r.tags.map((t) => t.replace(/\s+/g, "-"))]),
     ];
     return [
-      r.id,
-      r.title,
-      r.authors[0] ?? "",
-      r.authors.slice(1).join(", "),
+      cell(r.id),
+      cell(r.title),
+      cell(r.authors[0]),
+      cell(r.authors.slice(1).join(", ")),
       isbn(r.isbn10),
       isbn(r.isbn13),
-      r.rating != null ? Math.round(r.rating) : 0,
-      r.publisher,
-      r.pageCount,
-      r.publishedDate?.slice(0, 4),
-      day(r.readAt),
-      day(r.addedAt),
-      shelves.join(", "),
-      shelf,
-      r.review,
-      r.spoiler ? "true" : "",
-      r.readCount,
-    ]
-      .map(cell)
-      .join(",");
+      cell(r.rating != null ? Math.round(r.rating) : 0),
+      cell(r.publisher),
+      cell(r.pageCount),
+      cell(r.publishedDate?.slice(0, 4)),
+      cell(day(r.readAt, r.readPrecision)),
+      cell(day(dayOf(r.addedAt))),
+      cell(shelves.join(", ")),
+      cell(shelf),
+      cell(r.review),
+      cell(r.spoiler ? "true" : ""),
+      cell(r.readCount),
+    ].join(",");
   });
   return `﻿${[HEADERS.join(","), ...lines].join("\n")}\n`;
 }

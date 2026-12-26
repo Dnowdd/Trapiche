@@ -1,13 +1,18 @@
 import { db } from "../db";
+import { ActionError, UnavailableError } from "../action-error";
 import { ensureBook } from "../books";
-import { authorSurname, sameTitle } from "../editions";
-import { editionIdByIsbn, searchOpenLibrary } from "../open-library";
+import { authorSurname, sameTitle, titleTokens } from "../editions";
+import { editionIdByIsbn, searchOpenLibrary, toIsbn13 } from "../open-library";
 import { fetchVolumes } from "../google-books";
-import { editionIds } from "../works";
+import { sameWorks } from "../queries/ratings";
+import { lockUser, type Tx } from "../shelf";
 import { TAG_COLORS } from "../tags";
-import type { ImportRow, Prisma } from "../generated/prisma/client";
+import type { Book, ImportRow } from "../generated/prisma/client";
+import type { GoogleBooksVolume } from "../types/book";
 
 export const BATCH_SIZE = 6;
+// ImportRow has no spoiler column: a pending row carries the flag in `error`.
+export const SPOILER_MARK = "spoiler";
 
 function authorMatches(
   candidates: string[] | undefined,
@@ -18,38 +23,96 @@ function authorMatches(
   return (candidates ?? []).some((a) => authorSurname(a) === surname);
 }
 
-export async function matchBook(row: {
+const GENERIC_WORDS = new Set([
+  "romance",
+  "novela",
+  "contos",
+  "cronicas",
+  "poemas",
+  "poesia",
+  "novel",
+  "edicoes",
+  "especial",
+  "comemorativa",
+  "ilustrada",
+  "ilustrado",
+  "comentada",
+  "integral",
+  "nova",
+  "bolso",
+  "capa",
+  "dura",
+]);
+
+const isNumber = (token: string) => /^(\d{1,3}|[ivx]+)$/.test(token);
+
+function exactTitle(candidate: string, wanted: string) {
+  const [a, b] = [titleTokens(candidate), titleTokens(wanted)];
+  return a.size > 0 && a.size === b.size && [...a].every((t) => b.has(t));
+}
+
+function closeTitle(candidate: string, wanted: string) {
+  if (!sameTitle(candidate, wanted)) return false;
+  const [a, b] = [titleTokens(candidate), titleTokens(wanted)];
+  return (
+    [...b].every((t) => a.has(t) || GENERIC_WORDS.has(t)) &&
+    [...a].every((t) => b.has(t) || !isNumber(t))
+  );
+}
+
+interface Wanted {
   title: string;
   author: string | null;
   isbn: string | null;
-}) {
+}
+
+function bestMatch(volumes: GoogleBooksVolume[], row: Wanted) {
+  const candidates = volumes
+    .filter((v) => authorMatches(v.volumeInfo.authors, row.author))
+    .map(({ id, volumeInfo: info }) => ({
+      id,
+      titles: [
+        info.title,
+        info.olWorkTitle,
+        info.subtitle && `${info.title} ${info.subtitle}`,
+      ].filter((t): t is string => Boolean(t)),
+      sameIsbn:
+        row.isbn != null &&
+        info.industryIdentifiers?.some(
+          (x) => toIsbn13(x.identifier) === row.isbn,
+        ),
+    }));
+  const hit =
+    candidates.find((c) => c.titles.some((t) => exactTitle(t, row.title))) ??
+    candidates.find((c) =>
+      c.titles.some((t) =>
+        c.sameIsbn ? sameTitle(t, row.title) : closeTitle(t, row.title),
+      ),
+    );
+  return hit?.id ?? null;
+}
+
+export async function matchBook(row: Wanted) {
+  let outage: UnavailableError | null = null;
+  const noteOutage = (err: unknown) => {
+    if (err instanceof UnavailableError) outage = err;
+  };
   if (row.isbn) {
-    const id = await editionIdByIsbn(row.isbn, row.title).catch(() => null);
+    const id = await editionIdByIsbn(row.isbn, row.title).catch(noteOutage);
     if (id) return id;
   }
   const query = [row.title, row.author].filter(Boolean).join(" ");
-  const open = await searchOpenLibrary(query, 10).catch(() => []);
-  const hit = open.find(
-    (v) =>
-      (sameTitle(v.volumeInfo.title, row.title) ||
-        (v.volumeInfo.olWorkTitle &&
-          sameTitle(v.volumeInfo.olWorkTitle, row.title))) &&
-      authorMatches(v.volumeInfo.authors, row.author),
-  );
-  if (hit) return hit.id;
+  const open = await searchOpenLibrary(query, 10).catch(noteOutage);
+  const hit = bestMatch(open ?? [], row);
+  if (hit) return hit;
   const google = await fetchVolumes(
     row.isbn ? `isbn:${row.isbn}` : query,
     10,
-  ).catch(() => []);
-  const g = google.find(
-    (v) =>
-      sameTitle(v.volumeInfo.title, row.title) &&
-      authorMatches(v.volumeInfo.authors, row.author),
-  );
-  return g?.id ?? null;
+  ).catch(noteOutage);
+  const found = bestMatch(google ?? [], row);
+  if (!found && outage) throw outage;
+  return found;
 }
-
-type Tx = Prisma.TransactionClient;
 
 async function tagIds(tx: Tx, userId: string, names: string[]) {
   if (!names.length) return [];
@@ -79,98 +142,130 @@ async function tagIds(tx: Tx, userId: string, names: string[]) {
   return ids;
 }
 
-export async function applyRow(
+async function shelve(
+  tx: Tx,
   userId: string,
   row: ImportRow,
-  bookId: string,
-): Promise<"IMPORTED" | "SKIPPED"> {
-  const book = await ensureBook(bookId);
-  const ids = await editionIds(bookId);
-  const existing = await db.userBook.findFirst({
-    where: { userId, bookId: { in: ids }, status: { not: null } },
+  book: Pick<Book, "id" | "pageCount">,
+) {
+  const bookId = book.id;
+  const { workId } = await tx.book.findUniqueOrThrow({
+    where: { id: bookId },
+    select: { workId: true },
+  });
+  const sameWork = { userId, ...sameWorks([{ id: bookId, workId }]) };
+  const shelved = await tx.userBook.findFirst({
+    where: { ...sameWork, status: { not: null } },
     select: { id: true },
   });
-  if (existing) return "SKIPPED";
-  const status = row.shelf ?? "WANT";
-  const finishedAt = row.dateRead ?? null;
+  if (shelved) return { status: "SKIPPED" as const, reviewed: false };
 
-  await db.$transaction(async (tx) => {
-    const entry = await tx.userBook.upsert({
-      where: { userId_bookId: { userId, bookId } },
-      create: {
+  const status = row.shelf ?? "WANT";
+  const placed = {
+    status,
+    statusChangedAt: row.dateRead ?? new Date(),
+    currentPage: status === "READ" ? (book.pageCount ?? 0) : 0,
+  };
+  const entry = await tx.userBook.upsert({
+    where: { userId_bookId: { userId, bookId } },
+    create: { userId, bookId, ...placed },
+    update: placed,
+  });
+  if (status !== "WANT") {
+    const finished = status === "READ";
+    await tx.reading.create({
+      data: {
         userId,
         bookId,
-        status,
-        statusChangedAt: finishedAt ?? new Date(),
-        currentPage: status === "READ" ? (book.pageCount ?? 0) : 0,
-      },
-      update: {
-        status,
-        statusChangedAt: finishedAt ?? new Date(),
-        currentPage: status === "READ" ? (book.pageCount ?? 0) : 0,
-      },
-    });
-    if (status === "READ" || status === "READING" || status === "REREADING")
-      await tx.reading.create({
-        data: {
-          userId,
-          bookId,
-          number: 1,
-          status: status === "READ" ? "FINISHED" : "ACTIVE",
-          endedAt: status === "READ" ? finishedAt : null,
-          endPrecision: "DAY",
-        },
-      });
-    if (status === "ABANDONED")
-      await tx.reading.create({
-        data: { userId, bookId, number: 1, status: "ABANDONED" },
-      });
-    if (row.rating) {
-      const has = await tx.review.findFirst({
-        where: { userId, bookId: { in: ids } },
-        select: { id: true },
-      });
-      if (!has)
-        await tx.review.create({
-          data: {
-            userId,
-            bookId,
-            rating: row.rating,
-            text: row.review,
-          },
-        });
-    }
-    const tags = await tagIds(tx, userId, row.tags);
-    if (tags.length)
-      await tx.userBookTag.createMany({
-        data: tags.map((tagId) => ({ userBookId: entry.id, tagId })),
-        skipDuplicates: true,
-      });
-  });
-  return "IMPORTED";
-}
-
-export async function processRow(userId: string, row: ImportRow) {
-  try {
-    const bookId = await matchBook(row);
-    if (!bookId)
-      return db.importRow.update({
-        where: { id: row.id },
-        data: { status: "NOT_FOUND" },
-      });
-    const status = await applyRow(userId, row, bookId);
-    return db.importRow.update({
-      where: { id: row.id },
-      data: { status, bookId },
-    });
-  } catch (err) {
-    console.error("[import] row failed", row.id, err);
-    return db.importRow.update({
-      where: { id: row.id },
-      data: {
-        status: "FAILED",
-        error: err instanceof Error ? err.message.slice(0, 300) : "erro",
+        number: 1 + (await tx.reading.count({ where: { userId, bookId } })),
+        status: finished
+          ? "FINISHED"
+          : status === "ABANDONED"
+            ? "ABANDONED"
+            : "ACTIVE",
+        endedAt: finished ? row.dateRead : null,
+        endPrecision: finished ? row.datePrecision : "DAY",
       },
     });
   }
+  const reviewed =
+    row.rating != null &&
+    !(await tx.review.findFirst({ where: sameWork, select: { id: true } }));
+  if (reviewed)
+    await tx.review.create({
+      data: {
+        userId,
+        bookId,
+        rating: row.rating!,
+        text: row.review,
+        spoiler: row.error === SPOILER_MARK,
+      },
+    });
+  const tags = await tagIds(tx, userId, row.tags);
+  if (tags.length)
+    await tx.userBookTag.createMany({
+      data: tags.map((tagId) => ({ userBookId: entry.id, tagId })),
+      skipDuplicates: true,
+    });
+  return { status: "IMPORTED" as const, reviewed };
+}
+
+export async function applyRow(userId: string, row: ImportRow, bookId: string) {
+  const book = await ensureBook(bookId);
+  return db.$transaction(
+    async (tx) => {
+      await lockUser(tx, userId);
+      const claimed = await tx.importRow.updateMany({
+        where: { id: row.id, status: "PENDING", job: { status: "RUNNING" } },
+        data: { status: "IMPORTED", bookId, error: null },
+      });
+      if (!claimed.count) return null;
+      const result = await shelve(tx, userId, row, book);
+      if (result.status !== "IMPORTED")
+        await tx.importRow.update({
+          where: { id: row.id },
+          data: { status: result.status },
+        });
+      return result;
+    },
+    { maxWait: 10_000, timeout: 20_000 },
+  );
+}
+
+export interface RowOutcome {
+  unavailable?: boolean;
+  reviewedBookId?: string;
+}
+
+function closeRow(
+  id: string,
+  data: { status: "NOT_FOUND" | "FAILED"; error?: string },
+) {
+  return db.importRow.updateMany({ where: { id, status: "PENDING" }, data });
+}
+
+export async function processRow(
+  userId: string,
+  row: ImportRow,
+): Promise<RowOutcome> {
+  try {
+    const bookId = await matchBook(row);
+    if (bookId) {
+      const result = await applyRow(userId, row, bookId);
+      return result?.reviewed ? { reviewedBookId: bookId } : {};
+    }
+    await closeRow(row.id, { status: "NOT_FOUND" });
+  } catch (err) {
+    if (err instanceof UnavailableError) return { unavailable: true };
+    if (err instanceof ActionError && err.code === "not_found") {
+      await closeRow(row.id, { status: "NOT_FOUND" });
+      return {};
+    }
+    console.error("[import] row failed", row.id, err);
+    await closeRow(row.id, {
+      status: "FAILED",
+      error: err instanceof Error ? err.message.slice(0, 300) : "erro",
+    });
+  }
+  return {};
 }

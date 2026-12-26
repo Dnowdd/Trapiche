@@ -8,17 +8,27 @@ import {
   FileUp,
   Library,
   Plus,
+  RotateCw,
   Search,
   Star,
   Tags,
 } from "lucide-react";
 import { Button, FormError } from "@/components/shared/form";
 import { toast } from "@/components/shared/toast";
-import { cancelImport, processImport, startImport } from "@/lib/actions/import";
+import { settle } from "@/components/reading/use-action";
 import {
+  cancelImport,
+  processImport,
+  retryNotFound,
+  startImport,
+} from "@/lib/actions/import";
+import {
+  decodeCsv,
   mapRows,
+  MAX_IMPORT_ROWS,
   parseCsv,
   TEMPLATE_CSV,
+  type MappedCsv,
   type ParsedRow,
 } from "@/lib/import/csv";
 import type { ImportState } from "@/lib/queries/import";
@@ -113,6 +123,95 @@ const INCLUDED = [
   },
 ];
 
+const RETRY_WAITS_MS = [5_000, 15_000, 45_000, 90_000, 150_000];
+const CATALOG_DOWN =
+  "O catálogo de livros está fora do ar. Nada se perdeu: os livros que faltam continuam na fila.";
+
+interface Stall {
+  message: string;
+  paused: boolean;
+}
+
+async function processAll(
+  jobId: string,
+  isActive: () => boolean,
+  {
+    onState,
+    onStall,
+  }: {
+    onState: (state: ImportState) => void;
+    onStall: (stall: Stall | null) => void;
+  },
+) {
+  let after = -1;
+  let failures = 0;
+  while (isActive()) {
+    const res = await settle(() => processImport(jobId, after));
+    if (!isActive()) return;
+    const data = res.ok ? res.data : null;
+    if (data) {
+      onState(data);
+      after = data.next;
+      if (data.status !== "RUNNING") return onStall(null);
+      if (!data.unavailable) {
+        failures = 0;
+        onStall(null);
+        continue;
+      }
+    }
+    const wait = RETRY_WAITS_MS.at(failures++);
+    onStall({
+      message: res.ok ? CATALOG_DOWN : res.error,
+      paused: wait === undefined,
+    });
+    if (wait === undefined) return;
+    await new Promise((resolve) => setTimeout(resolve, wait));
+  }
+}
+
+const plural = (n: number, one: string, many: string) =>
+  `${n.toLocaleString("pt-BR")} ${n === 1 ? one : many}`;
+
+function previewNotes(preview: MappedCsv) {
+  const notes: string[] = [];
+  if (preview.total > preview.rows.length)
+    notes.push(
+      `Esse arquivo tem ${plural(preview.total, "livro", "livros")}. Só os primeiros ${MAX_IMPORT_ROWS.toLocaleString("pt-BR")} entram agora: coloque o resto em outro arquivo.`,
+    );
+  if (preview.unknownShelves.length) {
+    const shown = preview.unknownShelves
+      .slice(0, 8)
+      .map((s) => `“${s.name}” (${s.count})`)
+      .join(", ");
+    const rest = preview.unknownShelves.length - 8;
+    notes.push(
+      `Não reconhecemos ${preview.unknownShelves.length === 1 ? "esta estante" : "estas estantes"}: ${shown}${rest > 0 ? ` e mais ${rest}` : ""}. Os livros entram em “Quero ler” e o nome vira tag.`,
+    );
+  }
+  if (preview.unratedReviews)
+    notes.push(
+      `${plural(preview.unratedReviews, "resenha está sem nota e não entra", "resenhas estão sem nota e não entram")}. Aqui toda resenha tem nota: preencha a nota no arquivo se quiser trazer o texto.`,
+    );
+  if (preview.ignoredDates)
+    notes.push(
+      `${plural(preview.ignoredDates, "data de leitura fica de fora", "datas de leitura ficam de fora")}, porque não deu para entender ou está no futuro.`,
+    );
+  return notes;
+}
+
+function Notes({ items }: { items: string[] }) {
+  if (!items.length) return null;
+  return (
+    <ul className="m-0 mt-4 list-none rounded-[12px] bg-(--yellow-soft) px-4 py-1 text-[13px] leading-normal text-(--ink-2) divide-y divide-(--rule)">
+      {items.map((text) => (
+        <li key={text} className="py-2.5 wrap-anywhere">
+          {text}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Stat({
   value,
   label,
@@ -142,13 +241,21 @@ function Stat({
 function Progress({
   state,
   handle,
+  stall,
   onCancel,
   canceling,
+  onResume,
+  onRetry,
+  retrying,
 }: {
   state: ImportState;
   handle: string;
-  onCancel?: () => void;
-  canceling?: boolean;
+  stall: Stall | null;
+  onCancel: () => void;
+  canceling: boolean;
+  onResume: () => void;
+  onRetry: () => void;
+  retrying: boolean;
 }) {
   const pct = state.total ? Math.round((state.done / state.total) * 100) : 0;
   const running = state.status === "RUNNING";
@@ -163,7 +270,11 @@ function Progress({
             </div>
             <div className="mt-1 text-[20px] font-bold">
               {running
-                ? "Trazendo seus livros…"
+                ? !stall
+                  ? "Trazendo seus livros…"
+                  : stall.paused
+                    ? "Importação em pausa"
+                    : "Esperando para tentar de novo…"
                 : state.status === "CANCELED"
                   ? "Importação interrompida"
                   : "Importação concluída"}
@@ -186,16 +297,45 @@ function Progress({
         </div>
       </div>
       <div className="p-5 sm:p-6">
+        {running && stall && (
+          <div
+            role="status"
+            className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[12px] bg-(--yellow-soft) px-4 py-3 text-[13px] leading-normal text-(--ink-2)"
+          >
+            <span className="min-w-0 flex-1 basis-60">
+              {stall.message}{" "}
+              {stall.paused
+                ? "Continue quando quiser."
+                : "Vamos tentar de novo sozinhos em instantes."}
+            </span>
+            {stall.paused && <Button onClick={onResume}>Continuar</Button>}
+          </div>
+        )}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <Stat value={state.imported} label="Na estante" />
           <Stat value={state.skipped} label="Já estavam" />
           <Stat value={state.notFound} label="Não achados" tone="warn" />
           <Stat value={state.failed} label="Com erro" tone="warn" />
         </div>
+        {!running && state.unratedReviews > 0 && (
+          <Notes
+            items={[
+              `${plural(state.unratedReviews, "resenha estava sem nota e não entrou", "resenhas estavam sem nota e não entraram")}. O texto continua no seu arquivo: dê uma nota na página do livro e cole a resenha lá.`,
+            ]}
+          />
+        )}
         {state.problems.length > 0 && !running && (
           <div className="mt-5">
-            <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-(--ink-4) mb-2">
-              Esses ficaram de fora · busque de novo ou cadastre
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-(--ink-4)">
+                Esses ficaram de fora · busque de novo ou cadastre
+              </div>
+              {state.status === "DONE" && state.notFound > 0 && (
+                <Button variant="ghost" loading={retrying} onClick={onRetry}>
+                  <RotateCw size={14} aria-hidden /> Tentar de novo os não
+                  achados
+                </Button>
+              )}
             </div>
             <ul className="m-0 p-0 list-none max-h-80 overflow-y-auto rounded-[12px] border border-[rgba(var(--ink-rgb),0.08)] divide-y divide-(--rule)">
               {state.problems.map((p) => (
@@ -241,7 +381,7 @@ function Progress({
           </div>
         )}
         <div className="mt-5 flex flex-wrap gap-2.5 justify-end">
-          {running && onCancel && (
+          {running && (
             <Button variant="ghost" loading={canceling} onClick={onCancel}>
               Parar importação
             </Button>
@@ -271,15 +411,15 @@ export default function Importer({
   history: ImportState[];
 }) {
   const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<ReturnType<typeof mapRows> | null>(
-    null,
-  );
+  const [preview, setPreview] = useState<MappedCsv | null>(null);
   const [error, setError] = useState("");
   const [state, setState] = useState<ImportState | null>(running);
   const [starting, setStarting] = useState(false);
   const [canceling, setCanceling] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+  const [stall, setStall] = useState<Stall | null>(null);
   const [dragging, setDragging] = useState(false);
-  const loop = useRef(false);
+  const active = useRef<{ jobId: string } | null>(null);
 
   const pick = async (f: File | undefined) => {
     setError("");
@@ -288,7 +428,9 @@ export default function Importer({
     if (!f) return;
     if (!/\.(csv|tsv|txt)$/i.test(f.name))
       return setError("Envie um arquivo .csv.");
-    const parsed = mapRows(parseCsv(await f.text()));
+    const parsed = mapRows(
+      parseCsv(decodeCsv(new Uint8Array(await f.arrayBuffer()))),
+    );
     if (parsed.missingTitle)
       return setError(
         "Não achamos a coluna de título nesse arquivo. Confira o modelo.",
@@ -299,21 +441,14 @@ export default function Importer({
   };
 
   const run = useCallback(async (jobId: string) => {
-    if (loop.current) return;
-    loop.current = true;
-    try {
-      for (;;) {
-        const res = await processImport(jobId);
-        if (!res.ok || !res.data) {
-          toast(res.ok ? "Algo deu errado." : res.error);
-          break;
-        }
-        setState(res.data);
-        if (res.data.status !== "RUNNING") break;
-      }
-    } finally {
-      loop.current = false;
-    }
+    if (active.current?.jobId === jobId) return;
+    const mine = { jobId };
+    active.current = mine;
+    await processAll(jobId, () => active.current === mine, {
+      onState: setState,
+      onStall: setStall,
+    });
+    if (active.current === mine) active.current = null;
   }, []);
 
   useEffect(() => {
@@ -325,20 +460,42 @@ export default function Importer({
     setStarting(true);
     const form = new FormData();
     form.set("file", file);
-    const res = await startImport(form);
+    const res = await settle(() => startImport(form));
     setStarting(false);
     if (!res.ok || !res.data) return setError(res.ok ? "Erro." : res.error);
     setPreview(null);
     setFile(null);
+    setState(res.data);
     void run(res.data.id);
   };
 
   const cancel = async () => {
     if (!state) return;
     setCanceling(true);
-    const res = await cancelImport(state.id);
+    const res = await settle(() => cancelImport(state.id));
     setCanceling(false);
-    if (res.ok && res.data) setState(res.data);
+    if (!res.ok || !res.data)
+      return toast(res.ok ? "Algo deu errado." : res.error);
+    active.current = null;
+    setStall(null);
+    setState(res.data);
+  };
+
+  const resume = () => {
+    if (!state) return;
+    setStall(null);
+    void run(state.id);
+  };
+
+  const retry = async () => {
+    if (!state) return;
+    setRetrying(true);
+    const res = await settle(() => retryNotFound(state.id));
+    setRetrying(false);
+    if (!res.ok || !res.data)
+      return toast(res.ok ? "Algo deu errado." : res.error);
+    setState(res.data);
+    void run(res.data.id);
   };
 
   const aside = (
@@ -398,8 +555,12 @@ export default function Importer({
         <Progress
           state={state}
           handle={handle}
+          stall={stall}
           onCancel={cancel}
           canceling={canceling}
+          onResume={resume}
+          onRetry={retry}
+          retrying={retrying}
         />
         {state.status !== "RUNNING" && (
           <button
@@ -470,8 +631,7 @@ export default function Importer({
             Detectamos um arquivo do {SOURCE_LABEL[preview.source]}
           </div>
           <div className="mt-1 text-[22px] font-extrabold tracking-[-0.02em] text-(--ink)">
-            {preview.rows.length.toLocaleString("pt-BR")}{" "}
-            {preview.rows.length === 1 ? "livro" : "livros"} prontos para
+            {plural(preview.rows.length, "livro pronto", "livros prontos")} para
             importar
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -489,6 +649,7 @@ export default function Importer({
             {rated > 0 && (
               <span className="h-7 px-3 rounded-full border border-[rgba(var(--ink-rgb),0.18)] text-[12px] text-(--ink-2) inline-flex items-center">
                 {rated} com nota
+                {preview.scale && ` · escala de 0 a ${preview.scale}`}
               </span>
             )}
             {tagCount > 0 && (
@@ -500,6 +661,7 @@ export default function Importer({
               </span>
             )}
           </div>
+          <Notes items={previewNotes(preview)} />
           <ul className="m-0 mt-4 p-0 list-none text-[13px] text-(--ink-3) divide-y divide-(--rule)">
             {preview.rows.slice(0, 5).map((r, i) => (
               <li key={i} className="py-2 flex justify-between gap-3">
@@ -521,7 +683,7 @@ export default function Importer({
           </p>
           <div className="mt-5 flex justify-end">
             <Button onClick={start} loading={starting}>
-              Importar {preview.rows.length.toLocaleString("pt-BR")} livros
+              Importar {plural(preview.rows.length, "livro", "livros")}
             </Button>
           </div>
         </section>

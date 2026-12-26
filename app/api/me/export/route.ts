@@ -3,6 +3,16 @@ import { db } from "@/lib/db";
 import { getViewerId } from "@/lib/session";
 import { privacySelect } from "@/lib/privacy";
 
+function visibleTitle(list: {
+  title: string;
+  visibility: string;
+  members: { userId: string }[];
+}) {
+  return list.visibility === "PUBLIC" || list.members.length
+    ? list.title
+    : null;
+}
+
 export async function GET() {
   const userId = await getViewerId();
   if (!userId)
@@ -10,6 +20,13 @@ export async function GET() {
 
   const book = {
     select: { id: true, title: true, authors: true, isbn13: true },
+  };
+  const list = {
+    select: {
+      title: true,
+      visibility: true,
+      members: { where: { userId }, select: { userId: true } },
+    },
   };
   const [
     user,
@@ -38,6 +55,8 @@ export async function GET() {
     assistantThreads,
     assistantUsage,
     addedBooks,
+    activities,
+    listItemsAdded,
   ] = await Promise.all([
     db.user.findUniqueOrThrow({
       where: { id: userId },
@@ -47,12 +66,17 @@ export async function GET() {
         handle: true,
         bio: true,
         city: true,
+        image: true,
+        isAdmin: true,
         createdAt: true,
+        updatedAt: true,
         developerSince: true,
         emailVerified: true,
         inactivityReminder: true,
         monthlyDigest: true,
         assistantShareData: true,
+        lastReminderAt: true,
+        lastDigestMonth: true,
         ...privacySelect,
       },
     }),
@@ -62,10 +86,17 @@ export async function GET() {
         status: true,
         statusChangedAt: true,
         liked: true,
+        likedAt: true,
         favoritePosition: true,
         currentPage: true,
+        format: true,
+        progressPercent: true,
+        audioPosition: true,
+        audioLength: true,
         abandonReason: true,
         wantsToReturn: true,
+        createdAt: true,
+        updatedAt: true,
         book,
       },
     }),
@@ -80,6 +111,7 @@ export async function GET() {
         endedAt: true,
         endPrecision: true,
         endPage: true,
+        createdAt: true,
         book,
       },
     }),
@@ -88,10 +120,14 @@ export async function GET() {
       orderBy: { date: "asc" },
       select: {
         date: true,
+        datePrecision: true,
         pages: true,
         minutes: true,
         pageEnd: true,
+        format: true,
+        progressEnd: true,
         note: true,
+        createdAt: true,
         book,
       },
     }),
@@ -101,36 +137,56 @@ export async function GET() {
         rating: true,
         text: true,
         spoiler: true,
+        hiddenAt: true,
         createdAt: true,
+        updatedAt: true,
         book,
       },
     }),
     db.reviewLike.findMany({
       where: { userId },
-      select: { review: { select: { id: true, book } } },
+      select: { createdAt: true, review: { select: { id: true, book } } },
     }),
     db.reviewComment.findMany({
       where: { userId },
-      select: { text: true, createdAt: true, reviewId: true },
+      select: {
+        text: true,
+        hiddenAt: true,
+        createdAt: true,
+        reviewId: true,
+      },
     }),
     db.list.findMany({
       where: { ownerId: userId },
       select: {
         title: true,
+        note: true,
         visibility: true,
         createdAt: true,
-        items: { select: { createdAt: true, book } },
+        updatedAt: true,
+        members: { where: { userId }, select: { pinned: true } },
+        items: {
+          select: {
+            createdAt: true,
+            addedBy: { select: { handle: true } },
+            book,
+          },
+        },
       },
     }),
     db.listFollow.findMany({
       where: { userId },
-      select: { list: { select: { id: true, title: true } } },
+      select: {
+        createdAt: true,
+        list: { select: { id: true, title: true } },
+      },
     }),
     db.listMember.findMany({
       where: { userId, list: { ownerId: { not: userId } } },
       select: {
         role: true,
         pinned: true,
+        createdAt: true,
         list: { select: { id: true, title: true } },
       },
     }),
@@ -171,6 +227,9 @@ export async function GET() {
         category: true,
         status: true,
         createdAt: true,
+        updatedAt: true,
+        lastMessageAt: true,
+        userReadAt: true,
         closedAt: true,
         messages: {
           orderBy: { createdAt: "asc" },
@@ -183,6 +242,8 @@ export async function GET() {
                 mimeType: true,
                 width: true,
                 height: true,
+                size: true,
+                createdAt: true,
                 data: true,
               },
             },
@@ -200,6 +261,7 @@ export async function GET() {
       select: {
         name: true,
         prefix: true,
+        canWrite: true,
         createdAt: true,
         lastUsedAt: true,
         revokedAt: true,
@@ -213,7 +275,9 @@ export async function GET() {
         page: true,
         note: true,
         private: true,
+        hiddenAt: true,
         createdAt: true,
+        updatedAt: true,
         book,
       },
     }),
@@ -221,11 +285,14 @@ export async function GET() {
       where: { userId },
       orderBy: { name: "asc" },
       select: {
+        id: true,
         name: true,
         color: true,
         private: true,
         createdAt: true,
-        books: { select: { userBook: { select: { book } } } },
+        books: {
+          select: { createdAt: true, userBook: { select: { book } } },
+        },
       },
     }),
     db.importJob.findMany({
@@ -248,8 +315,10 @@ export async function GET() {
             rating: true,
             review: true,
             dateRead: true,
+            datePrecision: true,
             tags: true,
             status: true,
+            error: true,
             bookId: true,
           },
         },
@@ -257,13 +326,20 @@ export async function GET() {
     }),
     db.account.findMany({
       where: { userId },
-      select: { providerId: true, createdAt: true },
+      select: {
+        providerId: true,
+        accountId: true,
+        scope: true,
+        createdAt: true,
+        updatedAt: true,
+      },
     }),
     db.session.findMany({
       where: { userId },
       orderBy: { createdAt: "asc" },
       select: {
         createdAt: true,
+        updatedAt: true,
         expiresAt: true,
         ipAddress: true,
         userAgent: true,
@@ -277,7 +353,9 @@ export async function GET() {
         lentAt: true,
         dueAt: true,
         returnedAt: true,
+        remindedAt: true,
         note: true,
+        createdAt: true,
         book,
       },
     }),
@@ -300,16 +378,31 @@ export async function GET() {
       select: {
         title: true,
         createdAt: true,
+        updatedAt: true,
         messages: {
           orderBy: { createdAt: "asc" },
-          select: { role: true, content: true, blocks: true, createdAt: true },
+          select: {
+            role: true,
+            content: true,
+            blocks: true,
+            withAccountData: true,
+            model: true,
+            inputTokens: true,
+            outputTokens: true,
+            createdAt: true,
+          },
         },
       },
     }),
     db.assistantUsage.findMany({
       where: { userId },
       orderBy: { day: "asc" },
-      select: { day: true, messages: true },
+      select: {
+        day: true,
+        messages: true,
+        inputTokens: true,
+        outputTokens: true,
+      },
     }),
     db.book.findMany({
       where: { addedById: userId },
@@ -323,9 +416,34 @@ export async function GET() {
         publishedDate: true,
         pageCount: true,
         language: true,
+        categories: true,
+        description: true,
+        coverUrl: true,
+        dimensions: true,
+        isbn10: true,
         isbn13: true,
+        seriesName: true,
+        seriesPosition: true,
         createdAt: true,
       },
+    }),
+    db.activity.findMany({
+      where: { userId },
+      orderBy: { createdAt: "asc" },
+      select: {
+        kind: true,
+        rating: true,
+        text: true,
+        days: true,
+        createdAt: true,
+        book,
+        list,
+      },
+    }),
+    db.listItem.findMany({
+      where: { addedById: userId, list: { ownerId: { not: userId } } },
+      orderBy: { createdAt: "asc" },
+      select: { createdAt: true, book, list },
     }),
   ]);
 
@@ -340,11 +458,34 @@ export async function GET() {
       readings,
       sessions,
       reviews,
-      likedReviews: reviewLikes.map((l) => l.review),
+      likedReviews: reviewLikes.map((l) => ({
+        ...l.review,
+        likedAt: l.createdAt,
+      })),
       comments,
-      lists,
-      followedLists: follows.map((f) => f.list),
+      lists: lists.map(({ members, items, ...l }) => ({
+        ...l,
+        pinned: members[0]?.pinned ?? false,
+        items: items.map((i) => ({
+          createdAt: i.createdAt,
+          addedBy: i.addedBy?.handle ?? null,
+          book: i.book,
+        })),
+      })),
+      followedLists: follows.map((f) => ({
+        ...f.list,
+        followedAt: f.createdAt,
+      })),
+      addedToOthersLists: listItemsAdded.map((i) => ({
+        createdAt: i.createdAt,
+        list: visibleTitle(i.list),
+        book: i.book,
+      })),
       sharedLists: memberships,
+      activity: activities.map((a) => ({
+        ...a,
+        list: a.list && visibleTitle(a.list),
+      })),
       readingGoals: goals,
       notifications: notifications.map((n) => ({
         kind: n.kind,
@@ -362,6 +503,8 @@ export async function GET() {
           attachments: m.attachments.map((a) => ({
             width: a.width,
             height: a.height,
+            size: a.size,
+            createdAt: a.createdAt,
             image: dataUri(a.mimeType, a.data),
           })),
         })),
@@ -369,16 +512,23 @@ export async function GET() {
       apiKeys,
       quotes,
       tags: tags.map((t) => ({
+        id: t.id,
         name: t.name,
         color: t.color,
         private: t.private,
         createdAt: t.createdAt,
-        books: t.books.map((b) => b.userBook.book),
+        books: t.books.map((b) => ({
+          ...b.userBook.book,
+          taggedAt: b.createdAt,
+        })),
       })),
       imports,
       loginMethods: accounts.map((a) => ({
         provider: a.providerId === "credential" ? "email" : a.providerId,
+        accountId: a.accountId,
+        scope: a.scope,
         linkedAt: a.createdAt,
+        updatedAt: a.updatedAt,
       })),
       loginSessions: authSessions,
       loans,
@@ -388,10 +538,15 @@ export async function GET() {
         conversations: assistantThreads.map((t) => ({
           title: t.title,
           createdAt: t.createdAt,
+          updatedAt: t.updatedAt,
           messages: t.messages.map((m) => ({
             from: m.role === "USER" ? "you" : "assistant",
             text: m.content,
             cards: m.blocks,
+            usedAccountData: m.withAccountData,
+            model: m.model,
+            inputTokens: m.inputTokens,
+            outputTokens: m.outputTokens,
             createdAt: m.createdAt,
           })),
         })),

@@ -1,4 +1,6 @@
+import { parsePartialISO, today } from "../dates";
 import { normalize } from "../editions";
+import { parseTagName, TAG_NAME_MAX } from "../tags";
 
 function toIsbn13(clean: string) {
   if (clean.length === 13) return clean;
@@ -21,15 +23,30 @@ export interface ParsedRow {
   shelf: ImportShelf | null;
   rating: number | null;
   review: string | null;
+  spoiler: boolean;
   dateRead: string | null;
   tags: string[];
 }
 
 export const MAX_IMPORT_ROWS = 5000;
 
+export function decodeCsv(bytes: Uint8Array) {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe)
+    return new TextDecoder("utf-16le").decode(bytes);
+  if (bytes[0] === 0xfe && bytes[1] === 0xff)
+    return new TextDecoder("utf-16be").decode(bytes);
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder("windows-1252").decode(bytes);
+  }
+}
+
 export function parseCsv(text: string): string[][] {
-  const src = text.replace(/^﻿/, "");
-  const delimiter = detectDelimiter(src);
+  const content = text.replace(/^\uFEFF/, "");
+  const declared = /^"?sep=(.)"?[^\S\r\n]*(?:\r\n|\n|\r)/i.exec(content);
+  const src = declared ? content.slice(declared[0].length) : content;
+  const delimiter = declared?.[1] ?? detectDelimiter(src);
   const rows: string[][] = [];
   let row: string[] = [];
   let field = "";
@@ -89,6 +106,7 @@ const ALIASES: Record<keyof ParsedRow | "isbn10" | "status", string[]> = {
     "estrelas",
   ],
   review: ["my review", "resenha", "review", "comentario", "minha resenha"],
+  spoiler: ["spoiler", "spoilers", "tem spoiler", "contem spoiler"],
   dateRead: [
     "date read",
     "data de leitura",
@@ -120,62 +138,100 @@ export function detectSource(headers: string[]): ImportSourceKind {
 }
 
 const SHELF_WORDS: [RegExp, ImportShelf][] = [
-  [/^(read|lido|lidos|li|concluido|terminado|finalizado)$/, "READ"],
   [
-    /^(currently reading|currently-reading|lendo|leitura atual|em andamento)$/,
+    /^(read|lidos?|ja lidos?|li|ja li|relidos?|concluidos?|terminados?|finalizados?|finished|completed)$/,
+    "READ",
+  ],
+  [
+    /^(currently reading|reading|lendo|estou lendo|leitura atual|em andamento)$/,
     "READING",
   ],
   [
-    /^(to read|to-read|quero ler|vou ler|desejado|desejo|wishlist|pilha)$/,
+    /^(to read|want to read|tbr|quero ler|vou ler|para ler|pra ler|a ler|desejados?|desejo|lista de desejos|wishlist|pilha|nao lidos?|unread)$/,
     "WANT",
   ],
   [/^(relendo|relendo agora|rereading|re reading)$/, "REREADING"],
   [
-    /^(abandonei|abandonado|abandonados|did not finish|did-not-finish|dnf|parei)$/,
+    /^(abandonei|abandonados?|abandoned|did not finish|didn t finish|dnf|gave up|unfinished|parei|on hold|paused|pausados?|em pausa)$/,
     "ABANDONED",
   ],
 ];
 
 export function mapShelf(raw: string | undefined): ImportShelf | null {
   if (!raw?.trim()) return null;
-  const k = normalize(raw).replace(/-/g, " ").trim();
+  const k = normalize(raw);
   for (const [re, shelf] of SHELF_WORDS) if (re.test(k)) return shelf;
   return null;
 }
 
-const GOODREADS_BUILTIN = new Set([
-  "read",
-  "to-read",
-  "currently-reading",
-  "did-not-finish",
-  "favorites",
-]);
+export type RatingScale = 5 | 10 | 100;
 
-function parseRating(raw: string | undefined) {
-  if (!raw?.trim()) return null;
-  const n = Number(raw.replace(",", ".").replace(/[^\d.]/g, ""));
-  if (!Number.isFinite(n) || n <= 0) return null;
-  const scaled = n > 5 ? n / 2 : n;
-  return Math.min(5, Math.max(0.5, Math.round(scaled * 2) / 2));
+const STARS = /^[★⭐☆½\uFE0F\s]+$/u;
+const PLAIN_NUMBER = /^[^\d-]*(\d+(?:[.,]\d+)?)/;
+const RATIO =
+  /^[^\d-]*(\d+(?:[.,]\d+)?)\s*(?:\/|de|of|out of)\s*(\d+(?:[.,]\d+)?)/i;
+
+const decimal = (raw: string) => Number(raw.replace(",", "."));
+
+function plainRating(raw: string | undefined) {
+  const s = raw?.trim() ?? "";
+  return RATIO.test(s) ? null : (PLAIN_NUMBER.exec(s)?.[1] ?? null);
+}
+
+export function ratingScale(column: (string | undefined)[]) {
+  let max = 0;
+  for (const raw of column) {
+    const plain = plainRating(raw);
+    if (plain) max = Math.max(max, decimal(plain));
+  }
+  if (!max) return null;
+  return max > 10 ? 100 : max > 5 ? 10 : 5;
+}
+
+export function parseRating(raw: string | undefined, scale: RatingScale) {
+  const s = raw?.trim();
+  if (!s) return null;
+  let stars: number;
+  if (STARS.test(s))
+    stars = (s.match(/[★⭐]/gu)?.length ?? 0) + (s.includes("½") ? 0.5 : 0);
+  else {
+    const [, value, of] = RATIO.exec(s) ?? [
+      null,
+      plainRating(s),
+      String(scale),
+    ];
+    if (!value) return null;
+    stars = (decimal(value) / decimal(of)) * 5;
+  }
+  if (!Number.isFinite(stars) || stars <= 0) return null;
+  return Math.min(5, Math.max(0.5, Math.round(stars * 2) / 2));
 }
 
 export function parseDate(raw: string | undefined): string | null {
   const s = raw?.trim();
   if (!s) return null;
-  let m = s.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})/);
-  if (m) return iso(+m[1], +m[2], +m[3]);
-  m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/);
-  if (m) return iso(+m[3], +m[2], +m[1]);
-  m = s.match(/^(\d{4})$/);
-  if (m) return iso(+m[1], 12, 31);
-  return null;
+  let m = s.match(/^(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})(?!\d)/);
+  if (m) return partialDate(m[1], m[2], m[3]);
+  m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?!\d)/);
+  if (m) return partialDate(fullYear(m[3]), m[2], m[1]);
+  m = s.match(/^(\d{4})[/.-](\d{1,2})$/);
+  if (m) return partialDate(m[1], m[2]);
+  m = s.match(/^(\d{1,2})[/.-](\d{4})$/);
+  if (m) return partialDate(m[2], m[1]);
+  return /^\d{4}$/.test(s) ? partialDate(s) : null;
 }
 
-function iso(y: number, mo: number, d: number) {
-  if (y < 1900 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return null;
-  const date = new Date(Date.UTC(y, mo - 1, d));
-  if (date.getUTCMonth() !== mo - 1) return null;
-  return date.toISOString().slice(0, 10);
+function fullYear(year: string) {
+  if (year.length === 4) return year;
+  const century = Number(year) > today().getUTCFullYear() % 100 ? "19" : "20";
+  return century + year;
+}
+
+function partialDate(...parts: string[]) {
+  const iso = parts.map((p) => p.padStart(2, "0")).join("-");
+  const parsed = parsePartialISO(iso);
+  if (!parsed || parsed.date > today()) return null;
+  return parsed.date.getUTCFullYear() < 1900 ? null : iso;
 }
 
 function cleanIsbn(raw: string | undefined) {
@@ -188,24 +244,49 @@ function cleanReview(raw: string | undefined) {
   if (!raw?.trim()) return null;
   const text = raw
     .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&amp;/g, "&")
+    .replace(/<\/?[a-z][^>]*>/gi, "")
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
   return text ? text.slice(0, 5000) : null;
 }
 
-export function mapRows(table: string[][]): {
+const FORMULA_GUARD = /^'(?='*[=+\-@\t\r])/;
+
+const YES = /^(true|verdadeiro|1|sim|s|yes|y|x)$/i;
+
+function cleanTag(raw: string) {
+  const name = raw
+    .replace(/[-\s]+/g, " ")
+    .trim()
+    .slice(0, TAG_NAME_MAX);
+  return /[^#\s]/.test(name) ? parseTagName(name) : "";
+}
+
+function uniqueTags(tags: string[]) {
+  const byKey = new Map<string, string>();
+  for (const t of tags)
+    if (t && !byKey.has(t.toLowerCase())) byKey.set(t.toLowerCase(), t);
+  return [...byKey.values()].slice(0, 10);
+}
+
+export interface MappedCsv {
   source: ImportSourceKind;
   rows: ParsedRow[];
   missingTitle: boolean;
-} {
+  total: number;
+  scale: RatingScale | null;
+  unratedReviews: number;
+  ignoredDates: number;
+  unknownShelves: { name: string; count: number }[];
+}
+
+export function mapRows(table: string[][]): MappedCsv {
   const [headers = [], ...body] = table;
-  const source = detectSource(headers);
   const col = (k: keyof typeof ALIASES) => columnIndex(headers, ALIASES[k]);
   const c = {
     title: col("title"),
@@ -216,44 +297,64 @@ export function mapRows(table: string[][]): {
     status: col("status"),
     rating: col("rating"),
     review: col("review"),
+    spoiler: col("spoiler"),
     dateRead: col("dateRead"),
     tags: col("tags"),
   };
-  if (c.title < 0) return { source, rows: [], missingTitle: true };
-  const get = (r: string[], i: number) => (i >= 0 ? r[i] : undefined);
+  const get = (r: string[], i: number) =>
+    i >= 0 ? r[i]?.replace(FORMULA_GUARD, "") : undefined;
+  const books = c.title < 0 ? [] : body.filter((r) => get(r, c.title)?.trim());
+  const scale = ratingScale(books.map((r) => get(r, c.rating)));
+  const unknown = new Map<string, number>();
+  let ignoredDates = 0;
 
-  const rows = body.slice(0, MAX_IMPORT_ROWS).flatMap((r) => {
-    const title = get(r, c.title)?.trim();
-    if (!title) return [];
-    const dateRead = parseDate(get(r, c.dateRead));
-    let shelf = mapShelf(get(r, c.shelf)) ?? mapShelf(get(r, c.status));
+  const rows = books.slice(0, MAX_IMPORT_ROWS).map((r): ParsedRow => {
+    const review = cleanReview(get(r, c.review));
+    const rawDate = get(r, c.dateRead);
+    const dateRead = parseDate(rawDate);
+    if (rawDate?.trim() && !dateRead) ignoredDates++;
+    const rawShelf = get(r, c.shelf)?.trim() ?? "";
+    let shelf = mapShelf(rawShelf);
+    const ownShelf = shelf ? "" : rawShelf;
+    shelf ??= mapShelf(get(r, c.status));
     const rawTags = (get(r, c.tags) ?? "")
       .split(/[,;|]/)
       .map((t) => t.replace(/\(#\d+\)$/, "").trim())
       .filter(Boolean);
     if (!shelf) shelf = rawTags.map(mapShelf).find(Boolean) ?? null;
     if (!shelf && dateRead) shelf = "READ";
-    const tags = rawTags
-      .filter((t) => !GOODREADS_BUILTIN.has(t.toLowerCase()) && !mapShelf(t))
-      .map((t) => t.replace(/-/g, " ").slice(0, 32))
-      .slice(0, 10);
-    return [
-      {
-        title: title.slice(0, 300),
-        author: get(r, c.author)?.split(/[;,]/)[0].trim().slice(0, 200) || null,
-        isbn: cleanIsbn(get(r, c.isbn)) ?? cleanIsbn(get(r, c.isbn10)),
-        shelf,
-        rating: parseRating(get(r, c.rating)),
-        review: cleanReview(get(r, c.review)),
-        dateRead,
-        tags: [...new Set(tags)],
-      },
-    ];
+    if (!shelf && ownShelf)
+      unknown.set(ownShelf, (unknown.get(ownShelf) ?? 0) + 1);
+    const tags = rawTags.filter(
+      (t) => t.toLowerCase() !== "favorites" && !mapShelf(t),
+    );
+    return {
+      title: get(r, c.title)!.trim().slice(0, 300),
+      author: get(r, c.author)?.split(/[;,]/)[0].trim().slice(0, 200) || null,
+      isbn: cleanIsbn(get(r, c.isbn)) ?? cleanIsbn(get(r, c.isbn10)),
+      shelf,
+      rating: parseRating(get(r, c.rating), scale ?? 5),
+      review: review,
+      spoiler: review != null && YES.test(get(r, c.spoiler)?.trim() ?? ""),
+      dateRead,
+      tags: uniqueTags([ownShelf, ...tags].map(cleanTag)),
+    };
   });
-  return { source, rows, missingTitle: false };
+  return {
+    source: detectSource(headers),
+    rows,
+    missingTitle: c.title < 0,
+    total: books.length,
+    scale,
+    unratedReviews: rows.filter((r) => r.review && !r.rating).length,
+    ignoredDates,
+    unknownShelves: [...unknown]
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count),
+  };
 }
 
 export const TEMPLATE_CSV =
-  "titulo;autor;isbn;estante;nota;data de leitura;resenha;tags\n" +
+  "\uFEFFtitulo;autor;isbn;estante;nota;data de leitura;resenha;tags\n" +
   "Grande Sertão: Veredas;João Guimarães Rosa;9788535908770;lido;5;2024-03-10;Uma travessia.;clássicos, pra reler\n" +
   "Torto Arado;Itamar Vieira Junior;;quero ler;;;;clube do livro\n";

@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
+import { PageSpinner } from "@/components/shared/skeleton";
 import { requireSession } from "@/lib/session";
 import { getImportHistory } from "@/lib/queries/import";
 import Importer from "./importer";
@@ -8,11 +10,19 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-export default async function ImportPage() {
+async function ReaderImports() {
   const session = await requireSession();
   const history = await getImportHistory(session.user.id);
-  const running = history.find((h) => h.status === "RUNNING") ?? null;
+  return (
+    <Importer
+      handle={session.user.handle as string}
+      running={history.find((h) => h.status === "RUNNING") ?? null}
+      history={history.filter((h) => h.status !== "RUNNING")}
+    />
+  );
+}
 
+export default function ImportPage() {
   return (
     <div
       data-responsive
@@ -30,11 +40,9 @@ export default async function ImportPage() {
           encontra cada livro, coloca na estante certa, traz suas notas, as
           datas de leitura e transforma suas prateleiras em tags.
         </p>
-        <Importer
-          handle={session.user.handle as string}
-          running={running}
-          history={history.filter((h) => h.status !== "RUNNING")}
-        />
+        <Suspense fallback={<PageSpinner />}>
+          <ReaderImports />
+        </Suspense>
       </div>
     </div>
   );

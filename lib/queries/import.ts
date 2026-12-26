@@ -6,18 +6,37 @@ export async function getImportState(userId: string, jobId: string) {
     where: { id: jobId, userId },
   });
   if (!job) return null;
-  const [groups, problems] = await Promise.all([
+  const running = job.status === "RUNNING";
+  const [groups, problems, unratedReviews] = await Promise.all([
     db.importRow.groupBy({
       by: ["status"],
       where: { jobId },
       _count: { status: true },
     }),
-    db.importRow.findMany({
-      where: { jobId, status: { in: ["NOT_FOUND", "FAILED"] } },
-      orderBy: { index: "asc" },
-      take: 500,
-      select: { id: true, title: true, author: true, isbn: true, status: true },
-    }),
+    running
+      ? []
+      : db.importRow.findMany({
+          where: { jobId, status: { in: ["NOT_FOUND", "FAILED"] } },
+          orderBy: { index: "asc" },
+          take: 500,
+          select: {
+            id: true,
+            title: true,
+            author: true,
+            isbn: true,
+            status: true,
+          },
+        }),
+    running
+      ? 0
+      : db.importRow.count({
+          where: {
+            jobId,
+            status: "IMPORTED",
+            review: { not: null },
+            rating: null,
+          },
+        }),
   ]);
   const count = (s: string) =>
     groups.find((g) => g.status === s)?._count.status ?? 0;
@@ -33,6 +52,7 @@ export async function getImportState(userId: string, jobId: string) {
     skipped: count("SKIPPED"),
     notFound: count("NOT_FOUND"),
     failed: count("FAILED"),
+    unratedReviews,
     when: fmtAgo(job.createdAt),
     problems,
   };

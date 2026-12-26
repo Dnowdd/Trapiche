@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  decodeCsv,
   detectSource,
   mapRows,
   mapShelf,
   parseCsv,
   parseDate,
+  parseRating,
+  ratingScale,
+  TEMPLATE_CSV,
 } from "@/lib/import/csv";
 
 const GOODREADS = [
@@ -50,6 +54,7 @@ describe("mapRows", () => {
       shelf: "READ",
       rating: 5,
       review: "Uma travessia.\nInesquecível.",
+      spoiler: false,
       dateRead: "2024-03-10",
       tags: ["clássicos"],
     });
@@ -99,12 +104,157 @@ describe("helpers", () => {
   it("parses and validates dates", () => {
     expect(parseDate("2024/2/29")).toBe("2024-02-29");
     expect(parseDate("31/02/2024")).toBeNull();
-    expect(parseDate("1999")).toBe("1999-12-31");
+    expect(parseDate("1999")).toBe("1999");
     expect(parseDate("ontem")).toBeNull();
   });
 
   it("detects the source by headers", () => {
     expect(detectSource(["Title", "Exclusive Shelf"])).toBe("GOODREADS");
     expect(detectSource(["name", "writer"])).toBe("CSV");
+  });
+});
+
+describe("decodeCsv", () => {
+  const text = "Título;Autor\nGrande Sertão;João “Rosa”";
+
+  it("reads UTF-8, UTF-16 with BOM and Windows-1252", () => {
+    const utf8 = new TextEncoder().encode(text);
+    expect(decodeCsv(utf8)).toBe(text);
+
+    const le = Buffer.from(`\uFEFF${text}`, "utf16le");
+    expect(decodeCsv(new Uint8Array(le))).toBe(text);
+    expect(decodeCsv(new Uint8Array(Buffer.from(le).swap16()))).toBe(text);
+
+    const ansi = Buffer.from(
+      text.replace("“", "\x93").replace("”", "\x94"),
+      "latin1",
+    );
+    expect(decodeCsv(new Uint8Array(ansi))).toBe(text);
+  });
+
+  it("ships the template with a BOM so Excel keeps the accents", () => {
+    expect(TEMPLATE_CSV.startsWith("\uFEFF")).toBe(true);
+    const { rows, unknownShelves } = mapRows(parseCsv(TEMPLATE_CSV));
+    expect(rows).toHaveLength(2);
+    expect(unknownShelves).toEqual([]);
+  });
+
+  it("ignores the sep line and uses its delimiter", () => {
+    expect(parseCsv("sep=;\r\ntitulo;autor\r\nEm, casa;Kim")).toEqual([
+      ["titulo", "autor"],
+      ["Em, casa", "Kim"],
+    ]);
+  });
+});
+
+describe("ratings", () => {
+  const ratings = (values: string[]) =>
+    mapRows(parseCsv(`titulo;nota\n${values.map((v) => `X;${v}`).join("\n")}`));
+
+  it("decides the scale by the whole column", () => {
+    const ten = ratings(["6", "5", "4", "10", "7,5"]);
+    expect(ten.scale).toBe(10);
+    expect(ten.rows.map((r) => r.rating)).toEqual([3, 2.5, 2, 5, 4]);
+    const five = ratings(["5", "4,5", "0", ""]);
+    expect(five.scale).toBe(5);
+    expect(five.rows.map((r) => r.rating)).toEqual([5, 4.5, null, null]);
+    expect(ratings(["", ""]).scale).toBeNull();
+  });
+
+  it("reads fractions and stars without changing the scale", () => {
+    const { scale, rows } = ratings(["8/10", "4 de 5", "★★★★", "★★★½", "3"]);
+    expect(scale).toBe(5);
+    expect(rows.map((r) => r.rating)).toEqual([4, 4, 4, 3.5, 3]);
+    expect(parseRating("★★★☆☆", 5)).toBe(3);
+    expect(parseRating("-1", 5)).toBeNull();
+    expect(parseRating("3/0", 5)).toBeNull();
+    expect(ratingScale(["85", "100"])).toBe(100);
+  });
+});
+
+describe("partial and future dates", () => {
+  it("keeps only the precision the file has", () => {
+    expect(parseDate("2020")).toBe("2020");
+    expect(parseDate("03/2024")).toBe("2024-03");
+    expect(parseDate("2024-03")).toBe("2024-03");
+    expect(parseDate("10/03/24")).toBe("2024-03-10");
+    expect(parseDate("10/03/98")).toBe("1998-03-10");
+    expect(parseDate("13/2024")).toBeNull();
+  });
+
+  it("drops dates in the future and counts them", () => {
+    const next = new Date().getUTCFullYear() + 1;
+    expect(parseDate(String(next))).toBeNull();
+    expect(parseDate("31/12/2099")).toBeNull();
+    const result = mapRows(
+      parseCsv(`titulo;lido em\nA;31/12/2099\nB;ontem\nC;2020\nD;`),
+    );
+    expect(result.ignoredDates).toBe(2);
+    expect(result.rows.map((r) => r.dateRead)).toEqual([
+      null,
+      null,
+      "2020",
+      null,
+    ]);
+  });
+});
+
+describe("shelves", () => {
+  it("knows common names in both languages", () => {
+    for (const s of ["Já li", "Relido", "Lidos"])
+      expect(mapShelf(s)).toBe("READ");
+    for (const s of ["Para ler", "to-read", "Não lido"])
+      expect(mapShelf(s)).toBe("WANT");
+    for (const s of ["did-not-finish", "dnf", "abandoned", "on-hold"])
+      expect(mapShelf(s)).toBe("ABANDONED");
+  });
+
+  it("turns an unknown shelf into a tag and reports it", () => {
+    const { rows, unknownShelves } = mapRows(
+      parseCsv(
+        "titulo;estante;tags;lido em\nA;Emprestados;emprestados, ficção;\nB;Emprestados;;\nC;Sebo;;2020\nD;lido;;",
+      ),
+    );
+    expect(rows.map((r) => r.shelf)).toEqual([null, null, "READ", "READ"]);
+    expect(rows.map((r) => r.tags)).toEqual([
+      ["Emprestados", "ficção"],
+      ["Emprestados"],
+      ["Sebo"],
+      [],
+    ]);
+    expect(unknownShelves).toEqual([{ name: "Emprestados", count: 2 }]);
+  });
+});
+
+describe("limits and warnings", () => {
+  it("says how many books the file has beyond the limit", () => {
+    const { rows, total } = mapRows(
+      parseCsv(`titulo\n${"Livro\n".repeat(5003)}`),
+    );
+    expect(rows).toHaveLength(5000);
+    expect(total).toBe(5003);
+  });
+
+  it("cleans tags the way the app does", () => {
+    const { rows } = mapRows(
+      parseCsv("titulo;tags\nA;#ficção, clube   do livro, Ficção, ##, #"),
+    );
+    expect(rows[0].tags).toEqual(["ficção", "clube do livro"]);
+  });
+
+  it("reads the spoiler column only for rows with a review", () => {
+    const { rows } = mapRows(
+      parseCsv(
+        "titulo;resenha;spoiler\nA;Morre;true\nB;Vive;\nC;;sim\nD;Some;Sim",
+      ),
+    );
+    expect(rows.map((r) => r.spoiler)).toEqual([true, false, false, true]);
+  });
+
+  it("counts reviews without a rating", () => {
+    const { unratedReviews } = mapRows(
+      parseCsv("titulo;nota;resenha\nA;;Texto\nB;4;Texto\nC;0;Texto\nD;;"),
+    );
+    expect(unratedReviews).toBe(2);
   });
 });
