@@ -1,17 +1,19 @@
+import { cacheLife } from "next/cache";
 import catalog from "@/lib/data/books.json";
 import {
   C,
   coverImage,
   Cover,
   Eyebrow,
-  Grain,
-  ogImage,
+  jpegResponse,
   OG_SIZE,
+  OG_TYPE,
+  renderJpeg,
   Wordmark,
 } from "@/lib/og";
 
 export const size = OG_SIZE;
-export const contentType = "image/png";
+export const contentType = OG_TYPE;
 export const alt = "Trapiche, o porto seguro das suas leituras";
 
 type CatalogEntry = {
@@ -52,14 +54,16 @@ const FAN = [
   { x: 440, y: 92, r: 11, w: 150 },
 ];
 
-export default async function Image() {
+async function homeImage() {
+  "use cache";
+  cacheLife("days");
   const books = picks();
   const covers = await Promise.all(
     books.map((b) => coverImage(b.coverUrl, 300)),
   );
   const order = [0, 4, 1, 3, 2];
 
-  return ogImage(
+  return renderJpeg(
     <div
       style={{
         width: "100%",
@@ -70,10 +74,8 @@ export default async function Image() {
         backgroundImage:
           "radial-gradient(ellipse 700px 500px at 85% 110%, rgba(67,62,18,0.22), rgba(255,231,103,0) 70%)",
         fontFamily: "Inter",
-        overflow: "hidden",
       }}
     >
-      <Grain opacity={0.05} />
       <div
         style={{
           display: "flex",
@@ -152,4 +154,8 @@ export default async function Image() {
       </div>
     </div>,
   );
+}
+
+export default async function Image() {
+  return jpegResponse(await homeImage());
 }

@@ -1,46 +1,80 @@
+import { cacheLife } from "next/cache";
 import { db } from "../db";
 import { bookSummarySelect, toCover } from "../books";
 import { dayOf, fmtDay } from "../dates";
 import { getFeaturedBooks } from "@/app/catalog";
 import { initialsOf } from "./book";
 
-export async function getHomePopular(limit = 8) {
-  const entries = await db.userBook.findMany({
-    where: { status: { not: null } },
-    orderBy: { statusChangedAt: "desc" },
-    take: 5000,
-    select: { userId: true, bookId: true, book: { select: { workId: true } } },
-  });
-  const works = new Map<
-    string,
-    { readers: Set<string>; books: Map<string, number> }
-  >();
-  for (const e of entries) {
-    const key = e.book.workId ?? e.bookId;
-    const w = works.get(key) ?? { readers: new Set(), books: new Map() };
-    w.readers.add(e.userId);
-    w.books.set(e.bookId, (w.books.get(e.bookId) ?? 0) + 1);
-    works.set(key, w);
+const POPULAR_SAMPLE = 5000;
+const POPULAR_MAX = 24;
+
+const POPULAR_MEMO_MS = 10 * 60_000;
+
+let popularMemo: {
+  until: number;
+  books: ReturnType<typeof queryPopular>;
+} | null = null;
+
+async function popularBooks() {
+  "use cache";
+  cacheLife("hours");
+  if (!popularMemo || popularMemo.until < Date.now()) {
+    const books = queryPopular();
+    popularMemo = { until: Date.now() + POPULAR_MEMO_MS, books };
+    books.catch(() => (popularMemo = null));
   }
-  const top = [...works.values()]
-    .sort((a, b) => b.readers.size - a.readers.size)
-    .slice(0, limit);
+  return popularMemo.books;
+}
+
+async function queryPopular() {
+  const top = await db.$queryRaw<{ bookId: string; readers: number }[]>`
+    WITH entries AS (
+      SELECT "userId", "bookId", "statusChangedAt"
+      FROM "UserBook"
+      WHERE "status" IS NOT NULL
+      ORDER BY "statusChangedAt" DESC
+      LIMIT ${POPULAR_SAMPLE}
+    ),
+    recent AS (
+      SELECT
+        e.*,
+        COALESCE(b."workId", b."id") AS "work",
+        COALESCE(b."coverUrl", '') <> '' AS "hasCover"
+      FROM entries e JOIN "Book" b ON b."id" = e."bookId"
+    ),
+    works AS (
+      SELECT
+        "work",
+        count(DISTINCT "userId")::int AS "readers",
+        max("statusChangedAt") AS "latest"
+      FROM recent
+      GROUP BY "work"
+      ORDER BY "readers" DESC, "latest" DESC
+      LIMIT ${POPULAR_MAX}
+    )
+    SELECT w."readers", (
+      SELECT r."bookId" FROM recent r
+      WHERE r."work" = w."work"
+      GROUP BY r."bookId", r."hasCover"
+      ORDER BY r."hasCover" DESC, count(*) DESC, max(r."statusChangedAt") DESC
+      LIMIT 1
+    ) AS "bookId"
+    FROM works w
+    ORDER BY w."readers" DESC, w."latest" DESC
+  `;
   const rows = await db.book.findMany({
-    where: { id: { in: top.flatMap((w) => [...w.books.keys()]) } },
+    where: { id: { in: top.map((t) => t.bookId) } },
     select: bookSummarySelect,
   });
-  const popular = top.flatMap((w) => {
-    const candidates = [...w.books.entries()]
-      .map(([id, count]) => ({ row: rows.find((r) => r.id === id), count }))
-      .filter((c) => c.row)
-      .sort(
-        (a, b) =>
-          Number(Boolean(b.row!.coverUrl)) - Number(Boolean(a.row!.coverUrl)) ||
-          b.count - a.count,
-      );
-    const best = candidates[0]?.row;
-    return best ? [{ book: toCover(best), readers: w.readers.size }] : [];
-  });
+  const bookOf = new Map(rows.map((r) => [r.id, toCover(r)]));
+  return top.map((t) => ({
+    book: bookOf.get(t.bookId)!,
+    readers: t.readers,
+  }));
+}
+
+export async function getHomePopular(limit = 8) {
+  const popular = (await popularBooks()).slice(0, limit);
   if (popular.length >= limit) return popular;
 
   const seen = new Set(popular.map((p) => p.book.title.toLowerCase()));
@@ -59,7 +93,7 @@ export async function getHomeLists(limit = 3) {
     select: {
       id: true,
       title: true,
-      owner: { select: { name: true, image: true } },
+      owner: { select: { name: true, handle: true, image: true } },
       _count: { select: { items: true, followers: true } },
       items: {
         orderBy: { createdAt: "asc" },
@@ -74,6 +108,7 @@ export async function getHomeLists(limit = 3) {
     by: l.owner.name,
     byInitials: initialsOf(l.owner.name),
     byName: l.owner.name,
+    byHandle: l.owner.handle,
     byImage: l.owner.image,
     count: l._count.items,
     followers: l._count.followers,

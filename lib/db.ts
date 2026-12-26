@@ -7,6 +7,8 @@ const createClient = () =>
       connectionString: process.env.DATABASE_URL!,
       max: 10,
       idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 10_000,
+      query_timeout: 20_000,
     }),
   });
 

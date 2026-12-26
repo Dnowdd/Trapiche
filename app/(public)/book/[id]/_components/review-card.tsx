@@ -47,7 +47,14 @@ export default function ReviewCard({
   );
   const comment = useAction();
 
-  const load = async () => setComments(await getReviewComments(r.id));
+  const load = async () => {
+    try {
+      setComments(await getReviewComments(r.id));
+    } catch {
+      setOpen(comments !== null);
+      toast("Não deu para carregar os comentários. Tente de novo.");
+    }
+  };
 
   const toggleComments = () => {
     setOpen(!open);
@@ -112,6 +119,7 @@ export default function ReviewCard({
         <button
           type="button"
           aria-pressed={liked.on}
+          aria-label={`Curtir resenha, ${liked.count} ${liked.count === 1 ? "curtida" : "curtidas"}`}
           disabled={like.pending || r.mine}
           title={r.mine ? "Sua resenha" : liked.on ? "Descurtir" : "Curtir"}
           onClick={() =>
@@ -137,6 +145,7 @@ export default function ReviewCard({
         <button
           type="button"
           aria-expanded={open}
+          aria-label={`Comentários (${r.comments})`}
           onClick={toggleComments}
           className="inline-flex items-center gap-1 cursor-pointer hover:text-(--ink-2)"
         >

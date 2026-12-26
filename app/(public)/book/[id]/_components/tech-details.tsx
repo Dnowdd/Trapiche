@@ -102,7 +102,7 @@ export default function TechDetails({
           >
             Open Library
           </a>{" "}
-          · atualizado {updated}
+          · atualizado em {updated}
         </div>
       ) : (
         <div className="mt-2 flex items-center gap-3 text-[11px] text-(--ink-5)">

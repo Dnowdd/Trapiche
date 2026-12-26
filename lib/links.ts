@@ -4,9 +4,18 @@ export const authorHref = (name: string) =>
 export const publisherHref = (name: string) =>
   `/publisher/${encodeURIComponent(name)}`;
 
+export function decodeParam(value: string) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 export function safeNext(value: string | null | undefined) {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) return null;
-  if (value.startsWith("/\\") || value.startsWith("/auth")) return null;
+  if (!value || !/^\/(?![/\\])/.test(value.replace(/[\t\n\r]/g, "")))
+    return null;
+  if (/^\/auth(?:[/?#]|$)/.test(value)) return null;
   return value;
 }
 

@@ -6,7 +6,9 @@ const PublicLayout = ({ children }: { children: React.ReactNode }) => {
   return (
     <>
       <SiteHeader />
-      <main className="flex-1">{children}</main>
+      <main id="conteudo" tabIndex={-1} className="flex-1 outline-none">
+        {children}
+      </main>
       <Footer />
     </>
   );

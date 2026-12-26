@@ -37,10 +37,10 @@ export default function MyReadings({
     v.readings.length > 0 || v.status === "READ" || v.status === "REREADING";
   if (!show) return null;
 
+  const finished = v.readings.filter((x) => x.status === "FINISHED").length;
+
   const remove = (r: Reading) => {
-    const last =
-      v.readings.filter((x) => x.status === "FINISHED").length === 1 &&
-      r.status === "FINISHED";
+    const last = finished === 1 && r.status === "FINISHED";
     const warning = last
       ? "Apagar essa leitura? Era a única concluída, então o livro sai de “Lido”."
       : "Apagar essa leitura?";
@@ -58,7 +58,9 @@ export default function MyReadings({
         eyebrow="Seu histórico"
         title={
           v.readings.length === 1
-            ? "Você leu 1 vez"
+            ? finished
+              ? "Você leu 1 vez"
+              : "Você começou e parou"
             : `Suas leituras (${v.readings.length})`
         }
         action={

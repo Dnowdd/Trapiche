@@ -5,6 +5,7 @@ import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/shared/toast";
+import SkipLink from "@/components/shared/skip-link";
 import NavigationProgress from "@/components/layout/navigation-progress";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -84,6 +85,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="min-h-screen flex flex-col bg-(--yellow) text-(--ink-2) min-w-360 has-[[data-responsive]]:min-w-0 font-features-['ss01','cv11'] [text-rendering:optimizeLegibility]">
+        <SkipLink />
         <Suspense>
           <NavigationProgress />
         </Suspense>

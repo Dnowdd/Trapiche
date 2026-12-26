@@ -25,7 +25,6 @@ import { isManualId } from "../manual-books";
 import {
   addDays,
   daysBetween,
-  fmtAgo,
   fmtDayWeek,
   fmtExpected,
   fmtPartial,
@@ -33,15 +32,28 @@ import {
   spanDays,
   streakFrom,
   today,
+  dayOf,
+  fmtDay,
 } from "../dates";
 import type { ShelfStatus } from "../generated/prisma/client";
 import type { GoogleBooksVolume } from "../types/book";
 
-const ACTIVE_STATUSES: ShelfStatus[] = ["READ", "READING", "REREADING"];
-
+import { editableSession } from "../reading-sessions";
 import { initialsOf } from "../utils";
 
 export { initialsOf };
+
+const ACTIVE_STATUSES: ShelfStatus[] = ["READ", "READING", "REREADING"];
+
+function trackFailures() {
+  const state = { partial: false };
+  const optional = <T>(items: Promise<T[]>) =>
+    items.catch((): T[] => {
+      state.partial = true;
+      return [];
+    });
+  return { state, optional };
+}
 
 async function latestReadingDays(bookIds: string[], userIds: string[]) {
   if (!userIds.length) return new Map<string, number>();
@@ -104,7 +116,7 @@ export async function getReviews(
       initials: initialsOf(r.user.name),
       image: r.user.image,
       stars: r.rating,
-      date: fmtAgo(r.createdAt),
+      date: fmtDay(dayOf(r.createdAt)),
       publishedAt: r.createdAt.toISOString().slice(0, 10),
       days: days.get(r.userId) ?? null,
       text: r.text ?? "",
@@ -128,6 +140,7 @@ export async function relatedBooks(
   categories: string[],
   author: string | null,
 ) {
+  const { state, optional } = trackFailures();
   const ids = await editionIds(id);
   const readers = await db.userBook.findMany({
     where: { bookId: { in: ids }, status: { in: ACTIVE_STATUSES } },
@@ -151,9 +164,7 @@ export async function relatedBooks(
       where: { id: { in: groups.map((g) => g.bookId) } },
       select: bookSummarySelect,
     });
-    books = groups
-      .map((g) => rows.find((r) => r.id === g.bookId))
-      .filter((b): b is BookSummary => Boolean(b));
+    books = groups.flatMap((g) => rows.find((r) => r.id === g.bookId) ?? []);
   }
   if (books.length < 10) {
     const queries: string[] = [];
@@ -166,7 +177,7 @@ export async function relatedBooks(
     const titles = new Set(books.map((b) => b.title.toLowerCase()));
     for (const query of queries) {
       if (books.length >= 10) break;
-      const vols = await searchOpenLibraryPt(query, 20);
+      const vols = await optional(searchOpenLibraryPt(query, 20));
       for (const v of vols) {
         if (books.length >= 10) break;
         const row = volumeToRow(v);
@@ -178,11 +189,14 @@ export async function relatedBooks(
       }
     }
   }
-  return Promise.all(
-    books.map(async (b) =>
-      toCover({ ...b, coverUrl: await bestCover(b.coverUrl) }),
+  return {
+    partial: state.partial,
+    books: await Promise.all(
+      books.map(async (b) =>
+        toCover({ ...b, coverUrl: await bestCover(b.coverUrl) }),
+      ),
     ),
-  );
+  };
 }
 
 export async function byAuthor(
@@ -190,15 +204,16 @@ export async function byAuthor(
   title: string,
   author: string | null,
 ) {
-  if (!author) return null;
+  if (!author) return { partial: false, block: null };
+  const { state, optional } = trackFailures();
   const key = normalize(cleanAuthor(author));
   const [google, openLibrary] = await Promise.all([
-    searchBooks(`inauthor:"${author}"`, 40)
-      .catch(() => [])
-      .then(async (vols) =>
-        vols.length ? vols : searchBooks(author, 40).catch(() => []),
+    optional(
+      searchBooks(`inauthor:"${author}"`, 40).then((vols) =>
+        vols.length ? vols : searchBooks(author, 40),
       ),
-    searchOpenLibraryPt(`author:"${author}"`, 40),
+    ),
+    optional(searchOpenLibraryPt(`author:"${author}"`, 40)),
   ]);
   const current = workKey(title, author);
   const byThisAuthor = (v: GoogleBooksVolume) =>
@@ -217,7 +232,8 @@ export async function byAuthor(
           .filter(byThisAuthor)
           .slice(0, 10 - fromOpen.length)
       : [];
-  if (!fromOpen.length && !fromGoogle.length) return null;
+  if (!fromOpen.length && !fromGoogle.length)
+    return { partial: state.partial, block: null };
   const items = await Promise.all(
     [...fromOpen, ...fromGoogle].map(async (v) => {
       const row = volumeToRow(v);
@@ -228,17 +244,21 @@ export async function byAuthor(
     }),
   );
   return {
-    author: cleanAuthor(author),
-    items,
-    fromGoogle: fromGoogle.length > 0,
+    partial: state.partial,
+    block: {
+      author: cleanAuthor(author),
+      items,
+      fromGoogle: fromGoogle.length > 0,
+    },
   };
 }
 
 export async function editionsOf(book: BookData) {
+  const { state, optional } = trackFailures();
   const { id, title } = book;
   const author = book.authors[0];
   const [vols, stored] = await Promise.all([
-    findEditions(id, title, author).catch(() => []),
+    optional(findEditions(id, title, author)),
     author
       ? db.book.findMany({
           where: {
@@ -262,11 +282,9 @@ export async function editionsOf(book: BookData) {
       Boolean(x),
     );
   const known = [book, ...rows].flatMap(isbnsOf);
-  const fromOpenLibrary = await findOpenLibraryEditions({
-    title,
-    author,
-    isbns: [...new Set(known)],
-  }).catch(() => []);
+  const fromOpenLibrary = await optional(
+    findOpenLibraryEditions({ title, author, isbns: [...new Set(known)] }),
+  );
 
   const seenIds = new Set([id]);
   const seenIsbns = new Set(isbnsOf(book));
@@ -279,21 +297,26 @@ export async function editionsOf(book: BookData) {
     merged.push(r);
   }
 
-  return Promise.all(
-    merged.slice(0, 12).map(async (row) => ({
-      cover: toCover({ ...row, coverUrl: await bestCover(row.coverUrl) }),
-      publisher: row.publisher,
-      year: row.publishedDate?.slice(0, 4) ?? null,
-      pages: row.pageCount,
-      language: languageLabel(row.language),
-      fromGoogle: !isOpenLibraryId(row.id) && !isManualId(row.id),
-    })),
-  );
+  return {
+    partial: state.partial,
+    editions: await Promise.all(
+      merged.slice(0, 12).map(async (row) => ({
+        cover: toCover({ ...row, coverUrl: await bestCover(row.coverUrl) }),
+        publisher: row.publisher,
+        year: row.publishedDate?.slice(0, 4) ?? null,
+        pages: row.pageCount,
+        language: languageLabel(row.language),
+        fromGoogle: !isOpenLibraryId(row.id) && !isManualId(row.id),
+      })),
+    ),
+  };
 }
 
 type EditionRow = Omit<BookData, "syncedAt">;
 
-export type EditionItem = Awaited<ReturnType<typeof editionsOf>>[number];
+export type EditionItem = Awaited<
+  ReturnType<typeof editionsOf>
+>["editions"][number];
 
 async function viewerState(
   bookId: string,
@@ -333,7 +356,7 @@ async function viewerState(
         visibility: true,
         ownerId: true,
         _count: { select: { items: true } },
-        items: { where: { bookId }, select: { id: true } },
+        items: { where: { bookId: { in: ids } }, select: { id: true } },
       },
     }),
     db.userBook.findMany({
@@ -372,7 +395,7 @@ async function viewerState(
         ? Math.ceil((1 - prog.fraction) / pace)
         : null;
     reading = {
-      number: active.number,
+      number: finished + 1,
       progress: prog.percent ?? 0,
       known: prog.percent != null,
       label: prog.label,
@@ -408,6 +431,7 @@ async function viewerState(
                 : "ouvindo"
               : `até pág. ${s.pageEnd}`,
         format: s.format,
+        edit: editableSession(s, entry.audioLength),
       })),
       sessionsCount: active.sessions.length,
     };
@@ -447,7 +471,7 @@ async function viewerState(
           text: review.text ?? "",
           spoiler: review.spoiler,
           hidden: review.hiddenAt != null,
-          date: fmtAgo(review.createdAt),
+          date: fmtDay(dayOf(review.createdAt)),
         }
       : null,
     lists: lists.map((l) => ({
@@ -506,7 +530,7 @@ export async function getBookPage(id: string, viewerId: string | null) {
       select: {
         id: true,
         title: true,
-        owner: { select: { name: true } },
+        owner: { select: { name: true, handle: true } },
         _count: { select: { items: true, followers: true } },
       },
     }),
@@ -541,7 +565,7 @@ export async function getBookPage(id: string, viewerId: string | null) {
     ? await db.list.count({
         where: {
           visibility: "PUBLIC",
-          items: { some: { bookId: id } },
+          items: { some: { bookId: { in: ids } } },
           members: { none: { userId: viewerId } },
         },
       })
@@ -559,6 +583,7 @@ export async function getBookPage(id: string, viewerId: string | null) {
         id: l.id,
         title: l.title,
         by: l.owner.name,
+        byHandle: l.owner.handle,
         count: l._count.items,
         followers: l._count.followers,
       })),
@@ -587,4 +612,4 @@ export async function openLibraryEquivalent(book: BookData) {
 }
 
 export type BookPageData = NonNullable<Awaited<ReturnType<typeof getBookPage>>>;
-export type ByAuthorData = Awaited<ReturnType<typeof byAuthor>>;
+export type ByAuthorData = Awaited<ReturnType<typeof byAuthor>>["block"];

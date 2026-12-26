@@ -1,7 +1,5 @@
-"use client";
-
 import { type CSSProperties } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import BookCover from "@/components/shared/book-cover";
 import type { Book } from "@/lib/types/book";
 
@@ -49,10 +47,6 @@ interface HeroProps {
 }
 
 const Hero = ({ books }: HeroProps) => {
-  const router = useRouter();
-
-  const picked = books.slice(0, 3);
-
   return (
     <section
       className="grid gap-6 md:gap-10 md:grid-cols-2 pt-12 md:pt-20 lg:pt-25 px-4 sm:px-8 lg:px-[125px] pb-8 md:pb-[90px] items-center"
@@ -78,9 +72,10 @@ const Hero = ({ books }: HeroProps) => {
         </p>
 
         <div className="flex flex-wrap items-center gap-3.5">
-          <button
+          <Link
+            prefetch={false}
+            href="/auth?mode=register"
             className="bg-(--yellow) text-(--ink) py-3 px-5.5 rounded-lg text-[14px] font-semibold inline-flex items-center gap-2 border border-(--yellow-deep) transition-[transform,box-shadow] duration-120 hover:-translate-y-px hover:shadow-[0_6px_16px_-8px_rgba(var(--shadow-rgb),0.4)]"
-            onClick={() => router.push("/auth?mode=register")}
           >
             <svg
               width="14"
@@ -98,7 +93,7 @@ const Hero = ({ books }: HeroProps) => {
               <path d="M8 22h8"></path>
             </svg>
             Atracar meus livros
-          </button>
+          </Link>
 
           <a
             className="text-[14px] text-(--ink-3) font-medium inline-flex items-center gap-1.5 hover:text-(--ink-2)"
@@ -124,7 +119,7 @@ const Hero = ({ books }: HeroProps) => {
 
       <div className="relative h-72 sm:h-95 flex items-center justify-center overflow-hidden md:overflow-visible">
         <div className="relative w-[460px] h-90 shrink-0 scale-[0.68] sm:scale-90 lg:scale-100">
-          {picked.map((b, idx) => (
+          {books.map((b, idx) => (
             <BookCover
               key={b.id}
               book={b}

@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { X } from "lucide-react";
 import BookCover from "@/components/shared/book-cover";
 import FinishModal from "@/components/reading/finish-modal";
 import StartModal from "@/components/reading/start-modal";
@@ -12,6 +13,43 @@ import type { Dashboard } from "@/lib/queries/dashboard";
 import { cn } from "@/lib/utils";
 
 type Book = Dashboard["picks"][number];
+
+const DISMISSED_EVENT = "trapiche-onboarding";
+const dismissedKey = (handle: string) => `trapiche-onboarding:${handle}`;
+const hideBeforePaint = (handle: string) =>
+  `try{if(localStorage.getItem(${JSON.stringify(dismissedKey(handle))}))document.currentScript.parentElement.hidden=true}catch(e){}`;
+
+function useDismissed(handle: string) {
+  const key = dismissedKey(handle);
+  const dismissed = useSyncExternalStore(
+    (notify) => {
+      window.addEventListener(DISMISSED_EVENT, notify);
+      window.addEventListener("storage", notify);
+      return () => {
+        window.removeEventListener(DISMISSED_EVENT, notify);
+        window.removeEventListener("storage", notify);
+      };
+    },
+    () => {
+      try {
+        return localStorage.getItem(key) != null;
+      } catch {
+        return false;
+      }
+    },
+    () => null,
+  );
+  const dismiss = () => {
+    try {
+      localStorage.setItem(key, "1");
+      window.dispatchEvent(new Event(DISMISSED_EVENT));
+      toast("Tudo bem. Você ajusta isso quando quiser, no seu perfil.");
+    } catch {
+      toast("Este navegador não deixou guardar sua escolha.");
+    }
+  };
+  return { dismissed, dismiss };
+}
 
 const STEPS = [
   { id: "books", label: "Coloque 3 livros na estante" },
@@ -91,6 +129,7 @@ function Pick({
           disabled={pending}
           onClick={() => setFinishing(true)}
           className={`${btn} col-span-2 bg-(--ink-2) text-(--yellow) hover:bg-(--ink)`}
+          aria-label={`Já li “${book.title}”`}
         >
           Já li
         </button>
@@ -99,6 +138,7 @@ function Pick({
           disabled={pending}
           onClick={() => setStarting(true)}
           className={`${btn} border border-[rgba(var(--ink-rgb),0.2)] text-(--ink-2) hover:bg-(--yellow-soft)`}
+          aria-label={`Lendo “${book.title}”`}
         >
           Lendo
         </button>
@@ -107,6 +147,7 @@ function Pick({
           disabled={pending}
           onClick={() => add("WANT", "na pilha")}
           className={`${btn} border border-[rgba(var(--ink-rgb),0.2)] text-(--ink-2) hover:bg-(--yellow-soft)`}
+          aria-label={`Quero ler “${book.title}”`}
         >
           Quero
         </button>
@@ -148,6 +189,9 @@ export default function Onboarding({
   today: string;
 }) {
   const [hidden, setHidden] = useState<string[]>([]);
+  const { dismissed, dismiss } = useDismissed(handle);
+  if (dismissed) return null;
+
   const visible = picks.filter((p) => !hidden.includes(p.id));
   const done = STEPS.filter((s) => steps[s.id]).length;
   const href: Record<(typeof STEPS)[number]["id"], string> = {
@@ -158,7 +202,24 @@ export default function Onboarding({
   };
 
   return (
-    <section className="rounded-[18px] border border-(--yellow-deep) bg-linear-135 from-(--yellow-soft) to-(--cream-card) to-60% p-5 sm:p-7">
+    <section
+      suppressHydrationWarning
+      className="relative mb-5.5 rounded-[18px] border border-(--yellow-deep) bg-linear-135 from-(--yellow-soft) to-(--cream-card) to-60% p-5 sm:p-7"
+    >
+      {dismissed == null && (
+        <script
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: hideBeforePaint(handle) }}
+        />
+      )}
+      <button
+        type="button"
+        onClick={dismiss}
+        className="absolute top-3 right-3 h-8 px-3 inline-flex items-center gap-1.5 rounded-lg text-[12px] font-medium text-(--ink-3) cursor-pointer transition-colors duration-150 hover:bg-[rgba(var(--ink-rgb),0.06)] hover:text-(--ink)"
+      >
+        Dispensar
+        <X size={13} aria-hidden />
+      </button>
       <div className="flex flex-col md:flex-row gap-6 md:gap-10">
         <div className="md:w-64 shrink-0">
           <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-(--ink-4)">

@@ -6,6 +6,7 @@ import BookCover from "@/components/shared/book-cover";
 import Stars from "@/components/shared/stars";
 import SpoilerText from "@/components/shared/spoiler-text";
 import { getHomeReviews } from "@/lib/queries/home";
+import { readerTag, reviewTag, tagWith } from "@/lib/cache-tags";
 
 const REVIEW_BOOK_STYLE: CSSProperties = {
   width: 42,
@@ -19,6 +20,7 @@ const Reviews = async () => {
   "use cache";
   cacheLife("hours");
   const reviews = await getHomeReviews(6);
+  tagWith(reviews.flatMap((r) => [reviewTag(r.id), readerTag(r.handle)]));
   if (reviews.length === 0) return null;
 
   return (

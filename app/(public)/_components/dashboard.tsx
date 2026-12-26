@@ -20,6 +20,7 @@ export default function Dashboard({ data }: { data: Data }) {
   const { user } = data;
   const first = user.name.split(" ")[0];
   const reading = data.readingNow;
+  const readingTotal = data.reading.READING + data.reading.REREADING;
 
   return (
     <section
@@ -34,8 +35,8 @@ export default function Dashboard({ data }: { data: Data }) {
               {greeting()}, {first}.
             </h1>
             <p className="m-0 mt-1 text-[14px] text-(--ink-3)">
-              {reading.length > 0
-                ? `Você está lendo ${reading.length === 1 ? "1 livro" : `${reading.length} livros`} agora.`
+              {readingTotal > 0
+                ? `Você está lendo ${readingTotal === 1 ? "1 livro" : `${readingTotal} livros`} agora.`
                 : data.shelfCount > 0
                   ? "Nenhuma leitura em andamento. Que tal começar a próxima?"
                   : "Sua estante está esperando os primeiros livros."}
@@ -61,15 +62,13 @@ export default function Dashboard({ data }: { data: Data }) {
       </div>
 
       {data.onboarding && (
-        <div className="mb-5.5">
-          <Onboarding
-            steps={data.steps}
-            picks={data.picks}
-            shelfCount={data.shelfCount}
-            handle={user.handle}
-            today={todayISO()}
-          />
-        </div>
+        <Onboarding
+          steps={data.steps}
+          picks={data.picks}
+          shelfCount={data.shelfCount}
+          handle={user.handle}
+          today={todayISO()}
+        />
       )}
 
       <div className="grid gap-5.5 lg:grid-cols-[minmax(0,1fr)_320px] items-start">
@@ -83,13 +82,24 @@ export default function Dashboard({ data }: { data: Data }) {
                 </h2>
               </div>
               {reading.length > 0 && (
-                <Link
-                  prefetch={false}
-                  href={`/u/${user.handle}?tab=diario`}
-                  className={linkCls}
-                >
-                  Diário →
-                </Link>
+                <div className="flex items-center gap-4">
+                  {readingTotal > reading.length && (
+                    <Link
+                      prefetch={false}
+                      href={`/u/${user.handle}?tab=estante&status=${data.reading.READING ? "READING" : "REREADING"}`}
+                      className={linkCls}
+                    >
+                      Ver todos
+                    </Link>
+                  )}
+                  <Link
+                    prefetch={false}
+                    href={`/u/${user.handle}?tab=diario`}
+                    className={linkCls}
+                  >
+                    Diário →
+                  </Link>
+                </div>
               )}
             </div>
             {reading.length === 0 ? (

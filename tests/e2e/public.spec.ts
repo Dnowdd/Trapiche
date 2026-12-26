@@ -39,7 +39,7 @@ test("book page has rich metadata, a working OG image and quotes", async ({
     .locator('meta[property="og:image"]')
     .getAttribute("content");
   const image = await request.get(og!);
-  expect(image.headers()["content-type"]).toBe("image/png");
+  expect(image.headers()["content-type"]).toBe("image/jpeg");
   expect((await image.body()).length).toBeGreaterThan(20_000);
 });
 

@@ -1,11 +1,12 @@
 "use client";
 
 import IsbnScanner from "@/components/search/isbn-scanner";
-import { useCallback, useState, useEffect, useRef } from "react";
+import { useCallback, useState, useEffect, useId, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import type { SearchResult } from "@/lib/types/book";
 import { authorHref } from "@/lib/links";
+import { initialsOf } from "@/lib/utils";
 
 const DEBOUNCE_MS = 400;
 
@@ -26,7 +27,11 @@ function CoverThumb({ url }: { url: string | null }) {
   );
 }
 
+const OUTAGE =
+  "A busca está fora do ar agora. Tente de novo em alguns minutos.";
+
 type Entry =
+  | { kind: "all"; query: string }
   | { kind: "author"; name: string; works: number }
   | { kind: "book"; item: SearchResult };
 
@@ -38,7 +43,16 @@ interface Found {
   readers: SearchResult[];
   failed?: boolean;
   limited?: boolean;
+  degraded?: boolean;
 }
+
+const nothing = (query: string): Found => ({
+  query,
+  items: [],
+  authors: [],
+  google: [],
+  readers: [],
+});
 
 export default function HeaderSearch() {
   const [query, setQuery] = useState("");
@@ -52,8 +66,14 @@ export default function HeaderSearch() {
   const request = useRef<AbortController | null>(null);
   const inFlight = useRef<string | null>(null);
   const router = useRouter();
+  const listId = useId();
 
   const trimmed = query.trim();
+
+  const close = useCallback(() => {
+    setOpen(false);
+    setFocusedIdx(-1);
+  }, []);
 
   const search = useCallback(async (q: string) => {
     if (timer.current) clearTimeout(timer.current);
@@ -63,22 +83,13 @@ export default function HeaderSearch() {
     request.current = controller;
     inFlight.current = q;
     setLoading(true);
-    setOpen(true);
     try {
       const res = await fetch(
         `/api/books/search?q=${encodeURIComponent(q)}&max=8`,
         { signal: controller.signal },
       );
       if (res.status === 429) {
-        setFound({
-          query: q,
-          items: [],
-          authors: [],
-          google: [],
-          readers: [],
-          failed: true,
-          limited: true,
-        });
+        setFound({ ...nothing(q), limited: true });
         return;
       }
       if (!res.ok) throw new Error();
@@ -89,19 +100,11 @@ export default function HeaderSearch() {
         authors: data.authors ?? [],
         google: data.google ?? [],
         readers: data.readers ?? [],
+        degraded: data.degraded,
       });
-      setOpen(true);
       setFocusedIdx(-1);
     } catch {
-      if (!controller.signal.aborted)
-        setFound({
-          query: q,
-          items: [],
-          authors: [],
-          google: [],
-          readers: [],
-          failed: true,
-        });
+      if (!controller.signal.aborted) setFound({ ...nothing(q), failed: true });
     } finally {
       if (!controller.signal.aborted) {
         setLoading(false);
@@ -122,98 +125,137 @@ export default function HeaderSearch() {
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      if (!containerRef.current?.contains(e.target as Node)) {
-        setOpen(false);
-        setFocusedIdx(-1);
-      }
+      if (!containerRef.current?.contains(e.target as Node)) close();
     };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
-  }, []);
+  }, [close]);
 
   const reset = () => {
     setQuery("");
     setFound(null);
-    setOpen(false);
     setLoading(false);
+    close();
   };
 
   const go = (entry: Entry) => {
+    const href =
+      entry.kind === "all"
+        ? `/search?q=${encodeURIComponent(entry.query)}`
+        : entry.kind === "author"
+          ? authorHref(entry.name)
+          : `/book/${entry.item.id}`;
     reset();
     inputRef.current?.blur();
-    router.push(
-      entry.kind === "author"
-        ? authorHref(entry.name)
-        : `/book/${entry.item.id}`,
-    );
-  };
-
-  const openResults = () => {
-    const q = trimmed;
-    reset();
-    inputRef.current?.blur();
-    router.push(`/search?q=${encodeURIComponent(q)}`);
+    router.push(href);
   };
 
   const onChange = (value: string) => {
     setQuery(value);
-    if (value.trim().length < 2) {
+    setFocusedIdx(-1);
+    const searchable = value.trim().length >= 2;
+    setOpen(searchable);
+    if (!searchable) {
       setFound(null);
-      setOpen(false);
       setLoading(false);
     }
   };
 
-  const entries: Entry[] = found
-    ? [
-        ...found.authors.map((a) => ({ kind: "author" as const, ...a })),
-        ...found.items.map((item) => ({ kind: "book" as const, item })),
-        ...found.google.map((item) => ({ kind: "book" as const, item })),
-        ...found.readers.map((item) => ({ kind: "book" as const, item })),
-      ]
-    : [];
+  const hits =
+    (found?.authors.length ?? 0) +
+    (found?.items.length ?? 0) +
+    (found?.google.length ?? 0) +
+    (found?.readers.length ?? 0);
+  const entries: Entry[] =
+    found && hits
+      ? [
+          ...found.authors.map((a) => ({ kind: "author" as const, ...a })),
+          ...found.items.map((item) => ({ kind: "book" as const, item })),
+          { kind: "all" as const, query: found.query },
+          ...found.google.map((item) => ({ kind: "book" as const, item })),
+          ...found.readers.map((item) => ({ kind: "book" as const, item })),
+        ]
+      : [];
   const fresh = found?.query === trimmed;
   const showDropdown =
     open && trimmed.length >= 2 && (found !== null || loading);
+  const searching = !found || (loading && !fresh);
+  const showList = showDropdown && !searching && entries.length > 0;
+  const active = showList && fresh ? focusedIdx : -1;
+
+  const announcement = !showDropdown
+    ? ""
+    : searching
+      ? "Buscando…"
+      : found.limited || found.failed || (found.degraded && !hits)
+        ? ""
+        : hits
+          ? `${hits} ${hits === 1 ? "resultado" : "resultados"} para ${found.query}. Use as setas para escolher.`
+          : `Nada encontrado para ${found.query}.`;
+
+  useEffect(() => {
+    if (active < 0) return;
+    document
+      .getElementById(optionId(listId, active))
+      ?.scrollIntoView({ block: "nearest" });
+  }, [active, listId]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Escape") {
-      setOpen(false);
-      setFocusedIdx(-1);
-      inputRef.current?.blur();
-      return;
-    }
+    if (e.key === "Escape") return close();
     if (e.key === "Enter") {
       e.preventDefault();
-      if (trimmed.length < 2) return;
-      if (showDropdown && focusedIdx >= 0 && entries[focusedIdx])
-        return go(entries[focusedIdx]);
-      openResults();
+      if (trimmed.length >= 2)
+        go(entries[active] ?? { kind: "all", query: trimmed });
       return;
     }
-    if (!showDropdown || entries.length === 0) return;
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setFocusedIdx((i) => Math.min(i + 1, entries.length - 1));
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setFocusedIdx((i) => Math.max(i - 1, -1));
-    }
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    e.preventDefault();
+    if (!showDropdown) return setOpen(true);
+    if (!showList || !fresh) return;
+    setFocusedIdx((i) =>
+      e.key === "ArrowDown"
+        ? Math.min(i + 1, entries.length - 1)
+        : Math.max(i - 1, -1),
+    );
   };
+
+  const retry = () => {
+    inputRef.current?.focus();
+    void search(trimmed);
+  };
+
+  const row = {
+    listId,
+    active,
+    onSelect: (i: number) => go(entries[i]),
+    onHover: setFocusedIdx,
+  };
+  const allIdx = (found?.authors.length ?? 0) + (found?.items.length ?? 0);
+  const googleIdx = allIdx + 1;
+  const readersIdx = googleIdx + (found?.google.length ?? 0);
 
   return (
     <div
       ref={containerRef}
+      role="search"
       className="relative w-full order-last md:order-none md:w-110 md:max-w-[40vw] lg:max-w-none"
+      onBlur={(e) => {
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget))
+          close();
+      }}
     >
-      <label
+      <div
         className={[
           "h-10 rounded-[10px] bg-(--cream) flex items-center gap-2.5 px-4 cursor-text",
           "border transition-[border-color,box-shadow] duration-150",
+          "has-[input:focus-visible]:border-(--ink-3)",
           showDropdown || query
             ? "border-[rgba(var(--ink-rgb),0.20)] shadow-[0_4px_14px_-6px_rgba(var(--shadow-rgb),0.18)]"
             : "border-[rgba(var(--ink-rgb),0.07)]",
         ].join(" ")}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) inputRef.current?.focus();
+        }}
       >
         <svg
           className={[
@@ -236,14 +278,20 @@ export default function HeaderSearch() {
         <input
           ref={inputRef}
           id="header-search"
+          role="combobox"
+          aria-label="Buscar livros"
+          aria-autocomplete="list"
+          aria-expanded={showList}
+          aria-controls={showList ? listId : undefined}
+          aria-activedescendant={
+            active >= 0 ? optionId(listId, active) : undefined
+          }
           className="border-0 bg-transparent w-full text-[13px] text-(--ink-2) outline-none placeholder:text-(--ink-4)"
           placeholder="Busque por título, autor ou ISBN"
           value={query}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={handleKeyDown}
-          onFocus={() => {
-            if (found !== null) setOpen(true);
-          }}
+          onFocus={() => setOpen(true)}
           autoComplete="off"
           spellCheck={false}
         />
@@ -257,7 +305,6 @@ export default function HeaderSearch() {
               reset();
               inputRef.current?.focus();
             }}
-            tabIndex={-1}
             aria-label="Limpar busca"
           >
             <svg
@@ -273,7 +320,10 @@ export default function HeaderSearch() {
             </svg>
           </button>
         )}
-      </label>
+      </div>
+      <div role="status" className="sr-only">
+        {announcement}
+      </div>
 
       {showDropdown && (
         <div className="absolute top-full left-0 right-0 mt-2 rounded-[14px] bg-(--cream) border border-[rgba(var(--ink-rgb),0.09)] shadow-[0_20px_60px_-16px_rgba(var(--shadow-rgb),0.28),0_4px_12px_-4px_rgba(var(--shadow-rgb),0.10)] overflow-hidden z-50 animate-in fade-in slide-in-from-top-1 duration-150">
@@ -282,7 +332,7 @@ export default function HeaderSearch() {
               <div className="h-full w-1/3 bg-(--ink-3) animate-[search-progress_1s_ease-in-out_infinite]" />
             </div>
           )}
-          {!found || (loading && !fresh) ? (
+          {searching ? (
             <div className="px-5 py-5 flex items-center gap-3 text-[13px] text-(--ink-3)">
               <span className="w-4 h-4 rounded-full border-2 border-(--ink-4) border-t-transparent animate-spin" />
               Buscando “{trimmed}”…
@@ -290,117 +340,110 @@ export default function HeaderSearch() {
           ) : entries.length === 0 ? (
             <div className="px-5 py-6 text-center text-[13px] text-(--ink-4)">
               {found.limited ? (
-                <>Muitas buscas seguidas. Espere alguns segundos.</>
-              ) : found.failed ? (
+                <span role="alert">
+                  Muitas buscas seguidas. Espere alguns segundos.
+                </span>
+              ) : found.failed || found.degraded ? (
                 <>
-                  A busca falhou.{" "}
-                  <button
-                    type="button"
-                    className="font-semibold text-(--ink-2) border-b border-(--ink-4) cursor-pointer"
-                    onClick={() => search(trimmed)}
-                  >
-                    Tentar de novo
-                  </button>
+                  <span role="alert">
+                    {found.failed ? "A busca falhou." : OUTAGE}
+                  </span>{" "}
+                  <Retry onClick={retry} />
                 </>
               ) : (
                 <>Nada encontrado para “{found.query}”</>
               )}
             </div>
           ) : (
-            <div className="max-h-110 overflow-y-auto overscroll-contain p-1.5">
-              {found.authors.length > 0 && (
-                <Group label="Autores">
-                  {found.authors.map((a, i) => (
-                    <Row
-                      key={a.name}
-                      active={i === focusedIdx}
-                      onSelect={() => go({ kind: "author", ...a })}
-                      onHover={() => setFocusedIdx(i)}
-                    >
-                      <span className="w-9 h-9 rounded-full shrink-0 bg-(--yellow) border border-(--ink-2) flex items-center justify-center text-[12px] font-bold text-(--ink-2)">
-                        {initials(a.name)}
-                      </span>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-[14px] font-semibold text-(--ink) truncate">
-                          {a.name}
-                        </div>
-                        <div className="text-[12px] text-(--ink-4)">
-                          Autor · ver todas as obras
-                        </div>
-                      </div>
-                    </Row>
-                  ))}
-                </Group>
-              )}
-              {found.items.length > 0 && (
-                <Group label={found.authors.length ? "Livros" : null}>
-                  {found.items.map((item, j) => (
-                    <BookRow
-                      key={item.id}
-                      item={item}
-                      active={found.authors.length + j === focusedIdx}
-                      onSelect={() => go({ kind: "book", item })}
-                      onHover={() => setFocusedIdx(found.authors.length + j)}
-                    />
-                  ))}
-                </Group>
-              )}
-              <button
-                type="button"
-                className="w-full mt-1 px-3 py-2.5 rounded-[10px] text-left text-[13px] font-medium text-(--ink-2) hover:bg-[rgba(var(--ink-rgb),0.06)] cursor-pointer"
-                onClick={openResults}
+            <>
+              <div
+                role="listbox"
+                id={listId}
+                aria-label="Resultados da busca"
+                className="max-h-[min(27.5rem,calc(100dvh-9rem))] overflow-y-auto overscroll-contain p-1.5"
               >
-                Ver todos os resultados para “{found.query}”
-              </button>
-              {found.google.length > 0 && (
-                <Group
-                  label="Google Books"
-                  aside={
-                    // eslint-disable-next-line @next/next/no-img-element -- Google's branding rules require the unaltered official badge.
-                    <img
-                      src="/powered-by-google.png"
-                      alt="Powered by Google"
-                      width={62}
-                      height={30}
-                      className="h-4 w-auto"
-                    />
-                  }
-                >
-                  {found.google.map((item, j) => {
-                    const i = found.authors.length + found.items.length + j;
-                    return (
+                {found.authors.length > 0 && (
+                  <Group label="Autores">
+                    {found.authors.map((a, i) => (
+                      <Row key={a.name} index={i} {...row}>
+                        <span
+                          aria-hidden
+                          className="w-9 h-9 rounded-full shrink-0 bg-(--yellow) border border-(--ink-2) flex items-center justify-center text-[12px] font-bold text-(--ink-2)"
+                        >
+                          {initialsOf(a.name)}
+                        </span>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-[14px] font-semibold text-(--ink) truncate">
+                            {a.name}
+                          </div>
+                          <div className="text-[12px] text-(--ink-4)">
+                            Autor · ver todas as obras
+                          </div>
+                        </div>
+                      </Row>
+                    ))}
+                  </Group>
+                )}
+                {found.items.length > 0 && (
+                  <Group label="Livros" hideLabel={!found.authors.length}>
+                    {found.items.map((item, j) => (
+                      <BookRow
+                        key={item.id}
+                        item={item}
+                        index={found.authors.length + j}
+                        {...row}
+                      />
+                    ))}
+                  </Group>
+                )}
+                <Row index={allIdx} {...row}>
+                  <span className="text-[13px] font-medium text-(--ink-2)">
+                    Ver todos os resultados para “{found.query}”
+                  </span>
+                </Row>
+                {found.google.length > 0 && (
+                  <Group
+                    label="Google Books"
+                    aside={
+                      // eslint-disable-next-line @next/next/no-img-element -- Google's branding rules require the unaltered official badge.
+                      <img
+                        src="/powered-by-google.png"
+                        alt="Powered by Google"
+                        width={62}
+                        height={30}
+                        className="h-4 w-auto"
+                      />
+                    }
+                  >
+                    {found.google.map((item, j) => (
                       <BookRow
                         key={`g-${item.id}`}
                         item={item}
-                        active={i === focusedIdx}
-                        onSelect={() => go({ kind: "book", item })}
-                        onHover={() => setFocusedIdx(i)}
+                        index={googleIdx + j}
+                        {...row}
                       />
-                    );
-                  })}
-                </Group>
-              )}
-              {found.readers.length > 0 && (
-                <Group label="Cadastrados por leitores">
-                  {found.readers.map((item, j) => {
-                    const i =
-                      found.authors.length +
-                      found.items.length +
-                      found.google.length +
-                      j;
-                    return (
+                    ))}
+                  </Group>
+                )}
+                {found.readers.length > 0 && (
+                  <Group label="Cadastrados por leitores">
+                    {found.readers.map((item, j) => (
                       <BookRow
                         key={`r-${item.id}`}
                         item={item}
-                        active={i === focusedIdx}
-                        onSelect={() => go({ kind: "book", item })}
-                        onHover={() => setFocusedIdx(i)}
+                        index={readersIdx + j}
+                        {...row}
                       />
-                    );
-                  })}
-                </Group>
+                    ))}
+                  </Group>
+                )}
+              </div>
+              {found.degraded && (
+                <div className="px-4.5 py-3 border-t border-[rgba(var(--ink-rgb),0.06)] text-[12.5px] text-(--ink-3)">
+                  <span role="alert">{OUTAGE}</span> <Retry onClick={retry} />
+                </div>
               )}
-            </div>
+            </>
           )}
         </div>
       )}
@@ -408,28 +451,31 @@ export default function HeaderSearch() {
   );
 }
 
-function initials(name: string) {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0].toUpperCase())
-    .join("");
+function Retry({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className="font-semibold text-(--ink-2) border-b border-(--ink-4) cursor-pointer hover:text-(--ink)"
+      onClick={onClick}
+    >
+      Tentar de novo
+    </button>
+  );
 }
 
-function BookRow({
-  item,
-  active,
-  onSelect,
-  onHover,
-}: {
-  item: SearchResult;
-  active: boolean;
-  onSelect: () => void;
-  onHover: () => void;
-}) {
+const optionId = (listId: string, index: number) => `${listId}-${index}`;
+
+interface OptionProps {
+  listId: string;
+  index: number;
+  active: number;
+  onSelect: (index: number) => void;
+  onHover: (index: number) => void;
+}
+
+function BookRow({ item, ...option }: OptionProps & { item: SearchResult }) {
   return (
-    <Row active={active} onSelect={onSelect} onHover={onHover}>
+    <Row {...option}>
       <CoverThumb url={item.coverUrl} />
       <div className="flex-1 min-w-0">
         <div className="text-[14px] font-semibold text-(--ink) leading-[1.3] line-clamp-2 tracking-[-0.005em]">
@@ -441,7 +487,7 @@ function BookRow({
             .join(" · ")}
         </div>
         {item.editions > 1 && (
-          <div className="text-[11px] text-(--ink-5) mt-0.5">
+          <div className="text-[11px] text-(--ink-4) mt-0.5">
             {item.editions} edições
           </div>
         )}
@@ -452,50 +498,57 @@ function BookRow({
 
 function Group({
   label,
+  hideLabel,
   aside,
   children,
 }: {
-  label: string | null;
+  label: string;
+  hideLabel?: boolean;
   aside?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
-    <div className="[&+&]:mt-1 [&+&]:pt-1 [&+&]:border-t [&+&]:border-[rgba(var(--ink-rgb),0.06)]">
-      {label && (
-        <div className="px-3 pt-2 pb-1 flex items-center justify-between font-mono text-[10px] text-(--ink-4) tracking-[0.08em] uppercase">
+    <div
+      role="group"
+      aria-label={label}
+      className="[&:not(:first-child)]:mt-1 [&:not(:first-child)]:pt-1 [&:not(:first-child)]:border-t [&:not(:first-child)]:border-[rgba(var(--ink-rgb),0.06)]"
+    >
+      {!hideLabel && (
+        <div
+          aria-hidden
+          className="px-3 pt-2 pb-1 flex items-center justify-between font-mono text-[10px] text-(--ink-4) tracking-[0.08em] uppercase"
+        >
           {label}
           {aside}
         </div>
       )}
-      <ul className="m-0 p-0 list-none">{children}</ul>
+      {children}
     </div>
   );
 }
 
 function Row({
+  listId,
+  index,
   active,
   onSelect,
   onHover,
   children,
-}: {
-  active: boolean;
-  onSelect: () => void;
-  onHover: () => void;
-  children: React.ReactNode;
-}) {
+}: OptionProps & { children: React.ReactNode }) {
   return (
-    <li>
-      <button
-        type="button"
-        className={[
-          "w-full text-left px-3 py-2.5 rounded-[10px] flex items-center gap-3.5 transition-colors duration-100",
-          active ? "bg-[rgba(var(--ink-rgb),0.06)]" : "",
-        ].join(" ")}
-        onClick={onSelect}
-        onMouseEnter={onHover}
-      >
-        {children}
-      </button>
-    </li>
+    <div
+      id={optionId(listId, index)}
+      role="option"
+      aria-selected={index === active}
+      className={[
+        "px-3 py-2.5 rounded-[10px] flex items-center gap-3.5 cursor-pointer transition-colors duration-100",
+        index === active ? "bg-[rgba(var(--ink-rgb),0.06)]" : "",
+      ].join(" ")}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={() => onSelect(index)}
+      onMouseMove={() => onHover(index)}
+    >
+      {children}
+    </div>
   );
 }

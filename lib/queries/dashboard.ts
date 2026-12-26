@@ -3,9 +3,12 @@ import { getOpenLoans } from "./loans";
 import { getChallenges } from "./challenges";
 import { bookSummarySelect, toCover } from "../books";
 import { fmtAgo, today } from "../dates";
+import { normalize } from "../editions";
+import type { ShelfStatus } from "../generated/prisma/client";
 import { getFeaturedBooks } from "@/app/catalog";
 import { getHomePopular } from "./home";
-import { getReadingNow } from "./profile";
+import { dropOwned } from "./recommendations";
+import { getReadingNow, READING_PREVIEW } from "./profile";
 import { getGoal } from "./stats";
 
 const greetingFmt = new Intl.DateTimeFormat("pt-BR", {
@@ -16,14 +19,6 @@ const greetingFmt = new Intl.DateTimeFormat("pt-BR", {
 
 const PICKS = 12;
 
-const normTitle = (title: string) =>
-  title
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-
 export function greeting(now = new Date()) {
   const hour = Number(greetingFmt.format(now));
   if (hour < 5) return "Boa madrugada";
@@ -32,77 +27,69 @@ export function greeting(now = new Date()) {
   return "Boa noite";
 }
 
-export async function getDashboard(userId: string) {
-  const year = today().getUTCFullYear();
-  const [
-    user,
-    readingNow,
-    goal,
-    pile,
-    shelfCount,
-    shelfIds,
-    popular,
-    loans,
-    challenges,
-    tags,
-  ] = await Promise.all([
-    db.user.findUniqueOrThrow({
-      where: { id: userId },
-      select: { name: true, handle: true, image: true, bio: true },
-    }),
-    getReadingNow(userId),
-    getGoal(userId, year),
-    db.userBook.findMany({
-      where: { userId, status: "WANT" },
-      orderBy: { statusChangedAt: "desc" },
-      take: 6,
-      include: { book: { select: bookSummarySelect } },
-    }),
-    db.userBook.count({ where: { userId, status: { not: null } } }),
-    db.userBook.findMany({
-      where: { userId, status: { not: null } },
-      select: {
-        bookId: true,
-        book: { select: { workId: true, title: true } },
-      },
-    }),
+export async function getPicks(userId: string) {
+  const [popular, featured] = await Promise.all([
     getHomePopular(18),
-    getOpenLoans(userId),
-    getChallenges(userId),
-    db.tag.findMany({
-      where: { userId },
-      orderBy: { name: "asc" },
-      select: { id: true, name: true },
-    }),
+    getFeaturedBooks(80),
   ]);
-
-  const onShelf = new Set(
-    shelfIds.flatMap((s) => [s.bookId, s.book.workId].filter(Boolean)),
-  );
-  const shelfTitles = new Set(shelfIds.map((s) => normTitle(s.book.title)));
   const seen = new Set<string>();
-  const picks = [...popular.map((p) => p.book), ...(await getFeaturedBooks(80))]
-    .filter((b) => {
-      const title = normTitle(b.title);
+  const candidates = [...popular.map((p) => p.book), ...featured].filter(
+    (b) => {
+      const title = normalize(b.title);
       if (seen.has(title)) return false;
       seen.add(title);
-      return (
-        !onShelf.has(b.id) &&
-        !(b.googleId && onShelf.has(b.googleId)) &&
-        !shelfTitles.has(title)
-      );
-    })
-    .slice(0, PICKS);
+      return true;
+    },
+  );
+  const fresh = await dropOwned(userId, candidates, { status: { not: null } });
+  return fresh.slice(0, PICKS);
+}
+
+export async function getDashboard(userId: string) {
+  const year = today().getUTCFullYear();
+  const [user, readingNow, goal, pile, byStatus, loans, challenges, tags] =
+    await Promise.all([
+      db.user.findUniqueOrThrow({
+        where: { id: userId },
+        select: { name: true, handle: true, image: true, bio: true },
+      }),
+      getReadingNow(userId, READING_PREVIEW),
+      getGoal(userId, year),
+      db.userBook.findMany({
+        where: { userId, status: "WANT" },
+        orderBy: { statusChangedAt: "desc" },
+        take: 6,
+        include: { book: { select: bookSummarySelect } },
+      }),
+      db.userBook.groupBy({
+        by: ["status"],
+        where: { userId, status: { not: null } },
+        _count: { status: true },
+      }),
+      getOpenLoans(userId),
+      getChallenges(userId),
+      db.tag.findMany({
+        where: { userId },
+        orderBy: { name: "asc" },
+        select: { id: true, name: true },
+      }),
+    ]);
+
+  const count = (status: ShelfStatus) =>
+    byStatus.find((g) => g.status === status)?._count.status ?? 0;
+  const shelfCount = byStatus.reduce((sum, g) => sum + g._count.status, 0);
   const steps = {
     photo: user.image != null,
     books: shelfCount >= 3,
     goal: goal.target != null,
     bio: Boolean(user.bio),
   };
+  const onboarding = Object.values(steps).some((done) => !done);
 
   return {
     user,
     readingNow,
+    reading: { READING: count("READING"), REREADING: count("REREADING") },
     goal,
     loans,
     challenges,
@@ -113,8 +100,8 @@ export async function getDashboard(userId: string) {
     })),
     shelfCount,
     steps,
-    onboarding: Object.values(steps).some((done) => !done),
-    picks,
+    onboarding,
+    picks: onboarding ? await getPicks(userId) : [],
   };
 }
 

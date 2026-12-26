@@ -4,6 +4,7 @@ import Avatar from "@/components/shared/avatar";
 import Link from "next/link";
 import BookCover from "@/components/shared/book-cover";
 import { getHomeLists } from "@/lib/queries/home";
+import { listTag, readerTag, tagWith } from "@/lib/cache-tags";
 
 const STACK_BASE: CSSProperties = {
   position: "absolute",
@@ -34,6 +35,7 @@ const Lists = async () => {
   "use cache";
   cacheLife("hours");
   const lists = await getHomeLists(3);
+  tagWith(lists.flatMap((l) => [listTag(l.id), readerTag(l.byHandle)]));
 
   return (
     <section className="px-4 sm:px-8 lg:px-20" data-screen-label="04 Listas">

@@ -1,9 +1,12 @@
 import { cache } from "react";
 import { cacheLife, cacheTag } from "next/cache";
 import { loadBook } from "../books";
-import { bookTag, workTag } from "../cache-tags";
+import { bookTag, listTag, readerTag, tagWith, workTag } from "../cache-tags";
+import { PAGE_LIFE, RETRY_LIFE } from "../cache-life";
 import { db } from "../db";
-import { fmtAgo, todayISO } from "../dates";
+import { dayOf, fmtDay, todayISO } from "../dates";
+import { isOpenLibraryId } from "../open-library";
+import { PLACEHOLDER } from "./listed";
 import { isManualId } from "../manual-books";
 import { getViewerId } from "../session";
 import { getBookPage, openLibraryEquivalent } from "./book";
@@ -14,96 +17,71 @@ import { isAdmin } from "./reports";
 import { getBookSeries } from "./series";
 import { getBookTags } from "./tags";
 
-export const BOOK_PLACEHOLDER = "__placeholder__";
-
-export async function getPublicBook(id: string) {
-  "use cache";
-  cacheLife("hours");
-  cacheTag(bookTag(id));
-  if (id === BOOK_PLACEHOLDER) return null;
+async function bundleFor(id: string, viewerId: string | null) {
   const book = await loadBook(id);
   if (!book) return null;
-  const link = await db.book.findUnique({
-    where: { id },
-    select: { workId: true },
-  });
-  cacheTag(workTag(link?.workId ?? id));
-  const equivalent = await openLibraryEquivalent(book);
-  if (equivalent) return { redirect: equivalent } as const;
-  const [data, quotes, series] = await Promise.all([
-    getBookPage(id, null),
-    getBookQuotes(id, null),
-    getBookSeries(id, null),
+  const [equivalent, link] = await Promise.all([
+    openLibraryEquivalent(book),
+    db.book.findUnique({ where: { id }, select: { workId: true } }),
   ]);
+  const workId = link?.workId ?? id;
+  if (equivalent) return { redirect: equivalent, workId } as const;
+  const [data, quotes, series, tags, loans, admin, ownEdit] = await Promise.all(
+    [
+      getBookPage(id, viewerId),
+      getBookQuotes(id, viewerId),
+      getBookSeries(id, viewerId),
+      viewerId ? getBookTags(id, viewerId) : null,
+      viewerId ? getBookLoans(id, viewerId) : null,
+      viewerId ? isAdmin(viewerId) : false,
+      viewerId && isManualId(id) ? canEditManualBook(id, viewerId) : false,
+    ],
+  );
   if (!data) return null;
   return {
     redirect: null,
+    workId,
+    loggedIn: viewerId != null,
+    today: viewerId ? todayISO() : "",
+    synced: fmtDay(dayOf(data.book.syncedAt)),
     data,
     quotes,
     series,
-    syncedAgo: fmtAgo(data.book.syncedAt),
+    tags,
+    loans,
+    admin,
+    ownEdit,
   } as const;
 }
 
-type PublicBook = Extract<
-  NonNullable<Awaited<ReturnType<typeof getPublicBook>>>,
-  { redirect: null }
->;
+export type BookBundle = Awaited<ReturnType<typeof bundleFor>>;
 
-export type BookBundle = {
-  loggedIn: boolean;
-  today: string;
-  syncedAgo: string;
-  data: PublicBook["data"];
-  quotes: PublicBook["quotes"];
-  series: PublicBook["series"];
-  tags: Awaited<ReturnType<typeof getBookTags>>;
-  loans: Awaited<ReturnType<typeof getBookLoans>>;
-  admin: boolean;
-  ownEdit: boolean;
-};
-
-export function anonymousBundle(pub: PublicBook): BookBundle {
-  return {
-    loggedIn: false,
-    today: "",
-    syncedAgo: pub.syncedAgo,
-    data: pub.data,
-    quotes: pub.quotes,
-    series: pub.series,
-    tags: null,
-    loans: null,
-    admin: false,
-    ownEdit: false,
-  };
+function lifeOf(id: string, bundle: BookBundle) {
+  if (!bundle) return RETRY_LIFE;
+  return isOpenLibraryId(id) || isManualId(id)
+    ? PAGE_LIFE
+    : { ...PAGE_LIFE, revalidate: 43_200, expire: 86_400 };
 }
 
-export const getViewerBook = cache(
-  async (id: string): Promise<BookBundle | null> => {
-    const viewerId = await getViewerId();
-    if (!viewerId) return null;
-    const [data, quotes, series, tags, admin, loans, ownEdit] =
-      await Promise.all([
-        getBookPage(id, viewerId),
-        getBookQuotes(id, viewerId),
-        getBookSeries(id, viewerId),
-        getBookTags(id, viewerId),
-        isAdmin(viewerId),
-        getBookLoans(id, viewerId),
-        isManualId(id) ? canEditManualBook(id, viewerId) : false,
-      ]);
-    if (!data) return null;
-    return {
-      loggedIn: true,
-      today: todayISO(),
-      syncedAgo: fmtAgo(data.book.syncedAt),
-      data,
-      quotes,
-      series,
-      tags,
-      loans,
-      admin,
-      ownEdit,
-    };
-  },
-);
+export async function getPublicBook(id: string) {
+  "use cache";
+  cacheTag(bookTag(id));
+  const bundle = id === PLACEHOLDER ? null : await bundleFor(id, null);
+  cacheLife(lifeOf(id, bundle));
+  if (bundle) cacheTag(workTag(bundle.workId));
+  if (bundle && bundle.redirect === null)
+    tagWith([
+      ...bundle.data.reviews.items.map((r) => readerTag(r.handle)),
+      ...bundle.quotes.community.map((q) => readerTag(q.user.handle)),
+      ...bundle.data.lists.community.flatMap((l) => [
+        listTag(l.id),
+        readerTag(l.byHandle),
+      ]),
+    ]);
+  return bundle;
+}
+
+export const getViewerBook = cache(async (id: string) => {
+  const viewerId = await getViewerId();
+  return viewerId ? bundleFor(id, viewerId) : getPublicBook(id);
+});

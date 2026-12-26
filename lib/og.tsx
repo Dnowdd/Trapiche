@@ -7,6 +7,7 @@ import { sharpCover } from "./cover-url";
 import { db } from "./db";
 
 export const OG_SIZE = { width: 1200, height: 630 };
+export const OG_TYPE = "image/jpeg";
 
 export const C = {
   yellow: "#ffe767",
@@ -52,44 +53,106 @@ function fonts() {
   return loadedFonts;
 }
 
-export async function ogImage(
+const OG_CACHE = {
+  catalog:
+    "public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000",
+  reader: "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400",
+};
+
+export async function renderPng(
   node: ReactNode,
   size: { width: number; height: number } = OG_SIZE,
-  headers: Record<string, string> = {},
 ) {
-  return new ImageResponse(node as React.ReactElement, {
+  await prepareCoverShadow();
+  const res = new ImageResponse(node as React.ReactElement, {
     ...size,
     fonts: fonts(),
-    headers: {
-      "Cache-Control":
-        "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
-      ...headers,
-    },
+    renderer: "sharp",
+  });
+  return Buffer.from(await res.arrayBuffer());
+}
+
+export async function renderJpeg(node: ReactNode) {
+  return sharp(await renderPng(node))
+    .jpeg({ quality: 86, chromaSubsampling: "4:4:4" })
+    .toBuffer();
+}
+
+export function jpegResponse(
+  image: Uint8Array,
+  cache: keyof typeof OG_CACHE = "catalog",
+) {
+  return new Response(new Uint8Array(image), {
+    headers: { "Content-Type": OG_TYPE, "Cache-Control": OG_CACHE[cache] },
   });
 }
 
-async function toPngDataUrl(buf: ArrayBuffer | Buffer, width: number) {
-  const png = await sharp(Buffer.from(buf as ArrayBuffer))
-    .resize({ width, withoutEnlargement: false })
-    .png()
-    .toBuffer();
-  return `data:image/png;base64,${png.toString("base64")}`;
+export async function ogImage(
+  node: ReactNode,
+  cache: keyof typeof OG_CACHE = "catalog",
+) {
+  return jpegResponse(await renderJpeg(node), cache);
 }
 
-const imageCache = new Map<string, Promise<string | null>>();
-const CACHE_LIMIT = 300;
+const SHADOW = { width: 440, height: 540, x: 120, y: 120, cover: 200 };
+let shadowSrc: string | null = null;
 
-async function fetchImage(url: string, width: number) {
-  for (let attempt = 0; attempt < 2; attempt++) {
+async function prepareCoverShadow() {
+  if (shadowSrc) return;
+  const { width, height, x, y, cover } = SHADOW;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><defs><filter id="far" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="26"/></filter><filter id="near" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2"/></filter></defs><g fill="#141204"><rect x="${x + 18}" y="${y + 48}" width="${cover - 36}" height="${cover * 1.5 - 36}" rx="5" fill-opacity="0.65" filter="url(#far)"/><rect x="${x}" y="${y + 2}" width="${cover}" height="${cover * 1.5}" rx="5" fill-opacity="0.25" filter="url(#near)"/></g></svg>`;
+  const png = await sharp(Buffer.from(svg)).png().toBuffer();
+  shadowSrc = `data:image/png;base64,${png.toString("base64")}`;
+}
+
+const MAX_INPUT_PIXELS = 40_000_000;
+
+async function toDataUrl(
+  buf: ArrayBuffer | Uint8Array,
+  width: number,
+  height: number,
+) {
+  const jpeg = await sharp(buf, { limitInputPixels: MAX_INPUT_PIXELS })
+    .resize({ width, height, fit: "cover" })
+    .flatten({ background: "#ffffff" })
+    .jpeg({ quality: 84 })
+    .toBuffer();
+  return `data:image/jpeg;base64,${jpeg.toString("base64")}`;
+}
+
+const IMAGE_HOSTS = new Set([
+  "books.google.com",
+  "covers.openlibrary.org",
+  "lh3.googleusercontent.com",
+]);
+const FETCH_TIMEOUTS_MS = [4000, 3000];
+const FAILED_IMAGE_TTL_MS = 10 * 60_000;
+const CACHE_LIMIT = 300;
+const imageCache = new Map<
+  string,
+  { image: Promise<string | null>; retryAt: number }
+>();
+
+function isAllowedImage(url: string) {
+  try {
+    const { protocol, hostname } = new URL(url);
+    return protocol === "https:" && IMAGE_HOSTS.has(hostname);
+  } catch {
+    return false;
+  }
+}
+
+async function fetchImage(url: string, width: number, height: number) {
+  for (const timeout of FETCH_TIMEOUTS_MS) {
     try {
       const res = await fetch(url, {
-        signal: AbortSignal.timeout(attempt ? 9000 : 6000),
+        signal: AbortSignal.timeout(timeout),
         headers: { "User-Agent": "Trapiche/1.0 (og-image)" },
       });
       if (!res.ok) return null;
       const buf = await res.arrayBuffer();
       if (buf.byteLength < 1200) return null;
-      return await toPngDataUrl(buf, width);
+      return await toDataUrl(buf, width, height);
     } catch {
       continue;
     }
@@ -97,23 +160,30 @@ async function fetchImage(url: string, width: number) {
   return null;
 }
 
-export function remoteImage(url: string | null | undefined, width = 360) {
-  if (!url) return Promise.resolve(null);
-  const key = `${width}:${url}`;
+export function remoteImage(
+  url: string | null | undefined,
+  width = 360,
+  height = width,
+) {
+  if (!url || !isAllowedImage(url)) return Promise.resolve(null);
+  const key = `${width}x${height}:${url}`;
   const hit = imageCache.get(key);
-  if (hit) return hit;
+  if (hit && hit.retryAt > Date.now()) return hit.image;
   if (imageCache.size >= CACHE_LIMIT)
     imageCache.delete(imageCache.keys().next().value!);
-  const pending = fetchImage(url, width).then((r) => {
-    if (!r) imageCache.delete(key);
-    return r;
+  const entry = {
+    image: fetchImage(url, width, height),
+    retryAt: Number.POSITIVE_INFINITY,
+  };
+  imageCache.set(key, entry);
+  void entry.image.then((r) => {
+    if (!r) entry.retryAt = Date.now() + FAILED_IMAGE_TTL_MS;
   });
-  imageCache.set(key, pending);
-  return pending;
+  return entry.image;
 }
 
 export const coverImage = (url: string | null | undefined, width = 360) =>
-  remoteImage(url ? sharpCover(url) : null, width);
+  remoteImage(url ? sharpCover(url) : null, width, Math.round(width * 1.5));
 
 export async function avatarImage(
   user: { id: string; image: string | null },
@@ -126,7 +196,7 @@ export async function avatarImage(
       select: { data: true },
     });
     if (!avatar) return null;
-    return toPngDataUrl(Buffer.from(avatar.data), width).catch(() => null);
+    return toDataUrl(avatar.data, width, width).catch(() => null);
   }
   return remoteImage(user.image, width);
 }
@@ -209,77 +279,95 @@ export function Cover({
   style?: CSSProperties;
 }) {
   const height = Math.round(width * 1.5);
-  const frame: CSSProperties = {
-    width,
-    height,
-    borderRadius: Math.max(4, width * 0.025),
-    boxShadow:
-      "0 2px 4px rgba(20,18,4,0.25), 0 30px 60px -18px rgba(20,18,4,0.65)",
-    display: "flex",
-    flexShrink: 0,
-    overflow: "hidden",
-    position: "relative",
-    ...style,
-  };
-  if (src)
-    return (
-      <div style={frame}>
+  const scale = width / SHADOW.cover;
+  const radius = Math.max(4, width * 0.025);
+  const p = palette ?? { bg: C.ink2, fg: C.yellow };
+  return (
+    <div
+      style={{
+        display: "flex",
+        position: "relative",
+        flexShrink: 0,
+        width,
+        height,
+        ...style,
+      }}
+    >
+      {shadowSrc && (
+        <img
+          src={shadowSrc}
+          alt=""
+          width={SHADOW.width * scale}
+          height={SHADOW.height * scale}
+          style={{
+            position: "absolute",
+            left: -SHADOW.x * scale,
+            top: -SHADOW.y * scale,
+          }}
+        />
+      )}
+      {src ? (
         <img
           src={src}
           alt=""
           width={width}
           height={height}
-          style={{ width, height, objectFit: "cover" }}
+          style={{ borderRadius: radius }}
         />
+      ) : (
+        <div
+          style={{
+            width,
+            height,
+            borderRadius: radius,
+            padding: width * 0.1,
+            background: p.bg,
+            color: p.fg,
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+          }}
+        >
+          <div
+            style={{
+              fontFamily: "Fraunces",
+              fontWeight: 600,
+              fontSize: Math.max(12, width * 0.13),
+              lineHeight: 1.1,
+              display: "flex",
+            }}
+          >
+            {clipText(title, 60)}
+          </div>
+          {author && (
+            <div
+              style={{
+                fontFamily: "Mono",
+                fontSize: Math.max(8, width * 0.055),
+                letterSpacing: 1,
+                textTransform: "uppercase",
+                opacity: 0.8,
+                display: "flex",
+              }}
+            >
+              {clipText(author, 30)}
+            </div>
+          )}
+        </div>
+      )}
+      {src && (
         <div
           style={{
             position: "absolute",
             top: 0,
             left: 0,
-            bottom: 0,
             width: Math.max(6, width * 0.05),
+            height,
+            borderRadius: `${radius}px 0 0 ${radius}px`,
             background:
               "linear-gradient(90deg, rgba(0,0,0,0.25), rgba(255,255,255,0.12) 45%, rgba(0,0,0,0))",
           }}
         />
-      </div>
-    );
-  const p = palette ?? { bg: C.ink2, fg: C.yellow };
-  return (
-    <div
-      style={{
-        ...frame,
-        background: p.bg,
-        color: p.fg,
-        flexDirection: "column",
-        justifyContent: "space-between",
-        padding: width * 0.1,
-      }}
-    >
-      <div
-        style={{
-          fontFamily: "Fraunces",
-          fontWeight: 600,
-          fontSize: Math.max(12, width * 0.13),
-          lineHeight: 1.1,
-          display: "flex",
-        }}
-      >
-        {clipText(title, 60)}
-      </div>
-      {author && (
-        <div
-          style={{
-            fontFamily: "Mono",
-            fontSize: Math.max(8, width * 0.055),
-            letterSpacing: 1,
-            textTransform: "uppercase",
-            opacity: 0.8,
-            display: "flex",
-          }}
-        >
-          {clipText(author, 30)}
-        </div>
       )}
     </div>
   );
@@ -340,22 +428,6 @@ export function Stars({
         );
       })}
     </div>
-  );
-}
-
-export function Grain({ opacity = 0.06 }: { opacity?: number }) {
-  return (
-    <div
-      style={{
-        position: "absolute",
-        inset: 0,
-        display: "flex",
-        opacity,
-        backgroundImage:
-          "radial-gradient(circle at 1px 1px, #000 1px, transparent 0)",
-        backgroundSize: "6px 6px",
-      }}
-    />
   );
 }
 

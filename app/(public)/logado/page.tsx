@@ -1,0 +1,30 @@
+import type { Metadata } from "next";
+import { getDashboard } from "@/lib/queries/dashboard";
+import { getSession } from "@/lib/session";
+import Dashboard from "../_components/dashboard";
+import ForYou from "../_components/for-you";
+import Landing, { shell } from "../_components/landing";
+import Lists from "../_components/lists";
+import Popular from "../_components/popular";
+import Reviews from "../_components/reviews";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
+
+export default async function Home() {
+  const session = await getSession();
+  if (!session) return <Landing />;
+  const userId = session.user.id;
+  return (
+    <div data-responsive className={`${shell} pb-16 md:pb-20`}>
+      <Dashboard data={await getDashboard(userId)} />
+      <div className="flex flex-col gap-16 md:gap-20 mt-12 md:mt-16">
+        <ForYou userId={userId} />
+        <Popular />
+        <Lists />
+        <Reviews />
+      </div>
+    </div>
+  );
+}

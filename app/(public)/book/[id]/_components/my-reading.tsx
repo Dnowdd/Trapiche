@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Pencil } from "lucide-react";
 import LogSessionModal from "@/components/reading/log-session-modal";
 import FinishModal from "@/components/reading/finish-modal";
 import ProgressModal from "@/components/reading/progress-modal";
@@ -9,6 +10,7 @@ import { useAction } from "@/components/reading/use-action";
 import { toast } from "@/components/shared/toast";
 import { setReadingFormat } from "@/lib/actions/shelf";
 import { FORMAT_LABEL, type ReadingFormat } from "@/lib/progress";
+import type { EditableSession } from "@/lib/reading-sessions";
 import { cn } from "@/lib/utils";
 
 const FORMATS: ReadingFormat[] = ["PRINT", "EBOOK", "AUDIO"];
@@ -69,6 +71,7 @@ export default function MyReading({
   const [modal, setModal] = useState<null | "log" | "finish" | "progress">(
     null,
   );
+  const [editing, setEditing] = useState<EditableSession | null>(null);
   const v = data.viewer;
   const r = v?.reading;
   const book = data.book;
@@ -192,7 +195,7 @@ export default function MyReading({
               ) : (
                 r.sessions.map((s) => (
                   <div
-                    className="grid grid-cols-[90px_1fr_auto] gap-3 text-[12px] items-center py-1.5 border-b border-[rgba(255,248,213,0.08)] last:border-b-0"
+                    className="grid grid-cols-[84px_1fr_auto_auto] gap-2.5 text-[12px] items-center py-1 border-b border-[rgba(255,248,213,0.08)] last:border-b-0"
                     key={s.id}
                   >
                     <span className="font-mono text-[10px] text-(--cream-deep) tracking-[0.04em] uppercase">
@@ -210,6 +213,15 @@ export default function MyReading({
                     <span className="text-(--cream-deep) font-mono text-[11px]">
                       {s.minutes}min
                     </span>
+                    <button
+                      type="button"
+                      aria-label={`Editar registro de ${s.date}`}
+                      title="Editar"
+                      onClick={() => setEditing(s.edit)}
+                      className="w-7 h-7 -mr-1.5 rounded-md flex items-center justify-center text-(--cream-deep) cursor-pointer transition-colors duration-120 hover:bg-[rgba(255,248,213,0.1)] hover:text-(--yellow)"
+                    >
+                      <Pencil className="w-3 h-3" />
+                    </button>
                   </div>
                 ))
               )}
@@ -236,6 +248,24 @@ export default function MyReading({
             },
           ]}
           onReachedEnd={() => setModal("finish")}
+        />
+      )}
+      {r && editing && (
+        <LogSessionModal
+          key={editing.id}
+          open
+          onOpenChange={(o) => !o && setEditing(null)}
+          today={today}
+          session={editing}
+          books={[
+            {
+              id: book.id,
+              title: book.title,
+              currentPage: v.currentPage,
+              pageCount: book.pageCount,
+              audioLength: r.audioLength,
+            },
+          ]}
         />
       )}
       {modal === "finish" && (

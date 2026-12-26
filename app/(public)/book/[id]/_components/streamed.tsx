@@ -1,4 +1,5 @@
 import { cacheLife } from "next/cache";
+import { CATALOG_LIFE, RETRY_LIFE } from "@/lib/cache-life";
 import {
   byAuthor,
   editionsOf,
@@ -11,8 +12,6 @@ import Related from "./related";
 
 type Book = BookPageData["book"];
 
-const BLOCK_LIFE = { stale: 300, revalidate: 43_200, expire: 604_800 };
-
 export async function EditionsSlot({
   book,
   languageLabel,
@@ -21,8 +20,8 @@ export async function EditionsSlot({
   languageLabel: string | null;
 }) {
   "use cache";
-  cacheLife(BLOCK_LIFE);
-  const editions = await editionsOf(book).catch(() => []);
+  const { editions, partial } = await editionsOf(book);
+  cacheLife(partial ? RETRY_LIFE : CATALOG_LIFE);
   return (
     <Editions book={book} languageLabel={languageLabel} editions={editions} />
   );
@@ -30,17 +29,17 @@ export async function EditionsSlot({
 
 export async function MoreSlot({ book }: { book: Book }) {
   "use cache";
-  cacheLife(BLOCK_LIFE);
   const author = book.authors[0] ?? null;
-  const [authorBlock, related] = await Promise.all([
-    byAuthor(book.id, book.title, author).catch(() => null),
-    relatedBooks(book.id, book.categories, author).catch(() => []),
+  const [fromAuthor, related] = await Promise.all([
+    byAuthor(book.id, book.title, author),
+    relatedBooks(book.id, book.categories, author),
   ]);
-  if (!authorBlock && related.length === 0) return null;
+  cacheLife(fromAuthor.partial || related.partial ? RETRY_LIFE : CATALOG_LIFE);
+  if (!fromAuthor.block && related.books.length === 0) return null;
   return (
     <div className="mt-14 pt-12 border-t border-(--rule) flex flex-col gap-14">
-      <ByAuthor data={authorBlock} />
-      {related.length > 0 && <Related books={related} />}
+      <ByAuthor data={fromAuthor.block} />
+      {related.books.length > 0 && <Related books={related.books} />}
     </div>
   );
 }

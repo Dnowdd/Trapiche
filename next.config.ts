@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { SPLIT_PAGES } from "./lib/split-pages";
 import { withSentryConfig } from "@sentry/nextjs/config";
 
 const securityHeaders = [
@@ -15,13 +16,42 @@ const securityHeaders = [
   },
 ];
 
+const sessionCookies = [
+  "better-auth.session_token",
+  "__Secure-better-auth.session_token",
+].map((key) => ({ type: "cookie" as const, key }));
+
+const logado = (path: string) => (path === "/" ? "/logado" : `/logado${path}`);
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // In-memory entries are per instance and miss tag expiry from others, so a prerender could bake removed content.
+  cacheMaxMemorySize: process.env.NODE_ENV === "production" ? 0 : undefined,
+  async rewrites() {
+    return {
+      beforeFiles: SPLIT_PAGES.flatMap((source) =>
+        sessionCookies.map((cookie) => ({
+          source,
+          has: [cookie],
+          destination: logado(source),
+        })),
+      ),
+      afterFiles: [],
+      fallback: [],
+    };
+  },
+  async redirects() {
+    return SPLIT_PAGES.map((path) => ({
+      source: logado(path),
+      missing: sessionCookies,
+      destination: path,
+      permanent: false,
+    }));
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
-  serverExternalPackages: ["@better-auth/kysely-adapter", "kysely"],
   outputFileTracingIncludes: {
     "/**/*": ["./assets/fonts/**/*"],
   },
