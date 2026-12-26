@@ -1,16 +1,17 @@
 "use server";
 
 import { revalidate } from "../revalidate";
-import { expireBooks } from "../cache-tags";
+import { expireBooks, expireReview } from "../cache-tags";
 import { db } from "../db";
 import { ensureBook } from "../books";
 import { editionIds } from "../works";
-import { notify, unnotify } from "../notifications";
+import { notify, notifyOnce, unnotify } from "../notifications";
 import { fail, throttle, withUser } from "./result";
 import { getViewerId } from "../session";
 import { fmtAgo } from "../dates";
 import { initialsOf } from "../queries/book";
 import { parseReview, upsertReview, type ReviewInput } from "../reviews";
+import { lockUser } from "../shelf";
 
 export async function saveReview(bookId: string, input: ReviewInput) {
   return withUser(async (userId) => {
@@ -18,9 +19,11 @@ export async function saveReview(bookId: string, input: ReviewInput) {
     const review = parseReview(input);
     await ensureBook(bookId);
     const ids = await editionIds(bookId);
-    await db.$transaction((tx) =>
-      upsertReview(tx, userId, bookId, ids, review),
-    );
+    const reviewId = await db.$transaction(async (tx) => {
+      await lockUser(tx, userId);
+      return upsertReview(tx, userId, bookId, ids, review);
+    });
+    expireReview(reviewId);
     await expireBooks([bookId]);
     revalidate();
   });
@@ -28,21 +31,28 @@ export async function saveReview(bookId: string, input: ReviewInput) {
 
 export async function deleteReview(bookId: string) {
   return withUser(async (userId) => {
-    const ids = await editionIds(bookId);
-    await db.review.deleteMany({ where: { userId, bookId: { in: ids } } });
-    await expireBooks([bookId]);
+    const where = { userId, bookId: { in: await editionIds(bookId) } };
+    const reviews = await db.review.findMany({ where, select: { id: true } });
+    await db.review.deleteMany({ where });
+    reviews.forEach((r) => expireReview(r.id));
+    await expireBooks([bookId], "purge");
     revalidate();
   });
+}
+
+async function visibleReview(id: string) {
+  const review = await db.review.findFirst({
+    where: { id, hiddenAt: null },
+    select: { userId: true, bookId: true },
+  });
+  if (!review) fail("Essa resenha não existe mais.", "not_found");
+  return review;
 }
 
 export async function toggleReviewLike(reviewId: string) {
   return withUser(async (userId) => {
     await throttle(userId, "like", 300, 3_600_000);
-    const review = await db.review.findUnique({
-      where: { id: reviewId },
-      select: { userId: true, bookId: true },
-    });
-    if (!review) fail("Essa resenha não existe mais.");
+    const review = await visibleReview(reviewId);
     if (review.userId === userId)
       fail("Você não pode curtir a própria resenha.");
     const key = { userId_reviewId: { userId, reviewId } };
@@ -58,7 +68,7 @@ export async function toggleReviewLike(reviewId: string) {
       await unnotify(notice);
     } else {
       await db.reviewLike.create({ data: { userId, reviewId } });
-      await notify(notice);
+      await notifyOnce(notice);
     }
     await expireBooks([review.bookId]);
     revalidate();
@@ -73,8 +83,7 @@ export async function addReviewComment(reviewId: string, text: string) {
     if (!value) fail("Escreva um comentário.");
     if (value.length > 1000)
       fail("O comentário pode ter no máximo 1.000 caracteres.");
-    const review = await db.review.findUnique({ where: { id: reviewId } });
-    if (!review) fail("Essa resenha não existe mais.");
+    const review = await visibleReview(reviewId);
     const comment = await db.reviewComment.create({
       data: { reviewId, userId, text: value },
     });
@@ -98,7 +107,7 @@ export async function deleteReviewComment(commentId: string) {
     });
     if (!comment) return;
     if (comment.userId !== userId && comment.review.userId !== userId)
-      fail("Você não pode apagar esse comentário.");
+      fail("Você não pode apagar esse comentário.", "forbidden");
     await db.reviewComment.delete({ where: { id: commentId } });
     await expireBooks([comment.review.bookId]);
     revalidate();
@@ -107,8 +116,8 @@ export async function deleteReviewComment(commentId: string) {
 
 export async function getReviewComments(reviewId: string) {
   const viewerId = await getViewerId();
-  const review = await db.review.findUnique({
-    where: { id: reviewId },
+  const review = await db.review.findFirst({
+    where: { id: reviewId, hiddenAt: null },
     select: { userId: true },
   });
   if (!review) return [];

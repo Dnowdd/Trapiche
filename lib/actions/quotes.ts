@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidate } from "../revalidate";
-import { expireQuote } from "../cache-tags";
+import { expireBooks, expireQuote } from "../cache-tags";
 import { db } from "../db";
 import { ensureBook } from "../books";
 import { fail, throttle, withUser } from "./result";
@@ -21,7 +21,7 @@ export async function addQuote(bookId: string, input: QuoteInput) {
       data: { ...data, userId, bookId },
       select: { id: true },
     });
-    await expireQuote(quote.id, bookId);
+    await expireBooks([bookId]);
     revalidate();
     return quote;
   });
@@ -34,7 +34,7 @@ export async function updateQuote(quoteId: string, input: QuoteInput) {
       where: { id: quoteId, userId },
       select: { bookId: true },
     });
-    if (!current) fail("Essa citação não existe mais.");
+    if (!current) fail("Essa citação não existe mais.", "not_found");
     await db.quote.update({ where: { id: quoteId }, data });
     await expireQuote(quoteId, current.bookId);
     revalidate();

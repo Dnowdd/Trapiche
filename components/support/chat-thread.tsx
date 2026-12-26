@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Avatar from "@/components/shared/avatar";
 import { Button } from "@/components/shared/form";
 import { toast } from "@/components/shared/toast";
@@ -10,7 +10,9 @@ import {
   sendSupportMessage,
   setTicketClosed,
 } from "@/lib/actions/support";
+import { startPolling } from "@/lib/polling";
 import type { TicketMessage } from "@/lib/queries/support";
+import { mergeMessages } from "@/lib/support-thread";
 import { MESSAGE_MAX, type TicketStatusId } from "@/lib/support";
 import { cn } from "@/lib/utils";
 import StatusBadge from "./status-badge";
@@ -21,7 +23,7 @@ import {
   useAttachments,
 } from "./attachments";
 
-const POLL_MS = 4000;
+const POLL = { min: 4000, max: 30_000 };
 
 export default function ChatThread({
   ticketId,
@@ -36,26 +38,22 @@ export default function ChatThread({
   viewerId: string;
   staffView: boolean;
 }) {
-  const [messages, setMessages] = useState(initialMessages);
+  const [received, setReceived] = useState(initialMessages);
+  const messages = useMemo(
+    () => mergeMessages(received, initialMessages),
+    [received, initialMessages],
+  );
   const [status, setStatus] = useState(initialStatus);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const closing = useAction();
   const files = useAttachments();
   const list = useRef<HTMLDivElement>(null);
-  const latest = useRef(
+  const cursor = useRef(
     initialMessages.at(-1)?.at ?? new Date(0).toISOString(),
   );
-
-  const merge = useCallback((incoming: TicketMessage[]) => {
-    if (!incoming.length) return;
-    setMessages((prev) => {
-      const seen = new Set(prev.map((m) => m.id));
-      const next = [...prev, ...incoming.filter((m) => !seen.has(m.id))];
-      latest.current = next.at(-1)!.at;
-      return next;
-    });
-  }, []);
+  const poller = useRef<ReturnType<typeof startPolling> | null>(null);
+  const reopened = useRef(false);
 
   const stick = useRef(true);
 
@@ -79,22 +77,25 @@ export default function ChatThread({
   }, [messages.length]);
 
   useEffect(() => {
-    let alive = true;
-    const tick = async () => {
-      if (document.visibilityState !== "visible") return;
-      const res = await pollTicket(ticketId, latest.current).catch(() => null);
-      if (!alive || !res?.ok || !res.data) return;
-      merge(res.data.messages);
-      if (res.data.status) setStatus(res.data.status);
-    };
-    const id = setInterval(tick, POLL_MS);
-    document.addEventListener("visibilitychange", tick);
-    return () => {
-      alive = false;
-      clearInterval(id);
-      document.removeEventListener("visibilitychange", tick);
-    };
-  }, [ticketId, merge]);
+    const current = startPolling(async () => {
+      const res = await pollTicket(ticketId, cursor.current);
+      if (!res.ok || !res.data) return "quiet";
+      const { messages: incoming, status: now } = res.data;
+      const last = incoming.at(-1);
+      if (last) {
+        cursor.current = last.at;
+        setReceived((prev) => mergeMessages(prev, incoming));
+      }
+      if (now) setStatus(now);
+      if (now === "CLOSED") return "stop";
+      return incoming.some((m) => m.authorId !== viewerId) ? "news" : "quiet";
+    }, POLL);
+    poller.current = current;
+    if (reopened.current) current.now();
+    else if (initialStatus !== "CLOSED") current.wake();
+    reopened.current = true;
+    return () => current.end();
+  }, [ticketId, viewerId, initialStatus]);
 
   const send = async () => {
     const body = draft.trim();
@@ -109,8 +110,9 @@ export default function ChatThread({
     setDraft("");
     files.clear();
     stick.current = true;
-    merge([res.data!.message]);
+    setReceived((prev) => mergeMessages(prev, [res.data!.message]));
     setStatus(res.data!.status as TicketStatusId);
+    poller.current?.wake();
   };
 
   const toggleClosed = (closed: boolean) =>
@@ -118,6 +120,7 @@ export default function ChatThread({
       () => setTicketClosed(ticketId, closed),
       () => {
         setStatus(closed ? "CLOSED" : staffView ? "OPEN" : status);
+        if (!closed) poller.current?.wake();
         toast(closed ? "Ticket fechado." : "Ticket reaberto.");
       },
       toast,

@@ -1,6 +1,6 @@
 import { db } from "../db";
 import { bookSummarySelect, toCover } from "../books";
-import { fmtAgo } from "../dates";
+import { dayOf, fmtDay } from "../dates";
 import { editionIds } from "../works";
 import { initialsOf } from "./book";
 
@@ -28,7 +28,7 @@ function shape(q: QuoteRow, viewerId: string | null) {
     note: q.note,
     private: q.private,
     hidden: q.hiddenAt != null,
-    when: fmtAgo(q.createdAt),
+    when: fmtDay(dayOf(q.createdAt)),
     mine: q.userId === viewerId,
     user: { ...q.user, initials: initialsOf(q.user.name) },
   };
@@ -79,14 +79,25 @@ export async function getBookQuotes(
 
 export type BookQuotes = Awaited<ReturnType<typeof getBookQuotes>>;
 
-export async function getProfileQuotes(userId: string, isOwner: boolean) {
+export const visibleQuotes = (userId: string, isOwner: boolean) => ({
+  userId,
+  ...(isOwner ? {} : { private: false, hiddenAt: null }),
+});
+
+export async function getProfileQuotes(
+  userId: string,
+  isOwner: boolean,
+  {
+    bookId,
+    skip = 0,
+    take = 60,
+  }: { bookId?: string; skip?: number; take?: number } = {},
+) {
   const rows = await db.quote.findMany({
-    where: {
-      userId,
-      ...(isOwner ? {} : { private: false, hiddenAt: null }),
-    },
-    orderBy: { createdAt: "desc" },
-    take: 300,
+    where: { ...visibleQuotes(userId, isOwner), bookId },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip,
+    take,
     include: { ...quoteInclude, book: { select: bookSummarySelect } },
   });
   return rows.map((q) => ({
@@ -96,9 +107,7 @@ export async function getProfileQuotes(userId: string, isOwner: boolean) {
 }
 
 export async function countProfileQuotes(userId: string, isOwner: boolean) {
-  return db.quote.count({
-    where: { userId, ...(isOwner ? {} : { private: false, hiddenAt: null }) },
-  });
+  return db.quote.count({ where: visibleQuotes(userId, isOwner) });
 }
 
 export async function getQuotesPage(

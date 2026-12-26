@@ -21,6 +21,7 @@ import {
   TICKET_CATEGORIES,
   type TicketCategoryId,
 } from "../support";
+import { lockUser, type Tx } from "../shelf";
 import type { NotificationKind } from "../generated/prisma/client";
 
 async function access(ticketId: string, userId: string) {
@@ -31,10 +32,10 @@ async function access(ticketId: string, userId: string) {
     }),
     db.user.findUnique({ where: { id: userId }, select: { isAdmin: true } }),
   ]);
-  if (!ticket) fail("Ticket não encontrado.");
+  if (!ticket) fail("Ticket não encontrado.", "not_found");
   const owner = ticket.userId === userId;
   const admin = viewer?.isAdmin ?? false;
-  if (!owner && !admin) fail("Ticket não encontrado.");
+  if (!owner && !admin) fail("Ticket não encontrado.", "not_found");
   return { ticket, owner, staff: admin && !owner };
 }
 
@@ -74,11 +75,20 @@ function cleanBody(raw: unknown, allowEmpty = false) {
   return body;
 }
 
+async function requireOpenSlot(tx: Tx, userId: string, advice: string) {
+  const open = await tx.supportTicket.count({
+    where: { userId, status: { not: "CLOSED" } },
+  });
+  if (open >= OPEN_TICKETS_MAX)
+    fail(`Você já tem ${open} tickets em aberto. ${advice}`);
+}
+
 async function replaceNotice(
   recipients: string[],
   actorId: string,
   ticketId: string,
   kind: NotificationKind,
+  createdAt: Date,
 ) {
   const to = recipients.filter((id) => id !== actorId);
   if (!to.length) return;
@@ -87,7 +97,13 @@ async function replaceNotice(
       where: { userId: { in: to }, ticketId, kind, readAt: null },
     }),
     db.notification.createMany({
-      data: to.map((userId) => ({ userId, actorId, ticketId, kind })),
+      data: to.map((userId) => ({
+        userId,
+        actorId,
+        ticketId,
+        kind,
+        createdAt,
+      })),
     }),
   ]);
 }
@@ -147,34 +163,41 @@ export async function openTicket(
     const attachments = await readAttachments(files);
     if (await rateLimited(`ticket:${userId}`, 5, 60 * 60_000))
       fail("Muitos tickets em pouco tempo. Tente de novo mais tarde.");
-    const open = await db.supportTicket.count({
-      where: { userId, status: { not: "CLOSED" } },
-    });
-    if (open >= OPEN_TICKETS_MAX)
-      fail(
-        `Você já tem ${open} tickets em aberto. Feche algum ou continue a conversa por lá.`,
-      );
 
     const now = new Date();
-    const ticket = await db.supportTicket.create({
-      data: {
+    const ticket = await db.$transaction(async (tx) => {
+      await lockUser(tx, userId);
+      await requireOpenSlot(
+        tx,
         userId,
-        subject,
-        category: input.category,
-        lastMessageAt: now,
-        userReadAt: now,
-        messages: {
-          create: {
-            authorId: userId,
-            body,
-            createdAt: now,
-            attachments: { create: attachments },
+        "Feche algum ou continue a conversa por lá.",
+      );
+      return tx.supportTicket.create({
+        data: {
+          userId,
+          subject,
+          category: input.category,
+          lastMessageAt: now,
+          userReadAt: now,
+          messages: {
+            create: {
+              authorId: userId,
+              body,
+              createdAt: now,
+              attachments: { create: attachments },
+            },
           },
         },
-      },
-      select: { id: true },
+        select: { id: true },
+      });
     });
-    await replaceNotice(await adminIds(), userId, ticket.id, "SUPPORT_MESSAGE");
+    await replaceNotice(
+      await adminIds(),
+      userId,
+      ticket.id,
+      "SUPPORT_MESSAGE",
+      now,
+    );
     return { id: ticket.id };
   });
 }
@@ -191,36 +214,58 @@ export async function sendSupportMessage(
     if (await rateLimited(`ticket-msg:${userId}`, 20, 60_000))
       fail("Calma! Muitas mensagens seguidas. Espere um pouquinho.");
 
-    const now = new Date();
-    const [message] = await db.$transaction([
-      db.supportMessage.create({
+    const message = await db.$transaction(async (tx) => {
+      if (!staff) await lockUser(tx, userId);
+      // The chat polls by createdAt, so messages of a ticket must commit in createdAt order.
+      await tx.$queryRaw`SELECT 1 FROM "SupportTicket" WHERE "id" = ${ticketId} FOR NO KEY UPDATE`;
+      const current = await tx.supportTicket.findUnique({
+        where: { id: ticketId },
+        select: { status: true, lastMessageAt: true },
+      });
+      if (!current) fail("Ticket não encontrado.", "not_found");
+      if (!staff && current.status === "CLOSED")
+        await requireOpenSlot(
+          tx,
+          userId,
+          "Feche algum antes de reabrir este ou continue a conversa por lá.",
+        );
+      const createdAt = new Date(
+        Math.max(Date.now(), current.lastMessageAt.getTime() + 1),
+      );
+      await tx.supportTicket.update({
+        where: { id: ticketId },
+        data: {
+          status: staff ? "ANSWERED" : "OPEN",
+          closedAt: null,
+          lastMessageAt: createdAt,
+        },
+      });
+      return tx.supportMessage.create({
         data: {
           ticketId,
           authorId: userId,
           body,
           staff,
-          createdAt: now,
+          createdAt,
           attachments: { create: attachments },
         },
         include: messageInclude,
-      }),
-      db.supportTicket.update({
-        where: { id: ticketId },
-        data: {
-          status: staff ? "ANSWERED" : "OPEN",
-          closedAt: null,
-          lastMessageAt: now,
-          ...(staff ? { staffReadAt: now } : { userReadAt: now }),
-        },
-      }),
-    ]);
+      });
+    });
+    const sentAt = message.createdAt;
 
     if (staff) {
-      await replaceNotice([ticket.userId], userId, ticketId, "SUPPORT_REPLIED");
+      await replaceNotice(
+        [ticket.userId],
+        userId,
+        ticketId,
+        "SUPPORT_REPLIED",
+        sentAt,
+      );
       await emailReply(
         ticketId,
         body || "Enviamos uma imagem na conversa.",
-        now,
+        sentAt,
       ).catch(() => null);
     } else
       await replaceNotice(
@@ -228,6 +273,7 @@ export async function sendSupportMessage(
         userId,
         ticketId,
         "SUPPORT_MESSAGE",
+        sentAt,
       );
 
     return { message: toMessage(message), status: staff ? "ANSWERED" : "OPEN" };
@@ -240,7 +286,7 @@ export async function pollTicket(ticketId: string, afterIso: string) {
     const after = new Date(afterIso);
     if (Number.isNaN(after.getTime())) fail("Data inválida.");
     const result = await newMessagesSince(ticketId, after);
-    if (result.messages.length) await markTicketRead(ticketId, userId, staff);
+    await markTicketRead(ticketId, userId, staff, result.messages);
     return result;
   });
 }

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { db } from "../db";
 import { bookSummarySelect, toCover } from "../books";
 import { fmtAgo } from "../dates";
@@ -23,7 +24,10 @@ export function byLine(
   return others > 0 ? `${base} e + ${others}` : base;
 }
 
-export async function getListPage(id: string, viewerId: string | null) {
+export const getListPage = cache(async function getListPage(
+  id: string,
+  viewerId: string | null,
+) {
   const list = await db.list.findFirst({
     where: { id, ...visibleListsWhere(viewerId) },
     include: {
@@ -41,7 +45,6 @@ export async function getListPage(id: string, viewerId: string | null) {
           addedBy: { select: { name: true, handle: true } },
         },
       },
-      _count: { select: { followers: true } },
     },
   });
   if (!list) return null;
@@ -49,14 +52,14 @@ export async function getListPage(id: string, viewerId: string | null) {
   const me = viewerId
     ? list.members.find((m) => m.userId === viewerId)
     : undefined;
-  const following =
+  const [followers, follow] = await Promise.all([
+    db.listFollow.count({ where: { listId: id } }),
     viewerId && !me
-      ? Boolean(
-          await db.listFollow.findUnique({
-            where: { listId_userId: { listId: id, userId: viewerId } },
-          }),
-        )
-      : false;
+      ? db.listFollow.findUnique({
+          where: { listId_userId: { listId: id, userId: viewerId } },
+        })
+      : null,
+  ]);
 
   return {
     id: list.id,
@@ -69,7 +72,7 @@ export async function getListPage(id: string, viewerId: string | null) {
       initials: initialsOf(list.owner.name),
     },
     by: byLine(list.owner, list.members.length, list.ownerId === viewerId),
-    followers: list._count.followers,
+    followers,
     members: list.members.map((m) => ({
       id: m.user.id,
       name: m.user.name,
@@ -80,8 +83,7 @@ export async function getListPage(id: string, viewerId: string | null) {
     })),
     items: list.items.map((i) => ({
       book: toCover(i.book),
-      addedBy: i.addedBy.name,
-      addedByHandle: i.addedBy.handle,
+      addedBy: i.addedBy?.name ?? null,
       when: fmtAgo(i.createdAt),
     })),
     viewer: {
@@ -89,9 +91,9 @@ export async function getListPage(id: string, viewerId: string | null) {
       isOwner: list.ownerId === viewerId,
       isMember: Boolean(me),
       pinned: me?.pinned ?? false,
-      following,
+      following: follow != null,
     },
   };
-}
+});
 
 export type ListPageData = NonNullable<Awaited<ReturnType<typeof getListPage>>>;

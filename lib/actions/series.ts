@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidate } from "../revalidate";
-import { expireBooks, expireSeriesOfWork } from "../cache-tags";
+import { expireBooks, expireSeries, expireSeriesOfWork } from "../cache-tags";
 import { db } from "../db";
 import { ensureBook } from "../books";
 import { linkWork } from "../works";
@@ -10,11 +10,29 @@ import { fail, withUser } from "./result";
 import { isAdmin } from "../queries/reports";
 
 async function adminWork(userId: string, bookId: string) {
-  if (!(await isAdmin(userId))) fail("Sem permissão.");
+  if (!(await isAdmin(userId))) fail("Sem permissão.", "forbidden");
   const book = await ensureBook(bookId);
   const workId = await linkWork(book);
   if (!workId) fail("Esse livro ainda não tem uma obra vinculada.");
   return workId;
+}
+
+async function pagesOfSeries(workId: string) {
+  const series = await db.series.findMany({
+    where: { works: { some: { workId } } },
+    select: {
+      slug: true,
+      works: {
+        select: { work: { select: { books: { select: { id: true } } } } },
+      },
+    },
+  });
+  return {
+    slugs: series.map((s) => s.slug),
+    bookIds: series.flatMap((s) =>
+      s.works.flatMap((w) => w.work.books.map((b) => b.id)),
+    ),
+  };
 }
 
 export async function setBookSeries(
@@ -31,17 +49,19 @@ export async function setBookSeries(
     const position = Number(String(input.position).replace(",", "."));
     if (!Number.isFinite(position) || position <= 0 || position > 999)
       fail("Informe a posição do livro na série (ex.: 1, 2, 2.5).");
-    const series = await placeInSeries(workId, name, position);
     const description = String(input.description ?? "").trim();
     if (description.length > 1000)
       fail("A descrição pode ter no máximo 1000 caracteres.");
-    if (input.description !== undefined)
-      await db.series.update({
-        where: { id: series.id },
-        data: { description: description || null },
-      });
+    const before = await pagesOfSeries(workId);
+    const series = await placeInSeries(workId, name, position, {
+      name,
+      ...(input.description !== undefined && {
+        description: description || null,
+      }),
+    });
+    expireSeries(before.slugs);
     await expireSeriesOfWork(workId);
-    await expireBooks([bookId]);
+    await expireBooks([bookId, ...before.bookIds]);
     revalidate();
     return { slug: series.slug };
   });
@@ -50,10 +70,13 @@ export async function setBookSeries(
 export async function removeBookFromSeries(bookId: string) {
   return withUser(async (userId) => {
     const workId = await adminWork(userId, bookId);
-    await expireSeriesOfWork(workId);
-    await db.seriesWork.deleteMany({ where: { workId } });
-    await db.series.deleteMany({ where: { works: { none: {} } } });
-    await expireBooks([bookId]);
+    const before = await pagesOfSeries(workId);
+    await db.$transaction([
+      db.seriesWork.deleteMany({ where: { workId } }),
+      db.series.deleteMany({ where: { works: { none: {} } } }),
+    ]);
+    expireSeries(before.slugs);
+    await expireBooks([bookId, ...before.bookIds]);
     revalidate();
   });
 }

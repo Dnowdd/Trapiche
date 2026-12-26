@@ -60,7 +60,7 @@ export async function updateTag(
       where: { id: tagId, userId },
       data: { name, color: parseColor(input.color), private: input.private },
     });
-    if (!count) fail("Essa tag não existe mais.");
+    if (!count) fail("Essa tag não existe mais.", "not_found");
     revalidate();
   });
 }

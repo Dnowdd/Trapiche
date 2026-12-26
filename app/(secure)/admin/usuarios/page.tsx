@@ -5,6 +5,7 @@ import { requireSession } from "@/lib/session";
 import { isAdmin } from "@/lib/queries/reports";
 import { searchUsers, USERS_PAGE } from "@/lib/queries/admin";
 import Avatar from "@/components/shared/avatar";
+import Pager, { pageIndex } from "@/components/support/pager";
 import SupportShell from "@/components/support/shell";
 import AdminToggle from "@/components/admin/admin-toggle";
 import { control } from "@/components/shared/form";
@@ -19,7 +20,7 @@ export default async function AdminUsers({
   const session = await requireSession();
   if (!(await isAdmin(session.user.id))) notFound();
   const { q = "", p } = await searchParams;
-  const page = Math.max(0, Number(p) || 0);
+  const page = pageIndex(p);
   const { users, total } = await searchUsers(q, page);
   const pages = Math.ceil(total / USERS_PAGE);
   const pageHref = (n: number) =>
@@ -98,35 +99,7 @@ export default async function AdminUsers({
           ))}
         </div>
       )}
-      {pages > 1 && (
-        <div className="mt-5 flex items-center justify-between text-[13px]">
-          {page > 0 ? (
-            <Link
-              prefetch={false}
-              href={pageHref(page - 1)}
-              className="font-semibold text-(--ink-2) hover:underline"
-            >
-              ← Anteriores
-            </Link>
-          ) : (
-            <span />
-          )}
-          <span className="font-mono text-[11px] text-(--ink-4)">
-            {page + 1} de {pages}
-          </span>
-          {page + 1 < pages ? (
-            <Link
-              prefetch={false}
-              href={pageHref(page + 1)}
-              className="font-semibold text-(--ink-2) hover:underline"
-            >
-              Próximos →
-            </Link>
-          ) : (
-            <span />
-          )}
-        </div>
-      )}
+      <Pager page={page} pages={pages} href={pageHref} />
     </SupportShell>
   );
 }

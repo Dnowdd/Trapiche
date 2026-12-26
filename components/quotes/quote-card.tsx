@@ -6,6 +6,7 @@ import Avatar from "@/components/shared/avatar";
 import BookCover from "@/components/shared/book-cover";
 import ReportModal from "@/components/moderation/report-modal";
 import { toast } from "@/components/shared/toast";
+import { useConfirm } from "@/components/shared/use-confirm";
 import { useAction } from "@/components/reading/use-action";
 import { shareLink } from "@/components/reading/share";
 import { deleteQuote } from "@/lib/actions/quotes";
@@ -37,6 +38,7 @@ export default function QuoteCard({
   const [editing, setEditing] = useState(false);
   const [reporting, setReporting] = useState(false);
   const { pending, run } = useAction();
+  const { confirm, confirmDialog } = useConfirm();
   const long = quote.text.length > 420;
   const [expanded, setExpanded] = useState(!long);
 
@@ -153,8 +155,13 @@ export default function QuoteCard({
                   type="button"
                   className={iconBtn}
                   disabled={pending}
-                  onClick={() => {
-                    if (!window.confirm("Apagar esta citação?")) return;
+                  onClick={async () => {
+                    const sure = await confirm({
+                      title: "Apagar esta citação?",
+                      description: "Isso não pode ser desfeito.",
+                      confirmLabel: "Apagar citação",
+                    });
+                    if (!sure) return;
                     run(
                       () => deleteQuote(quote.id),
                       () => toast("Citação apagada."),
@@ -179,6 +186,7 @@ export default function QuoteCard({
           </span>
         </figcaption>
       </div>
+      {confirmDialog}
       {editing && (
         <QuoteModal
           open

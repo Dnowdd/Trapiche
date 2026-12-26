@@ -107,8 +107,8 @@ export default function ListFormModal({
     <Modal
       open={open}
       onOpenChange={onOpenChange}
-      eyebrow="Estantes"
-      title={list ? "Editar lista" : "Criar nova estante"}
+      eyebrow="Listas"
+      title={list ? "Editar lista" : "Criar nova lista"}
       width={560}
     >
       <form onSubmit={submit}>

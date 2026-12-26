@@ -11,7 +11,14 @@ export async function getNotifications(userId: string, take = 30) {
       include: {
         actor: { select: { name: true, handle: true, image: true } },
         review: { select: { book: { select: { id: true, title: true } } } },
-        list: { select: { id: true, title: true } },
+        list: {
+          select: {
+            id: true,
+            title: true,
+            visibility: true,
+            members: { where: { userId }, select: { userId: true } },
+          },
+        },
         ticket: { select: { id: true, number: true } },
         loan: {
           select: {
@@ -27,15 +34,19 @@ export async function getNotifications(userId: string, take = 30) {
     unread,
     items: rows.map((n) => {
       const book = n.review?.book;
-      const target =
-        n.kind === "REVIEW_LIKED" || n.kind === "REVIEW_COMMENTED"
-          ? book?.title
-          : n.list?.title;
+      const list =
+        n.list && (n.list.visibility === "PUBLIC" || n.list.members.length)
+          ? n.list
+          : null;
       const text = {
-        REVIEW_LIKED: `curtiu sua resenha de ${target}`,
-        REVIEW_COMMENTED: `comentou na sua resenha de ${target}`,
-        LIST_FOLLOWED: `começou a seguir sua lista ${target}`,
-        LIST_MEMBER_ADDED: `te adicionou na lista ${target}`,
+        REVIEW_LIKED: `curtiu sua resenha de ${book?.title}`,
+        REVIEW_COMMENTED: `comentou na sua resenha de ${book?.title}`,
+        LIST_FOLLOWED: list
+          ? `começou a seguir sua lista ${list.title}`
+          : "começou a seguir uma lista sua",
+        LIST_MEMBER_ADDED: list
+          ? `te adicionou na lista ${list.title}`
+          : "te adicionou em uma lista",
         SUPPORT_REPLIED: `respondeu seu ticket #${n.ticket?.number}`,
         SUPPORT_MESSAGE: `escreveu no ticket #${n.ticket?.number}`,
         LOAN_DUE: `${n.loan?.book.title} está com ${n.loan?.person} e passou da data de devolução`,
@@ -50,8 +61,8 @@ export async function getNotifications(userId: string, take = 30) {
             : `/admin/suporte/${n.ticket.id}`
           : book
             ? `/book/${book.id}#avaliacoes`
-            : n.list
-              ? `/lists/${n.list.id}`
+            : list
+              ? `/lists/${list.id}`
               : `/u/${n.actor.handle}`;
       const system = staffReply || loanReminder;
       const actor = loanReminder
@@ -67,6 +78,7 @@ export async function getNotifications(userId: string, take = 30) {
         text,
         href,
         when: fmtAgo(n.createdAt),
+        at: n.createdAt.toISOString(),
         unread: n.readAt === null,
       };
     }),

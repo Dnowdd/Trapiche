@@ -2,7 +2,7 @@ import { db } from "./db";
 import { normalize } from "./editions";
 
 const NUMBERED =
-  /^(.*?)[\s,;:.(\-–—]*(?:#|n[.ºo°]*\s*|v(?:ol(?:ume)?)?\.?\s*|livro\s+|book\s+|tomo\s+|parte\s+)?(\d{1,3}(?:[.,]\d)?)\)?\s*$/i;
+  /^(.*?)[\s,;:.(\-–—]*(?:#|n[.ºo°]*\s*|v(?:ol(?:ume)?)?\.?\s*|livro\s+|book\s+|tomo\s+|parte\s+)?(?<!\d[.,]?)(\d{1,3}(?:[.,]\d)?)\)?\s*$/i;
 
 export function parseSeries(raw: string | null | undefined) {
   if (!raw) return null;
@@ -30,22 +30,26 @@ export async function placeInSeries(
   workId: string,
   name: string,
   position: number,
+  curated: { name?: string; description?: string | null } = {},
 ) {
   const slug = seriesSlug(name);
-  const series = await db.series.upsert({
-    where: { slug },
-    create: { slug, name },
-    update: {},
+  return db.$transaction(async (tx) => {
+    const series = await tx.series.upsert({
+      where: { slug },
+      create: { slug, name, ...curated },
+      update: curated,
+    });
+    await tx.seriesWork.deleteMany({
+      where: { workId, NOT: { seriesId: series.id } },
+    });
+    await tx.seriesWork.upsert({
+      where: { seriesId_workId: { seriesId: series.id, workId } },
+      create: { seriesId: series.id, workId, position },
+      update: { position },
+    });
+    await tx.series.deleteMany({ where: { works: { none: {} } } });
+    return series;
   });
-  await db.seriesWork.deleteMany({
-    where: { workId, NOT: { seriesId: series.id } },
-  });
-  await db.seriesWork.upsert({
-    where: { seriesId_workId: { seriesId: series.id, workId } },
-    create: { seriesId: series.id, workId, position },
-    update: { position },
-  });
-  return series;
 }
 
 export async function autoLinkSeries(book: {

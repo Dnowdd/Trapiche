@@ -14,6 +14,7 @@ describe("parseSeries", () => {
     ["(As Crônicas de Gelo e Fogo ; v. 3)", "As Crônicas de Gelo e Fogo", 3],
     ["Fundação - Livro 2", "Fundação", 2],
     ["Discworld 12.5", "Discworld", 12.5],
+    ["Prêmio 2010, 3", "Prêmio 2010", 3],
   ])("parses %s", (raw, name, position) => {
     expect(parseSeries(raw)).toEqual({ name, position });
   });
@@ -21,6 +22,17 @@ describe("parseSeries", () => {
   it("ignores series without a position", () => {
     expect(parseSeries("Coleção Clássicos")).toBeNull();
     expect(parseSeries("")).toBeNull();
+  });
+
+  it.each(["Coleção 2010", "Coleção (2010)", "Coleção 1.234"])(
+    "does not read part of a number as a position: %s",
+    (raw) => {
+      expect(parseSeries(raw)).toBeNull();
+    },
+  );
+
+  it("needs a name", () => {
+    expect(parseSeries("3")).toBeNull();
   });
 
   it("builds stable slugs", () => {

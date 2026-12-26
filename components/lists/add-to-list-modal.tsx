@@ -40,7 +40,7 @@ export default function AddToListModal({
   const [creating, setCreating] = useState(lists.length === 0);
   const [newTitle, setNewTitle] = useState("");
   const [visibility, setVisibility] = useState<Visibility>("PUBLIC");
-  const { pending, error, run } = useAction();
+  const { pending, error, setError, run } = useAction();
 
   const toggle = (l: ListOption) => {
     setBusy(l.id);
@@ -50,7 +50,10 @@ export default function AddToListModal({
           ? removeBookFromList(l.id, bookId)
           : addBookToList(l.id, bookId),
       () => setBusy(null),
-      () => setBusy(null),
+      (message) => {
+        setBusy(null);
+        setError(message);
+      },
     );
   };
 

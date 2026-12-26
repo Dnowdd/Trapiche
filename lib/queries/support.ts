@@ -18,14 +18,15 @@ type MessageRow = Awaited<
 >[number];
 
 export function toMessage(m: MessageRow) {
+  const author = m.author?.name ?? "Trapiche";
   return {
     id: m.id,
     body: m.body,
     staff: m.staff,
     authorId: m.authorId,
-    author: m.author.name,
-    image: m.author.image,
-    initials: initialsOf(m.author.name),
+    author,
+    image: m.author?.image ?? null,
+    initials: initialsOf(author),
     at: m.createdAt.toISOString(),
     time: fmtMessageTime(m.createdAt),
     attachments: m.attachments.map((a) => ({
@@ -39,6 +40,16 @@ export function toMessage(m: MessageRow) {
 
 export type TicketMessage = ReturnType<typeof toMessage>;
 
+async function messageCounts(ticketIds: string[]) {
+  if (!ticketIds.length) return new Map<string, number>();
+  const rows = await db.supportMessage.groupBy({
+    by: ["ticketId"],
+    where: { ticketId: { in: ticketIds } },
+    _count: true,
+  });
+  return new Map(rows.map((r) => [r.ticketId, r._count]));
+}
+
 function toSummary(
   t: {
     id: string;
@@ -48,8 +59,8 @@ function toSummary(
     status: TicketStatusId;
     lastMessageAt: Date;
     createdAt: Date;
-    _count: { messages: number };
   },
+  messages: number,
   unread: boolean,
 ) {
   return {
@@ -60,7 +71,7 @@ function toSummary(
     status: t.status,
     updated: fmtAgo(t.lastMessageAt),
     opened: fmtAgo(t.createdAt),
-    messages: t._count.messages,
+    messages,
     unread,
   };
 }
@@ -70,7 +81,6 @@ export async function getMyTickets(userId: string) {
     where: { userId },
     orderBy: { lastMessageAt: "desc" },
     include: {
-      _count: { select: { messages: true } },
       messages: {
         where: { staff: true },
         orderBy: { createdAt: "desc" },
@@ -79,9 +89,11 @@ export async function getMyTickets(userId: string) {
       },
     },
   });
+  const counts = await messageCounts(rows.map((t) => t.id));
   return rows.map((t) =>
     toSummary(
       t,
+      counts.get(t.id) ?? 0,
       t.messages[0] != null &&
         (t.userReadAt == null || t.messages[0].createdAt > t.userReadAt),
     ),
@@ -90,14 +102,20 @@ export async function getMyTickets(userId: string) {
 
 export type TicketSummary = Awaited<ReturnType<typeof getMyTickets>>[number];
 
-export async function getStaffTickets(status: TicketStatusId) {
+export const TICKETS_PAGE = 30;
+
+export async function getStaffTickets(
+  status: TicketStatusId,
+  { page = 0, oldest = false }: { page?: number; oldest?: boolean } = {},
+) {
+  const order = oldest ? "asc" : "desc";
   const rows = await db.supportTicket.findMany({
     where: { status },
-    orderBy: { lastMessageAt: status === "OPEN" ? "asc" : "desc" },
-    take: 200,
+    orderBy: [{ lastMessageAt: order }, { number: order }],
+    skip: page * TICKETS_PAGE,
+    take: TICKETS_PAGE,
     include: {
       user: { select: { name: true, handle: true, image: true } },
-      _count: { select: { messages: true } },
       messages: {
         where: { staff: false },
         orderBy: { createdAt: "desc" },
@@ -106,9 +124,11 @@ export async function getStaffTickets(status: TicketStatusId) {
       },
     },
   });
+  const counts = await messageCounts(rows.map((t) => t.id));
   return rows.map((t) => ({
     ...toSummary(
       t,
+      counts.get(t.id) ?? 0,
       t.messages[0] != null &&
         (t.staffReadAt == null || t.messages[0].createdAt > t.staffReadAt),
     ),
@@ -195,16 +215,23 @@ export async function markTicketRead(
   ticketId: string,
   userId: string,
   staff: boolean,
+  delivered: TicketMessage[],
 ) {
-  const now = new Date();
+  const last = delivered.at(-1);
+  if (!last) return;
+  const upTo = new Date(last.at);
+  const field = staff ? "staffReadAt" : "userReadAt";
   await Promise.all([
-    db.supportTicket.update({
-      where: { id: ticketId },
-      data: staff ? { staffReadAt: now } : { userReadAt: now },
+    db.supportTicket.updateMany({
+      where: {
+        id: ticketId,
+        OR: [{ [field]: null }, { [field]: { lt: upTo } }],
+      },
+      data: { [field]: upTo },
     }),
     db.notification.updateMany({
-      where: { userId, ticketId, readAt: null },
-      data: { readAt: now },
+      where: { userId, ticketId, readAt: null, createdAt: { lte: upTo } },
+      data: { readAt: new Date() },
     }),
   ]);
 }

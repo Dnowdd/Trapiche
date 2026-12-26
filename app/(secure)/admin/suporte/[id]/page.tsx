@@ -7,6 +7,7 @@ import { getTicket, markTicketRead } from "@/lib/queries/support";
 import { fmtJoined } from "@/lib/dates";
 import { TICKET_CATEGORIES } from "@/lib/support";
 import Avatar from "@/components/shared/avatar";
+import ReadSignal from "@/components/notifications/read-signal";
 import SupportShell from "@/components/support/shell";
 import ChatThread from "@/components/support/chat-thread";
 
@@ -23,7 +24,7 @@ export default async function StaffTicketPage({
   const ticket = await getTicket(id);
   if (!ticket) notFound();
   const staff = ticket.user.id !== session.user.id;
-  await markTicketRead(ticket.id, session.user.id, staff);
+  await markTicketRead(ticket.id, session.user.id, staff, ticket.messages);
   const u = ticket.user;
 
   return (
@@ -32,6 +33,7 @@ export default async function StaffTicketPage({
       title={ticket.subject}
       back={{ href: "/admin/suporte", label: "Tickets" }}
     >
+      <ReadSignal />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_260px] items-start">
         <ChatThread
           ticketId={ticket.id}

@@ -1,8 +1,17 @@
 import { db } from "../db";
-import { addDays, fmtAgo, fmtJoined, today } from "../dates";
+import { addDays, fmtAgo, fmtJoined, startOfDay, today } from "../dates";
+
+async function shelfCounts(userIds: string[]) {
+  const rows = await db.userBook.groupBy({
+    by: ["userId"],
+    where: { userId: { in: userIds }, status: { not: null } },
+    _count: true,
+  });
+  return new Map(rows.map((r) => [r.userId, r._count]));
+}
 
 export async function getAdminOverview() {
-  const weekAgo = addDays(today(), -7);
+  const weekAgo = startOfDay(addDays(today(), -7));
   const [
     users,
     newUsers,
@@ -32,17 +41,17 @@ export async function getAdminOverview() {
         image: true,
         createdAt: true,
         emailVerified: true,
-        _count: { select: { shelf: { where: { status: { not: null } } } } },
       },
     }),
   ]);
+  const shelves = await shelfCounts(recent.map((u) => u.id));
   return {
     stats: { users, newUsers, activeReaders, books, reviews },
     queues: { openTickets, openReports },
     recent: recent.map((u) => ({
       ...u,
       joined: fmtAgo(u.createdAt),
-      shelf: u._count.shelf,
+      shelf: shelves.get(u.id) ?? 0,
     })),
   };
 }
@@ -75,25 +84,27 @@ export async function searchUsers(query: string, page: number) {
         isAdmin: true,
         emailVerified: true,
         createdAt: true,
-        _count: {
-          select: {
-            shelf: { where: { status: { not: null } } },
-            reviews: true,
-            supportTickets: true,
-          },
-        },
       },
     }),
     db.user.count({ where }),
   ]);
+  const ids = rows.map((u) => u.id);
+  const byUser = { by: ["userId" as const], where: { userId: { in: ids } } };
+  const [shelves, reviews, tickets] = await Promise.all([
+    shelfCounts(ids),
+    db.review.groupBy({ ...byUser, _count: true }),
+    db.supportTicket.groupBy({ ...byUser, _count: true }),
+  ]);
+  const reviewCounts = new Map(reviews.map((r) => [r.userId, r._count]));
+  const ticketCounts = new Map(tickets.map((r) => [r.userId, r._count]));
   return {
     total,
     users: rows.map((u) => ({
       ...u,
       joined: fmtJoined(u.createdAt),
-      shelf: u._count.shelf,
-      reviews: u._count.reviews,
-      tickets: u._count.supportTickets,
+      shelf: shelves.get(u.id) ?? 0,
+      reviews: reviewCounts.get(u.id) ?? 0,
+      tickets: ticketCounts.get(u.id) ?? 0,
     })),
   };
 }

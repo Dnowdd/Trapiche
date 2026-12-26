@@ -1,10 +1,11 @@
 "use server";
 
 import { revalidate } from "../revalidate";
-import { expireBooks, expireQuote } from "../cache-tags";
+import { expireBooks, expireQuote, expireReview } from "../cache-tags";
 import { db } from "../db";
 import { fail, throttle, withUser } from "./result";
 import { REPORT_REASONS, type ReportReason } from "../report-reasons";
+import { lockUser } from "../shelf";
 
 export async function reportContent(input: {
   reviewId?: string;
@@ -39,7 +40,7 @@ export async function reportContent(input: {
             where: { id: input.quoteId, private: false },
             select: { userId: true },
           });
-    if (!target) fail("Esse conteúdo não existe mais.");
+    if (!target) fail("Esse conteúdo não existe mais.", "not_found");
     if (target.userId === userId)
       fail("Você não pode denunciar o próprio conteúdo.");
 
@@ -50,16 +51,13 @@ export async function reportContent(input: {
       commentId: input.commentId ?? null,
       quoteId: input.quoteId ?? null,
     };
-    if (await db.report.findFirst({ where })) return;
     const label = REPORT_REASONS[input.reason];
-    await db.report.create({
-      data: {
-        reporterId: userId,
-        reviewId: input.reviewId ?? null,
-        commentId: input.commentId ?? null,
-        quoteId: input.quoteId ?? null,
-        reason: details ? `${label}: ${details}` : label,
-      },
+    await db.$transaction(async (tx) => {
+      await lockUser(tx, userId);
+      if (await tx.report.count({ where })) return;
+      await tx.report.create({
+        data: { ...where, reason: details ? `${label}: ${details}` : label },
+      });
     });
   });
 }
@@ -70,7 +68,7 @@ async function withAdmin<T>(fn: (userId: string) => Promise<T>) {
       where: { id: userId },
       select: { isAdmin: true },
     });
-    if (!user?.isAdmin) fail("Sem permissão.");
+    if (!user?.isAdmin) fail("Sem permissão.", "forbidden");
     return fn(userId);
   });
 }
@@ -110,6 +108,7 @@ async function setHidden(
 }
 
 async function expireTarget(target: ReturnType<typeof targetOf>) {
+  if (target.reviewId) expireReview(target.reviewId);
   if (target.quoteId) {
     const quote = await db.quote.findUnique({
       where: { id: target.quoteId },
@@ -130,7 +129,7 @@ async function expireTarget(target: ReturnType<typeof targetOf>) {
           })
           .then((c) => c?.review ?? null)
       : null;
-  await expireBooks([review?.bookId]);
+  await expireBooks([review?.bookId], "purge");
 }
 
 export async function resolveReport(
@@ -139,7 +138,7 @@ export async function resolveReport(
 ) {
   return withAdmin(async () => {
     const report = await db.report.findUnique({ where: { id: reportId } });
-    if (!report) fail("Essa denúncia não existe mais.");
+    if (!report) fail("Essa denúncia não existe mais.", "not_found");
     const target = targetOf(report);
     const now = new Date();
     await db.$transaction(async (tx) => {
@@ -160,7 +159,7 @@ export async function resolveReport(
 export async function restoreContent(reportId: string) {
   return withAdmin(async () => {
     const report = await db.report.findUnique({ where: { id: reportId } });
-    if (!report) fail("Essa denúncia não existe mais.");
+    if (!report) fail("Essa denúncia não existe mais.", "not_found");
     const target = targetOf(report);
     await setHidden(db, target, null);
     await db.report.updateMany({

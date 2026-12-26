@@ -8,15 +8,15 @@ import {
   Eyebrow,
   fit,
   fmtNum,
-  Grain,
   initials,
   ogImage,
   OG_SIZE,
+  OG_TYPE,
   Wordmark,
 } from "@/lib/og";
 
 export const size = OG_SIZE;
-export const contentType = "image/png";
+export const contentType = OG_TYPE;
 export const alt = "Lista de livros no Trapiche";
 
 const SLOTS = [
@@ -49,6 +49,7 @@ export default async function Image({
       >
         <Wordmark size={72} color={C.ink} />
       </div>,
+      "reader",
     );
 
   const books = list.items.slice(0, 6).map((i) => i.book);
@@ -84,10 +85,8 @@ export default async function Image({
           position: "relative",
           background: C.cream,
           borderRadius: 34,
-          overflow: "hidden",
         }}
       >
-        <Grain opacity={0.04} />
         <div
           style={{
             width: 570,
@@ -209,5 +208,6 @@ export default async function Image({
         </div>
       </div>
     </div>,
+    "reader",
   );
 }

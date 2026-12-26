@@ -6,6 +6,7 @@ import Modal from "@/components/shared/modal";
 import { Button, FormError, TextInput } from "@/components/shared/form";
 import Switch from "@/components/shared/switch";
 import { toast } from "@/components/shared/toast";
+import { useConfirm } from "@/components/shared/use-confirm";
 import { useAction } from "@/components/reading/use-action";
 import { createTag, deleteTag, updateTag } from "@/lib/actions/tags";
 import { TAG_COLORS, TAG_NAME_MAX } from "@/lib/tags";
@@ -54,6 +55,7 @@ function TagRow({ tag }: { tag: Tag }) {
   const [isPrivate, setPrivate] = useState(tag.private);
   const { pending, error, run } = useAction();
   const removing = useAction();
+  const { confirm, confirmDialog } = useConfirm();
   const dirty =
     name !== tag.name || color !== tag.color || isPrivate !== tag.private;
 
@@ -75,13 +77,13 @@ function TagRow({ tag }: { tag: Tag }) {
           type="button"
           aria-label={`Apagar a tag ${tag.name}`}
           disabled={removing.pending}
-          onClick={() => {
-            if (
-              !window.confirm(
-                `Apagar a tag “${tag.name}”? Os livros continuam na estante.`,
-              )
-            )
-              return;
+          onClick={async () => {
+            const sure = await confirm({
+              title: `Apagar a tag “${tag.name}”?`,
+              description: "Os livros continuam na estante.",
+              confirmLabel: "Apagar tag",
+            });
+            if (!sure) return;
             removing.run(
               () => deleteTag(tag.id),
               () => toast("Tag apagada."),
@@ -119,6 +121,7 @@ function TagRow({ tag }: { tag: Tag }) {
           </Button>
         )}
       </div>
+      {confirmDialog}
     </li>
   );
 }

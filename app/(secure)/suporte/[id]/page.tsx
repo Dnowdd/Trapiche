@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireSession } from "@/lib/session";
 import { getTicket, markTicketRead } from "@/lib/queries/support";
 import { TICKET_CATEGORIES } from "@/lib/support";
+import ReadSignal from "@/components/notifications/read-signal";
 import SupportShell from "@/components/support/shell";
 import ChatThread from "@/components/support/chat-thread";
 
@@ -17,7 +18,7 @@ export default async function TicketPage({
   const session = await requireSession();
   const ticket = await getTicket(id);
   if (!ticket || ticket.user.id !== session.user.id) notFound();
-  await markTicketRead(ticket.id, session.user.id, false);
+  await markTicketRead(ticket.id, session.user.id, false, ticket.messages);
 
   return (
     <SupportShell
@@ -25,6 +26,7 @@ export default async function TicketPage({
       title={ticket.subject}
       back={{ href: "/suporte", label: "Meus tickets" }}
     >
+      <ReadSignal />
       <ChatThread
         ticketId={ticket.id}
         initialMessages={ticket.messages}

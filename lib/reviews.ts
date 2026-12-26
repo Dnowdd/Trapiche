@@ -11,10 +11,10 @@ export function parseReview(input: ReviewInput) {
   const rating = Number(input.rating);
   if (!Number.isInteger(rating * 2) || rating < 0.5 || rating > 5)
     fail("Escolha uma nota de meia a 5 estrelas.");
-  const text = typeof input.text === "string" ? input.text.trim() : "";
-  if (text.length > 5000)
+  const text = typeof input.text === "string" ? input.text.trim() : undefined;
+  if (text && text.length > 5000)
     fail("A resenha pode ter no máximo 5.000 caracteres.");
-  return { rating, text, spoiler: Boolean(text && input.spoiler) };
+  return { rating, text, spoiler: input.spoiler };
 }
 
 export async function upsertReview(
@@ -22,7 +22,7 @@ export async function upsertReview(
   userId: string,
   bookId: string,
   editionIds: string[],
-  { rating, text, spoiler }: ReturnType<typeof parseReview>,
+  { rating, ...input }: ReturnType<typeof parseReview>,
 ) {
   const existing =
     (await tx.review.findUnique({
@@ -32,6 +32,8 @@ export async function upsertReview(
       where: { userId, bookId: { in: editionIds } },
       orderBy: { updatedAt: "desc" },
     }));
+  const text = input.text ?? existing?.text ?? "";
+  const spoiler = Boolean(text && (input.spoiler ?? existing?.spoiler));
   const review = existing
     ? await tx.review.update({
         where: { id: existing.id },
@@ -58,4 +60,5 @@ export async function upsertReview(
       },
     });
   }
+  return review.id;
 }

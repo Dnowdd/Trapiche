@@ -8,6 +8,7 @@ import { getListPage } from "@/lib/queries/lists";
 import { getViewerId } from "@/lib/session";
 import ListActions from "./_components/list-actions";
 import { clip, itemListJsonLd, JsonLd } from "@/lib/seo";
+import AddBooks from "./_components/add-books";
 import RemoveItem from "./_components/remove-item";
 
 interface Props {
@@ -34,10 +35,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: `/lists/${list.id}` },
-    robots:
-      list.visibility === "PUBLIC"
-        ? undefined
-        : { index: false, follow: false },
+    ...(list.visibility !== "PUBLIC" && {
+      robots: { index: false, follow: false },
+    }),
     openGraph: { title, description, url: `/lists/${list.id}` },
     twitter: { card: "summary_large_image", title, description },
   };
@@ -142,17 +142,23 @@ export default async function ListPage({ params }: Props) {
           <ListActions list={list} />
         </section>
 
+        {list.viewer.isMember && (
+          <AddBooks
+            listId={list.id}
+            bookIds={list.items.map((i) => i.book.id)}
+          />
+        )}
         {list.items.length === 0 ? (
-          <div className="mt-10 border-[1.5px] border-dashed border-[rgba(var(--ink-rgb),0.22)] rounded-[18px] py-12 px-8 text-center">
-            <div className="text-[16px] font-semibold text-(--ink-2)">
-              Lista vazia por enquanto
+          !list.viewer.isMember && (
+            <div className="mt-10 border-[1.5px] border-dashed border-[rgba(var(--ink-rgb),0.22)] rounded-[18px] py-12 px-8 text-center">
+              <div className="text-[16px] font-semibold text-(--ink-2)">
+                Lista vazia por enquanto
+              </div>
+              <p className="m-0 mt-1.5 text-[13px] text-(--ink-4)">
+                Quem cuida dessa lista ainda não adicionou livros.
+              </p>
             </div>
-            <p className="m-0 mt-1.5 text-[13px] text-(--ink-4)">
-              {list.viewer.isMember
-                ? "Abra um livro (pela busca lá em cima) e use “Adicionar a uma lista”."
-                : "Quem cuida dessa lista ainda não adicionou livros."}
-            </p>
-          </div>
+          )
         ) : (
           <div className="mt-8 md:mt-10 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4.5 gap-y-6 sm:gap-y-8">
             {list.items.map((it) => (
@@ -175,7 +181,8 @@ export default async function ListPage({ params }: Props) {
                   </div>
                   {list.visibility === "SHARED" && (
                     <div className="font-mono text-[10px] text-(--ink-5) tracking-[0.04em]">
-                      por {it.addedBy} · {it.when}
+                      {it.addedBy && `por ${it.addedBy} · `}
+                      {it.when}
                     </div>
                   )}
                 </Link>

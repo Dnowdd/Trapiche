@@ -16,6 +16,20 @@ export async function notify(n: Notice) {
   await db.notification.create({ data: n }).catch(() => null);
 }
 
+export async function notifyOnce(n: Omit<Notice, "commentId" | "ticketId">) {
+  const { userId, actorId, kind, reviewId, listId } = n;
+  const told = await db.notification.count({
+    where: {
+      userId,
+      actorId,
+      kind,
+      reviewId: reviewId ?? null,
+      listId: listId ?? null,
+    },
+  });
+  if (!told) await notify(n);
+}
+
 export async function unnotify(n: Omit<Notice, "commentId">) {
   await db.notification
     .deleteMany({

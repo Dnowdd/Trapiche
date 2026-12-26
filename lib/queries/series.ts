@@ -17,7 +17,7 @@ type SeriesWorkRow = {
       coverUrl: string | null;
       publisher: string | null;
       language: string | null;
-      _count: { shelf: number };
+      readers: number;
     }[];
   };
 };
@@ -30,7 +30,7 @@ function pickEdition(row: SeriesWorkRow, preferId?: string) {
       (a, b) =>
         Number(Boolean(b.coverUrl)) - Number(Boolean(a.coverUrl)) ||
         Number(b.language === "pt") - Number(a.language === "pt") ||
-        b._count.shelf - a._count.shelf,
+        b.readers - a.readers,
     )[0] ??
     null
   );
@@ -46,7 +46,6 @@ const worksInclude = {
           select: {
             ...bookSummarySelect,
             language: true,
-            _count: { select: { shelf: true } },
           },
         },
       },
@@ -54,9 +53,37 @@ const worksInclude = {
   },
 } as const;
 
-const loadSeries = cache(async (where: { slug: string } | { id: string }) =>
-  db.series.findUnique({ where, include: { works: worksInclude } }),
-);
+const loadSeries = cache(async (where: { slug: string } | { id: string }) => {
+  const series = await db.series.findUnique({
+    where,
+    include: { works: worksInclude },
+  });
+  if (!series) return null;
+  const contested = series.works.flatMap((w) =>
+    w.work.books.length > 1 ? w.work.books.map((b) => b.id) : [],
+  );
+  const rows = contested.length
+    ? await db.userBook.groupBy({
+        by: ["bookId"],
+        where: { bookId: { in: contested } },
+        _count: true,
+      })
+    : [];
+  const readers = new Map(rows.map((r) => [r.bookId, r._count]));
+  return {
+    ...series,
+    works: series.works.map((w) => ({
+      ...w,
+      work: {
+        ...w.work,
+        books: w.work.books.map((b) => ({
+          ...b,
+          readers: readers.get(b.id) ?? 0,
+        })),
+      },
+    })),
+  };
+});
 
 async function viewerStatuses(viewerId: string | null, bookIds: string[]) {
   if (!viewerId || !bookIds.length) return new Map<string, ShelfStatus>();

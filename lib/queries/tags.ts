@@ -19,14 +19,19 @@ export async function getUserTags(userId: string, includePrivate: boolean) {
   const tags = await db.tag.findMany({
     where: { userId, ...(includePrivate ? {} : { private: false }) },
     orderBy: { name: "asc" },
-    select: {
-      ...tagSelect,
-      _count: {
-        select: { books: { where: { userBook: { status: { not: null } } } } },
-      },
-    },
+    select: tagSelect,
   });
-  return tags.map(({ _count, ...t }) => ({ ...t, count: _count.books }));
+  if (!tags.length) return [];
+  const rows = await db.userBookTag.groupBy({
+    by: ["tagId"],
+    where: {
+      tagId: { in: tags.map((t) => t.id) },
+      userBook: { userId, status: { not: null } },
+    },
+    _count: true,
+  });
+  const counts = new Map(rows.map((r) => [r.tagId, r._count]));
+  return tags.map((t) => ({ ...t, count: counts.get(t.id) ?? 0 }));
 }
 
 export async function getBookTags(bookId: string, viewerId: string | null) {

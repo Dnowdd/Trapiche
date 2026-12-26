@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import NotificationRow from "@/components/notifications/notification-row";
+import ReadSignal from "@/components/notifications/read-signal";
 import { db } from "@/lib/db";
 import { getNotifications } from "@/lib/queries/notifications";
 import { requireSession } from "@/lib/session";
@@ -9,16 +10,22 @@ export const metadata: Metadata = { title: "Notificações" };
 export default async function NotificationsPage() {
   const session = await requireSession();
   const { items } = await getNotifications(session.user.id, 100);
-  await db.notification.updateMany({
-    where: { userId: session.user.id, readAt: null },
-    data: { readAt: new Date() },
-  });
+  if (items.length)
+    await db.notification.updateMany({
+      where: {
+        userId: session.user.id,
+        readAt: null,
+        createdAt: { lte: new Date(items[0].at) },
+      },
+      data: { readAt: new Date() },
+    });
 
   return (
     <div
       data-responsive
       className="bg-(--cream) rounded-[22px] md:rounded-[30px] border-8 md:border-15 border-(--yellow) mx-2 md:mx-3.75 overflow-hidden"
     >
+      <ReadSignal />
       <div className="max-w-180 pt-7 md:pt-10 px-4 sm:px-8 lg:px-18.75 pb-12 md:pb-15">
         <div className="font-mono text-[11px] text-(--ink-4) tracking-[0.06em] uppercase">
           Sua conta

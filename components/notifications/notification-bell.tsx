@@ -12,10 +12,13 @@ import {
   loadNotifications,
   markNotificationsRead,
 } from "@/lib/actions/notifications";
+import { startPolling } from "@/lib/polling";
 import type { NotificationItem } from "@/lib/queries/notifications";
 import NotificationRow from "./notification-row";
+import { onNotificationsRead } from "./read-signal";
 
-const POLL_MS = 60_000;
+const POLL_MS = 3 * 60_000;
+const RETURN_GAP_MS = 30_000;
 
 export default function NotificationBell() {
   const [items, setItems] = useState<NotificationItem[] | null>(null);
@@ -23,30 +26,38 @@ export default function NotificationBell() {
 
   const refresh = useCallback(async () => {
     const res = await loadNotifications(10).catch(() => null);
-    if (res?.ok && res.data) {
-      setItems(res.data.items);
-      setUnread(res.data.unread);
-    }
+    if (!res?.ok || !res.data) return null;
+    setItems(res.data.items);
+    setUnread(res.data.unread);
+    return res.data;
   }, []);
 
+  const open = async () => {
+    const data = await refresh();
+    if (!data?.unread) return;
+    setUnread(0);
+    markNotificationsRead(data.items[0].at).catch(() => null);
+  };
+
   useEffect(() => {
-    const first = setTimeout(refresh, 0);
-    const timer = setInterval(refresh, POLL_MS);
+    const poller = startPolling(
+      async () => {
+        await refresh();
+        return "quiet";
+      },
+      { min: POLL_MS, max: POLL_MS, gap: RETURN_GAP_MS },
+    );
+    const first = setTimeout(poller.now, 0);
+    const forget = onNotificationsRead(poller.now);
     return () => {
       clearTimeout(first);
-      clearInterval(timer);
+      forget();
+      poller.end();
     };
   }, [refresh]);
 
   return (
-    <DropdownMenu
-      onOpenChange={(open) => {
-        if (open && unread > 0) {
-          setUnread(0);
-          markNotificationsRead().catch(() => null);
-        }
-      }}
-    >
+    <DropdownMenu onOpenChange={(opening) => opening && open()}>
       <DropdownMenuTrigger
         aria-label={
           unread ? `Notificações, ${unread} não lidas` : "Notificações"

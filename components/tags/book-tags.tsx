@@ -9,6 +9,7 @@ import {
 } from "react";
 import { Plus, Check } from "lucide-react";
 import { toast } from "@/components/shared/toast";
+import { settle } from "@/components/reading/use-action";
 import { createTag, setBookTags } from "@/lib/actions/tags";
 import type { BookTags as BookTagsData, TagItem } from "@/lib/queries/tags";
 import { MAX_TAGS_PER_BOOK, TAG_COLORS } from "@/lib/tags";
@@ -21,13 +22,18 @@ export default function BookTags({ data }: { data: BookTagsData }) {
   const [query, setQuery] = useState("");
   const [, start] = useTransition();
   const ref = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
     const close = (e: MouseEvent) => {
       if (!ref.current?.contains(e.target as Node)) setOpen(false);
     };
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      trigger.current?.focus();
+    };
     document.addEventListener("mousedown", close);
     document.addEventListener("keydown", esc);
     return () => {
@@ -39,7 +45,7 @@ export default function BookTags({ data }: { data: BookTagsData }) {
   const save = (next: string[]) =>
     start(async () => {
       setSelected(next);
-      const res = await setBookTags(data.shelfBookId, next);
+      const res = await settle(() => setBookTags(data.shelfBookId, next));
       if (!res.ok) toast(res.error);
     });
 
@@ -60,10 +66,12 @@ export default function BookTags({ data }: { data: BookTagsData }) {
 
   const create = () =>
     start(async () => {
-      const res = await createTag({
-        name: term,
-        color: TAG_COLORS[tags.length % TAG_COLORS.length],
-      });
+      const res = await settle(() =>
+        createTag({
+          name: term,
+          color: TAG_COLORS[tags.length % TAG_COLORS.length],
+        }),
+      );
       if (!res.ok || !res.data) return toast(res.ok ? "Erro." : res.error);
       const tag = res.data;
       setTags((prev) =>
@@ -75,7 +83,7 @@ export default function BookTags({ data }: { data: BookTagsData }) {
       if (!selected.includes(tag.id)) {
         const next = [...selected, tag.id];
         setSelected(next);
-        const saved = await setBookTags(data.shelfBookId, next);
+        const saved = await settle(() => setBookTags(data.shelfBookId, next));
         if (!saved.ok) toast(saved.error);
       }
     });
@@ -101,6 +109,7 @@ export default function BookTags({ data }: { data: BookTagsData }) {
       ))}
       <div className="relative">
         <button
+          ref={trigger}
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
@@ -115,6 +124,7 @@ export default function BookTags({ data }: { data: BookTagsData }) {
               autoFocus
               value={query}
               maxLength={32}
+              aria-label="Buscar ou criar tag"
               placeholder="Buscar ou criar tag…"
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {

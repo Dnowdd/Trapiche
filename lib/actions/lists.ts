@@ -1,11 +1,11 @@
 "use server";
 
 import { revalidate } from "../revalidate";
-import { expireBooks, expireListBooks } from "../cache-tags";
+import { expireBooks, expireList, expireListBooks } from "../cache-tags";
 import { db } from "../db";
 import { ensureBook } from "../books";
 import { fail, throttle, withUser } from "./result";
-import { notify, unnotify } from "../notifications";
+import { notify, notifyOnce, unnotify } from "../notifications";
 import type { ListVisibility } from "../generated/prisma/client";
 
 const VISIBILITIES: ListVisibility[] = ["PUBLIC", "PRIVATE", "SHARED"];
@@ -34,15 +34,23 @@ async function membership(listId: string, userId: string) {
     where: { id: listId },
     include: { members: { where: { userId } } },
   });
-  if (!list) fail("Essa lista não existe mais.");
-  return { list, member: list.members[0] ?? null };
+  const member = list?.members[0] ?? null;
+  if (!list || (!member && list.visibility !== "PUBLIC"))
+    fail("Essa lista não existe mais.", "not_found");
+  return { list, member };
 }
 
 async function requireOwner(listId: string, userId: string) {
   const { list } = await membership(listId, userId);
-  if (list.ownerId !== userId) fail("Só quem criou a lista pode fazer isso.");
+  if (list.ownerId !== userId)
+    fail("Só quem criou a lista pode fazer isso.", "forbidden");
   return list;
 }
+
+const dropInvites = (listId: string, userId: string) =>
+  db.notification.deleteMany({
+    where: { listId, userId, kind: "LIST_MEMBER_ADDED" },
+  });
 
 export async function createList(input: {
   title: string;
@@ -83,12 +91,17 @@ export async function updateList(
         await tx.listMember.deleteMany({
           where: { listId, role: "EDITOR" },
         });
+        await tx.notification.deleteMany({
+          where: { listId, kind: "LIST_MEMBER_ADDED" },
+        });
       }
       if (data.visibility !== "PUBLIC") {
         await tx.listFollow.deleteMany({ where: { listId } });
       }
     });
-    await expireListBooks(listId);
+    expireList(listId);
+    if (list.visibility !== "PUBLIC" && data.visibility === "PUBLIC")
+      await expireListBooks(listId);
     revalidate();
   });
 }
@@ -96,8 +109,8 @@ export async function updateList(
 export async function deleteList(listId: string) {
   return withUser(async (userId) => {
     await requireOwner(listId, userId);
-    await expireListBooks(listId);
     await db.list.delete({ where: { id: listId } });
+    expireList(listId);
   });
 }
 
@@ -105,7 +118,7 @@ export async function addBookToList(listId: string, bookId: string) {
   return withUser(async (userId) => {
     await throttle(userId, "list-item", 200, 3_600_000);
     const { list, member } = await membership(listId, userId);
-    if (!member) fail("Você não pode editar essa lista.");
+    if (!member) fail("Você não pode editar essa lista.", "forbidden");
     await ensureBook(bookId);
     const exists = await db.listItem.findUnique({
       where: { listId_bookId: { listId, bookId } },
@@ -121,6 +134,7 @@ export async function addBookToList(listId: string, bookId: string) {
         data: { userId, bookId, listId, kind: "ADDED_TO_LIST" },
       }),
     ]);
+    expireList(listId);
     await expireBooks([bookId]);
     revalidate();
   });
@@ -129,7 +143,7 @@ export async function addBookToList(listId: string, bookId: string) {
 export async function removeBookFromList(listId: string, bookId: string) {
   return withUser(async (userId) => {
     const { member } = await membership(listId, userId);
-    if (!member) fail("Você não pode editar essa lista.");
+    if (!member) fail("Você não pode editar essa lista.", "forbidden");
     await db.$transaction([
       db.listItem.deleteMany({ where: { listId, bookId } }),
       db.activity.deleteMany({
@@ -140,6 +154,7 @@ export async function removeBookFromList(listId: string, bookId: string) {
         data: { updatedAt: new Date() },
       }),
     ]);
+    expireList(listId);
     await expireBooks([bookId]);
     revalidate();
   });
@@ -162,8 +177,6 @@ export async function toggleListFollow(listId: string) {
   return withUser(async (userId) => {
     const { list, member } = await membership(listId, userId);
     if (member) fail("Você já faz parte dessa lista.");
-    if (list.visibility !== "PUBLIC")
-      fail("Só dá para seguir listas públicas.");
     const key = { listId_userId: { listId, userId } };
     const following = await db.listFollow.findUnique({ where: key });
     const notice = {
@@ -177,9 +190,9 @@ export async function toggleListFollow(listId: string) {
       await unnotify(notice);
     } else {
       await db.listFollow.create({ data: { listId, userId } });
-      await notify(notice);
+      await notifyOnce(notice);
     }
-    await expireListBooks(listId);
+    expireList(listId);
     revalidate();
     return { following: !following };
   });
@@ -187,12 +200,14 @@ export async function toggleListFollow(listId: string) {
 
 export async function addCollaborator(listId: string, handle: string) {
   return withUser(async (userId) => {
+    await throttle(userId, "list-invite", 30, 3_600_000);
     const list = await requireOwner(listId, userId);
     if (list.visibility !== "SHARED")
       fail("Mude a lista para compartilhada para convidar pessoas.");
     const clean = String(handle ?? "")
       .trim()
-      .replace(/^@/, "");
+      .replace(/^@/, "")
+      .toLowerCase();
     if (!clean) fail("Informe o @ da pessoa.");
     const user = await db.user.findUnique({
       where: { handle: clean },
@@ -200,20 +215,20 @@ export async function addCollaborator(listId: string, handle: string) {
     });
     if (!user) fail(`Não encontramos ninguém com o usuário @${clean}.`);
     if (user.id === userId) fail("Você já é dono dessa lista.");
-    await db.$transaction([
-      db.listMember.upsert({
-        where: { listId_userId: { listId, userId: user.id } },
-        create: { listId, userId: user.id, role: "EDITOR" },
-        update: {},
+    const [added] = await db.$transaction([
+      db.listMember.createMany({
+        data: { listId, userId: user.id, role: "EDITOR" },
+        skipDuplicates: true,
       }),
       db.listFollow.deleteMany({ where: { listId, userId: user.id } }),
     ]);
-    await notify({
-      userId: user.id,
-      actorId: userId,
-      kind: "LIST_MEMBER_ADDED",
-      listId,
-    });
+    if (added.count)
+      await notify({
+        userId: user.id,
+        actorId: userId,
+        kind: "LIST_MEMBER_ADDED",
+        listId,
+      });
     revalidate();
   });
 }
@@ -222,23 +237,30 @@ export async function removeCollaborator(listId: string, memberId: string) {
   return withUser(async (userId) => {
     const { list } = await membership(listId, userId);
     if (list.ownerId !== userId && memberId !== userId)
-      fail("Só quem criou a lista pode remover pessoas.");
+      fail("Só quem criou a lista pode remover pessoas.", "forbidden");
     if (memberId === list.ownerId)
       fail("O dono não pode sair da própria lista.");
-    await db.listMember.deleteMany({
-      where: { listId, userId: memberId, role: "EDITOR" },
-    });
+    await db.$transaction([
+      db.listMember.deleteMany({
+        where: { listId, userId: memberId, role: "EDITOR" },
+      }),
+      dropInvites(listId, memberId),
+    ]);
     revalidate();
   });
 }
 
 export async function leaveList(listId: string) {
   return withUser(async (userId) => {
-    const { list, member } = await membership(listId, userId);
-    if (!member) return;
-    if (list.ownerId === userId) fail("O dono não pode sair da própria lista.");
-    await db.listMember.delete({
+    const member = await db.listMember.findUnique({
       where: { listId_userId: { listId, userId } },
+      select: { role: true },
     });
+    if (member?.role === "OWNER")
+      fail("O dono não pode sair da própria lista.");
+    await db.$transaction([
+      db.listMember.deleteMany({ where: { listId, userId, role: "EDITOR" } }),
+      dropInvites(listId, userId),
+    ]);
   });
 }

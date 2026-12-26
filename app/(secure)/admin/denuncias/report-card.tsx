@@ -65,8 +65,8 @@ export default function ReportCard({
       <ul className="m-0 mb-4 p-0 list-none flex flex-col gap-1.5 border-t border-(--rule) pt-3">
         {r.reasons.map((x, i) => (
           <li key={i} className="text-[12px] text-(--ink-3)">
-            <strong className="text-(--ink-2)">{x.reason}</strong> · por @
-            {x.by.handle} · {x.when}
+            <strong className="text-(--ink-2)">{x.reason}</strong> · por{" "}
+            {x.by ? `@${x.by.handle}` : "conta excluída"} · {x.when}
           </li>
         ))}
       </ul>

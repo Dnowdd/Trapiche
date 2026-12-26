@@ -18,7 +18,7 @@ const SecureLayout = ({ children }: { children: React.ReactNode }) => {
   return (
     <>
       <SiteHeader />
-      <main className="flex-1">
+      <main id="conteudo" tabIndex={-1} className="flex-1 outline-none">
         <Suspense>
           <SessionGate>{children}</SessionGate>
         </Suspense>

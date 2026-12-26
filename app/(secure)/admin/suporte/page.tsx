@@ -3,7 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireSession } from "@/lib/session";
 import { isAdmin } from "@/lib/queries/reports";
-import { getStaffCounts, getStaffTickets } from "@/lib/queries/support";
+import {
+  getStaffCounts,
+  getStaffTickets,
+  TICKETS_PAGE,
+} from "@/lib/queries/support";
+import Pager, { pageIndex } from "@/components/support/pager";
 import SupportShell from "@/components/support/shell";
 import TicketRow from "@/components/support/ticket-row";
 
@@ -15,19 +20,33 @@ const TABS = [
   { status: "CLOSED", label: "Fechados" },
 ] as const;
 
+const ORDERS = [
+  { oldest: false, label: "Mais recentes" },
+  { oldest: true, label: "Mais antigos" },
+] as const;
+
 export default async function StaffSupportPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; ordem?: string; p?: string }>;
 }) {
   const session = await requireSession();
   if (!(await isAdmin(session.user.id))) notFound();
-  const { status: raw } = await searchParams;
+  const { status: raw, ordem, p } = await searchParams;
   const status = TABS.find((t) => t.status === raw)?.status ?? "OPEN";
+  const oldest = ordem === "antigos";
+  const page = pageIndex(p);
   const [tickets, counts] = await Promise.all([
-    getStaffTickets(status),
+    getStaffTickets(status, { page, oldest }),
     getStaffCounts(),
   ]);
+  const total = counts[status];
+  const href = (next: { oldest?: boolean; page?: number }) => {
+    const params = new URLSearchParams({ status });
+    if (next.oldest ?? oldest) params.set("ordem", "antigos");
+    if (next.page) params.set("p", String(next.page));
+    return `/admin/suporte?${params}`;
+  };
 
   return (
     <SupportShell eyebrow="Administração" title="Tickets de suporte">
@@ -47,11 +66,44 @@ export default async function StaffSupportPage({
           </Link>
         ))}
       </nav>
+      {total > 1 && (
+        <div className="mb-3 flex items-center justify-between gap-3 flex-wrap text-[12px]">
+          <span className="font-mono text-[11px] text-(--ink-4)">
+            {total.toLocaleString("pt-BR")} tickets
+          </span>
+          <nav aria-label="Ordem" className="flex gap-3">
+            {ORDERS.map((o) => (
+              <Link
+                prefetch={false}
+                key={o.label}
+                href={href({ oldest: o.oldest })}
+                aria-current={o.oldest === oldest ? "true" : undefined}
+                className="text-(--ink-4) hover:text-(--ink-2) aria-[current=true]:font-semibold aria-[current=true]:text-(--ink-2)"
+              >
+                {o.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+      )}
       {tickets.length === 0 ? (
         <p className="text-[14px] text-(--ink-3)">
-          {status === "OPEN"
-            ? "Nenhum ticket esperando resposta. Caixa zerada!"
-            : "Nada por aqui."}
+          {total > 0 ? (
+            <>
+              Essa página não existe mais.{" "}
+              <Link
+                prefetch={false}
+                href={href({})}
+                className="font-semibold text-(--ink-2) underline"
+              >
+                Voltar ao início da fila
+              </Link>
+            </>
+          ) : status === "OPEN" ? (
+            "Nenhum ticket esperando resposta. Caixa zerada!"
+          ) : (
+            "Nada por aqui."
+          )}
         </p>
       ) : (
         <div className="rounded-[18px] border border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) overflow-hidden">
@@ -65,6 +117,11 @@ export default async function StaffSupportPage({
           ))}
         </div>
       )}
+      <Pager
+        page={page}
+        pages={Math.ceil(total / TICKETS_PAGE)}
+        href={(n) => href({ page: n })}
+      />
     </SupportShell>
   );
 }
