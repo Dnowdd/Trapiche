@@ -3,17 +3,24 @@ import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { getViewerId } from "@/lib/session";
 import {
-  getAvaliacoes,
-  getCurtidas,
+  findHandle,
   getDiario,
-  getEstante,
   getInicio,
+  getLikesPage,
   getListas,
+  getPile,
   getProfile,
-  getReadingNow,
+  getProfileCard,
+  getProfileQuotesPage,
+  getReadingOptions,
+  getReviewsPage,
+  getShelfPage,
+  SHELF_LABEL,
   type ProfileData,
+  type ShelfSort,
   type Tab,
 } from "@/lib/queries/profile";
+import type { ShelfStatus } from "@/lib/generated/prisma/client";
 import { profileJsonLd, JsonLd } from "@/lib/seo";
 import { getGoal } from "@/lib/queries/stats";
 import { today } from "@/lib/dates";
@@ -26,7 +33,6 @@ import AvaliacoesTab from "./_components/avaliacoes-tab";
 import ListasTab from "./_components/listas-tab";
 import CurtidasTab from "./_components/curtidas-tab";
 import CitacoesTab from "./_components/citacoes-tab";
-import { getProfileQuotes } from "@/lib/queries/quotes";
 import { getUserTags } from "@/lib/queries/tags";
 import { getChallenges } from "@/lib/queries/challenges";
 import { TabSkeleton } from "./_components/skeletons";
@@ -45,41 +51,74 @@ interface Props {
     visitante?: string;
     tag?: string;
     sortear?: string;
+    busca?: string;
+    ordem?: string;
+    livro?: string;
+    ano?: string;
+    nota?: string;
+    pagina?: string;
   }>;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { handle } = await params;
-  const profile = await getProfile(handle, null);
-  if (!profile) return {};
-  const title = `${profile.user.name} (@${profile.user.handle})`;
-  const description = profileDescription(profile);
+  const card = await getProfileCard(handle);
+  if (!card) return {};
+  const title = `${card.name} (@${card.handle})`;
+  const description = cardDescription(card);
   return {
     title,
     description,
-    alternates: { canonical: `/u/${profile.user.handle}` },
-    robots: profile.access.indexable
-      ? undefined
-      : { index: false, follow: false },
+    alternates: { canonical: `/u/${card.handle}` },
+    robots: card.indexable ? undefined : { index: false, follow: false },
     openGraph: {
       type: "profile",
       title,
       description,
-      url: `/u/${profile.user.handle}`,
-      username: profile.user.handle,
+      url: `/u/${card.handle}`,
+      username: card.handle,
     },
     twitter: { card: "summary_large_image", title, description },
   };
 }
 
-function profileDescription(profile: ProfileData) {
-  if (!profile.access.canView)
-    return `${profile.user.name} está no Trapiche, o diário de leituras.`;
-  if (profile.user.bio) return profile.user.bio.slice(0, 200);
-  const read = profile.stats.find((s) => s.label === "lidos")?.value;
-  return read
-    ? `${profile.user.name} já leu ${read} ${read === 1 ? "livro" : "livros"}. Veja a estante, as resenhas e as listas no Trapiche.`
-    : `Leituras, resenhas e listas de ${profile.user.name} no Trapiche.`;
+function cardDescription(
+  card: NonNullable<Awaited<ReturnType<typeof getProfileCard>>>,
+) {
+  if (!card.canView)
+    return `${card.name} está no Trapiche, o diário de leituras.`;
+  if (card.bio) return card.bio.slice(0, 200);
+  return card.read
+    ? `${card.name} já leu ${card.read} ${card.read === 1 ? "livro" : "livros"}. Veja a estante, as resenhas e as listas no Trapiche.`
+    : `Leituras, resenhas e listas de ${card.name} no Trapiche.`;
+}
+
+const MAX_PAGE = 10_000;
+
+const SHELF_SORTS: ShelfSort[] = [
+  "recent",
+  "added",
+  "finished",
+  "rating",
+  "title",
+  "author",
+];
+
+const whole = (value: unknown, max: number) => {
+  const n = Number(value);
+  return Number.isInteger(n) && n > 0 && n <= max ? n : undefined;
+};
+
+const text = (value: unknown) => (typeof value === "string" ? value : "");
+
+function shelfStatus(wanted: unknown, shelf: Record<ShelfStatus, number>) {
+  const statuses = Object.keys(SHELF_LABEL) as ShelfStatus[];
+  return (
+    statuses.find((s) => s === wanted) ??
+    (shelf.READ > 0 ? "READ" : null) ??
+    statuses.find((s) => shelf[s] > 0) ??
+    "READ"
+  );
 }
 
 const LEGACY_TABS: Record<string, string> = {
@@ -95,12 +134,14 @@ async function TabContent({
   handle,
   profile,
   viewerId,
+  preview,
 }: {
   tab: Tab;
   sp: SearchParams;
   handle: string;
   profile: ProfileData;
   viewerId: string | null;
+  preview: boolean;
 }) {
   const uid = profile.user.id;
   const owner = profile.isOwner;
@@ -108,14 +149,16 @@ async function TabContent({
 
   switch (tab) {
     case "inicio": {
-      const pages = Math.min(20, Math.max(0, Number(sp.historico) || 0));
+      const pages = whole(sp.historico, 20) ?? 0;
       const full = pages > 0;
       const [data, goal, challenges, tags] = await Promise.all([
         getInicio(uid, viewerId, full ? pages * 30 : 8, sections),
         full || !sections.goal
           ? Promise.resolve(null)
           : getGoal(uid, today().getUTCFullYear()),
-        full || !sections.goal ? Promise.resolve([]) : getChallenges(uid),
+        full || !sections.goal
+          ? Promise.resolve([])
+          : getChallenges(uid, { isOwner: owner }),
         owner ? getUserTags(uid, true) : Promise.resolve([]),
       ]);
       return (
@@ -130,26 +173,47 @@ async function TabContent({
           isOwner={owner}
           page={pages}
           openGoal={owner && sp.meta === "1"}
+          preview={preview}
         />
       );
     }
-    case "estante":
+    case "estante": {
+      const tags = await getUserTags(uid, owner);
+      const tag = tags.find((t) => t.id === sp.tag)?.id ?? null;
+      const status = shelfStatus(sp.status, profile.shelf!);
+      const search = text(sp.busca).trim().slice(0, 100);
+      const sort = SHELF_SORTS.find((s) => s === sp.ordem) ?? "recent";
+      const [data, pile] = await Promise.all([
+        getShelfPage(uid, owner, {
+          status,
+          tag,
+          search,
+          sort,
+          page: whole(sp.pagina, MAX_PAGE),
+        }),
+        owner && sp.sortear === "1" ? getPile(uid) : null,
+      ]);
       return (
         <EstanteTab
-          items={await getEstante(uid, owner)}
-          tags={await getUserTags(uid, owner)}
-          initialTag={sp.tag}
-          autoPick={profile.isOwner && sp.sortear === "1"}
-          initial={sp.status}
+          data={data}
+          shelf={profile.shelf!}
+          tags={tags}
+          status={status}
+          tag={tag}
+          search={search}
+          sort={sort}
           handle={handle}
           isOwner={owner}
+          preview={preview}
+          pile={pile}
         />
       );
+    }
     case "diario": {
-      const limit = Math.min(500, Math.max(20, Number(sp.entradas) || 20));
+      const limit = Math.max(20, whole(sp.entradas, 500) ?? 20);
       const [data, reading] = await Promise.all([
-        getDiario(uid, limit),
-        owner ? getReadingNow(uid) : Promise.resolve([]),
+        getDiario(uid, limit, owner),
+        owner ? getReadingOptions(uid) : Promise.resolve([]),
       ]);
       return (
         <DiarioTab
@@ -157,24 +221,26 @@ async function TabContent({
           isOwner={owner}
           handle={handle}
           limit={limit}
-          readingBooks={reading.map((r) => ({
-            id: r.book.id,
-            title: r.book.title,
-            currentPage: r.currentPage,
-            pageCount: r.pageCount,
-            format: r.format,
-            progressPercent: r.progressPercent,
-            audioPosition: r.audioPosition,
-            audioLength: r.audioLength,
-          }))}
+          readingBooks={reading}
+          preview={preview}
         />
       );
     }
     case "avaliacoes":
       return (
         <AvaliacoesTab
-          items={await getAvaliacoes(uid, owner)}
+          data={await getReviewsPage(
+            uid,
+            { isOwner: owner, showDays: sections.diary },
+            {
+              year: whole(sp.ano, 9999),
+              rating: Number(sp.nota) || undefined,
+              page: whole(sp.pagina, MAX_PAGE),
+            },
+          )}
+          handle={handle}
           isOwner={owner}
+          preview={preview}
         />
       );
     case "listas":
@@ -182,12 +248,27 @@ async function TabContent({
         <ListasTab items={await getListas(uid, viewerId)} isOwner={owner} />
       );
     case "curtidas":
-      return <CurtidasTab items={await getCurtidas(uid)} />;
+      return (
+        <CurtidasTab
+          data={await getLikesPage(uid, {
+            year: whole(sp.ano, 9999),
+            page: whole(sp.pagina, MAX_PAGE),
+          })}
+          handle={handle}
+          isOwner={owner}
+          preview={preview}
+        />
+      );
     case "citacoes":
       return (
         <CitacoesTab
-          items={await getProfileQuotes(uid, owner)}
+          data={await getProfileQuotesPage(uid, owner, {
+            bookId: text(sp.livro) || undefined,
+            page: whole(sp.pagina, MAX_PAGE),
+          })}
+          handle={handle}
           isOwner={owner}
+          preview={preview}
           loggedIn={viewerId != null}
         />
       );
@@ -201,7 +282,16 @@ export default async function ProfilePage({ params, searchParams }: Props) {
     redirect(`/u/${handle}?tab=${LEGACY_TABS[sp.tab]}`);
   const realViewerId = await getViewerId();
   const own = await getProfile(handle, realViewerId);
-  if (!own) notFound();
+  if (!own) {
+    const match = await findHandle(handle);
+    if (!match || match === handle) notFound();
+    const query = new URLSearchParams(
+      Object.entries(sp).filter((e): e is [string, string] => {
+        return typeof e[1] === "string";
+      }),
+    ).toString();
+    redirect(`/u/${match}${query && `?${query}`}`);
+  }
   const preview = own.isOwner && sp.visitante === "1";
   const viewerId = preview ? null : realViewerId;
   const profile = preview ? (await getProfile(handle, null))! : own;
@@ -241,16 +331,14 @@ export default async function ProfilePage({ params, searchParams }: Props) {
         className="pt-7 md:pt-9 px-4 sm:px-8 lg:px-15 pb-12 md:pb-15"
         data-screen-label={`Tab: ${tab}`}
       >
-        <Suspense
-          key={JSON.stringify({ tab, ...sp })}
-          fallback={<TabSkeleton tab={tab} />}
-        >
+        <Suspense key={tab} fallback={<TabSkeleton tab={tab} />}>
           <TabContent
             tab={tab}
             sp={sp}
             handle={handle}
             profile={profile}
             viewerId={viewerId}
+            preview={preview}
           />
         </Suspense>
       </div>

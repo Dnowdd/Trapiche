@@ -1,13 +1,15 @@
 "use client";
 
-import { Turtle, Zap } from "lucide-react";
+import { Pencil, Turtle, Zap } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import BookCover from "@/components/shared/book-cover";
 import LogSessionModal, {
   type ReadingOption,
 } from "@/components/reading/log-session-modal";
+import { profileHref } from "./filters";
 import type { getDiario } from "@/lib/queries/profile";
+import { cn } from "@/lib/utils";
 
 type Data = Awaited<ReturnType<typeof getDiario>>;
 
@@ -262,7 +264,13 @@ function Heatmap({ data }: { data: Data }) {
         )}
       </div>
 
-      <div ref={scroller} className="overflow-x-auto pb-1">
+      <div
+        ref={scroller}
+        role="region"
+        aria-label={`Calendário de leitura de ${year}. Use as setas para rolar.`}
+        tabIndex={0}
+        className="overflow-x-auto pb-1 rounded-md outline-offset-4 focus-visible:outline-2 focus-visible:outline-(--ink-3)"
+      >
         <div className="flex mb-1.5 pl-5.5 font-mono text-[10px] text-(--ink-4) tracking-[0.04em]">
           {MONTHS.map((m) => (
             <span key={m} className="w-[calc((13px+3px)*4.33)] shrink-0">
@@ -331,14 +339,17 @@ export default function DiarioTab({
   handle,
   limit,
   readingBooks,
+  preview,
 }: {
   data: Data;
   isOwner: boolean;
   handle: string;
   limit: number;
+  preview: boolean;
   readingBooks: ReadingOption[];
 }) {
   const [logging, setLogging] = useState(false);
+  const [editing, setEditing] = useState<Data["entries"][number] | null>(null);
 
   return (
     <>
@@ -373,7 +384,12 @@ export default function DiarioTab({
         ) : (
           data.entries.map((e) => (
             <div
-              className="grid grid-cols-[44px_1fr_auto] sm:grid-cols-[130px_60px_1fr_auto] gap-3 sm:gap-5.5 items-center py-3.5 border-b border-(--rule) last:border-b-0"
+              className={cn(
+                "grid gap-3 sm:gap-5.5 items-center py-3.5 border-b border-(--rule) last:border-b-0",
+                isOwner
+                  ? "grid-cols-[44px_1fr_auto_auto] sm:grid-cols-[130px_60px_1fr_auto_auto]"
+                  : "grid-cols-[44px_1fr_auto] sm:grid-cols-[130px_60px_1fr_auto]",
+              )}
               key={e.id}
             >
               <div className="hidden sm:block font-mono text-[11px] text-(--ink-3) tracking-[0.04em] uppercase">
@@ -427,6 +443,17 @@ export default function DiarioTab({
                   </>
                 )}
               </div>
+              {e.edit && (
+                <button
+                  type="button"
+                  aria-label={`Editar registro de ${e.date}: ${e.book.title}`}
+                  title="Editar"
+                  onClick={() => setEditing(e)}
+                  className="w-8 h-8 -mr-2 rounded-lg flex items-center justify-center text-(--ink-4) cursor-pointer transition-colors duration-120 hover:bg-(--yellow-soft) hover:text-(--ink)"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           ))
         )}
@@ -434,7 +461,11 @@ export default function DiarioTab({
           <div className="pt-4 text-center">
             <Link
               prefetch={false}
-              href={`/u/${handle}?tab=diario&entradas=${limit + 40}`}
+              href={profileHref(handle, {
+                tab: "diario",
+                entradas: limit + 40,
+                visitante: preview ? "1" : undefined,
+              })}
               scroll={false}
               className="text-[12px] text-(--ink-3) border-b border-(--ink-4) hover:text-(--ink)"
             >
@@ -443,6 +474,24 @@ export default function DiarioTab({
           </div>
         )}
       </div>
+      {editing?.edit && (
+        <LogSessionModal
+          key={editing.id}
+          open
+          onOpenChange={(o) => !o && setEditing(null)}
+          today={data.today}
+          session={editing.edit.session}
+          books={[
+            {
+              id: editing.book.id,
+              title: editing.book.title,
+              currentPage: 0,
+              pageCount: editing.edit.pageCount,
+              audioLength: editing.edit.audioLength,
+            },
+          ]}
+        />
+      )}
       {logging && (
         <LogSessionModal
           open

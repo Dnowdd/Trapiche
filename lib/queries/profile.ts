@@ -1,5 +1,7 @@
+import { cache } from "react";
 import { db } from "../db";
 import { bookSummarySelect, toCover } from "../books";
+import { normalize } from "../editions";
 import {
   addDays,
   daysBetween,
@@ -12,22 +14,30 @@ import {
   fmtPartial,
   longestStreak,
   spanDays,
+  startOfDay,
   streakFrom,
   today,
   toISODay,
   WEEKDAYS_LONG,
 } from "../dates";
 import { initialsOf } from "./book";
-import { finishedCount } from "./stats";
+import { ratingsByWork, workOf } from "./ratings";
+import { finishActivity, finishedCount, finishedOn } from "./stats";
 import { byLine } from "./lists";
 import { privacySelect, profileAccess, type Section } from "../privacy";
-import { countProfileQuotes } from "./quotes";
+import { countProfileQuotes, getProfileQuotes, visibleQuotes } from "./quotes";
 import { progressOf } from "../progress";
-import type {
-  DatePrecision,
+import { editableSession } from "../reading-sessions";
+import {
   Prisma,
-  ShelfStatus,
+  type DatePrecision,
+  type ShelfStatus,
 } from "../generated/prisma/client";
+
+export const PAGE_SIZE = 60;
+export const READING_PREVIEW = 6;
+const LONGEST_FORECAST_DAYS = 365;
+const MAX_HANDLE_LENGTH = 64;
 
 export const TABS = [
   "inicio",
@@ -75,8 +85,8 @@ function listsWhereForProfile(
   };
 }
 
-export async function getProfile(handle: string, viewerId: string | null) {
-  const user = await db.user.findUnique({
+const profileUser = cache((handle: string) =>
+  db.user.findUnique({
     where: { handle },
     select: {
       id: true,
@@ -86,11 +96,49 @@ export async function getProfile(handle: string, viewerId: string | null) {
       city: true,
       image: true,
       createdAt: true,
+      email: true,
+      emailVerified: true,
       inactivityReminder: true,
       monthlyDigest: true,
       ...privacySelect,
     },
-  });
+  }),
+);
+
+export async function findHandle(handle: string) {
+  if (handle.length > MAX_HANDLE_LENGTH) return null;
+  const wanted = handle.toLowerCase();
+  const [match] = await db.$queryRaw<{ handle: string }[]>`
+    SELECT "handle" FROM "User"
+    WHERE lower("handle") = ${wanted}
+    ORDER BY ("handle" = ${wanted}) DESC, "createdAt"
+    LIMIT 1
+  `;
+  return match?.handle ?? null;
+}
+
+export async function getProfileCard(handle: string) {
+  const user = await profileUser(handle);
+  if (!user) return null;
+  const access = profileAccess(user, false, false);
+  const bio = access.canView ? user.bio : null;
+  return {
+    name: user.name,
+    handle: user.handle,
+    bio,
+    canView: access.canView,
+    indexable: access.indexable,
+    read:
+      !bio && access.sections.shelf
+        ? await db.userBook.count({
+            where: { userId: user.id, status: "READ" },
+          })
+        : 0,
+  };
+}
+
+export async function getProfile(handle: string, viewerId: string | null) {
+  const user = await profileUser(handle);
   if (!user) return null;
   const userId = user.id;
   const isOwner = viewerId === userId;
@@ -120,6 +168,9 @@ export async function getProfile(handle: string, viewerId: string | null) {
           inactivityReminder: user.inactivityReminder,
           monthlyDigest: user.monthlyDigest,
         }
+      : null,
+    account: isOwner
+      ? { email: user.email, emailVerified: user.emailVerified }
       : null,
     visibility: user.profileVisibility,
     access,
@@ -153,7 +204,7 @@ export async function getProfile(handle: string, viewerId: string | null) {
   const stats: { value: number; label: string; href: string | null }[] = [
     {
       value: count("READ"),
-      label: "lidos",
+      label: count("READ") === 1 ? "lido" : "lidos",
       href: sec.shelf ? "estante&status=READ" : null,
     },
     {
@@ -166,7 +217,11 @@ export async function getProfile(handle: string, viewerId: string | null) {
       label: "lendo",
       href: sec.shelf ? "estante&status=READING" : null,
     },
-    { value: reviews, label: "resenhas", href: "avaliacoes" },
+    {
+      value: reviews,
+      label: reviews === 1 ? "resenha" : "resenhas",
+      href: "avaliacoes",
+    },
     { value: lists, label: lists === 1 ? "lista" : "listas", href: "listas" },
   ];
 
@@ -198,10 +253,35 @@ export async function getProfile(handle: string, viewerId: string | null) {
 
 export type ProfileData = NonNullable<Awaited<ReturnType<typeof getProfile>>>;
 
-export async function getReadingNow(userId: string) {
+function forecast(fraction: number | null, pace: number) {
+  if (fraction == null || pace <= 0) return "sem previsão";
+  const days = Math.ceil((1 - fraction) / pace);
+  return days > LONGEST_FORECAST_DAYS
+    ? "sem previsão"
+    : fmtExpected(addDays(today(), days));
+}
+
+export async function getReadingOptions(userId: string) {
   const rows = await db.userBook.findMany({
     where: { userId, status: { in: ["READING", "REREADING"] } },
     orderBy: { statusChangedAt: "desc" },
+    select: {
+      currentPage: true,
+      format: true,
+      progressPercent: true,
+      audioPosition: true,
+      audioLength: true,
+      book: { select: { id: true, title: true, pageCount: true } },
+    },
+  });
+  return rows.map(({ book, ...r }) => ({ ...book, ...r }));
+}
+
+export async function getReadingNow(userId: string, take?: number) {
+  const rows = await db.userBook.findMany({
+    where: { userId, status: { in: ["READING", "REREADING"] } },
+    orderBy: { statusChangedAt: "desc" },
+    take,
     include: { book: { select: bookSummarySelect } },
   });
   const readings = await db.reading.findMany({
@@ -211,8 +291,9 @@ export async function getReadingNow(userId: string) {
       bookId: { in: rows.map((r) => r.bookId) },
     },
   });
+  const readingOf = new Map(readings.map((r) => [r.bookId, r]));
   return rows.map((r) => {
-    const reading = readings.find((x) => x.bookId === r.bookId);
+    const reading = readingOf.get(r.bookId);
     const total = r.book.pageCount ?? 0;
     const prog = progressOf(r, r.book.pageCount);
     const started = reading?.startedAt ?? null;
@@ -237,12 +318,19 @@ export async function getReadingNow(userId: string) {
       started: reading
         ? fmtPartial(reading.startedAt, reading.startPrecision)
         : null,
-      expected:
-        pace > 0 && prog.fraction != null
-          ? fmtExpected(addDays(today(), Math.ceil((1 - prog.fraction) / pace)))
-          : "sem previsão",
+      expected: forecast(prog.fraction, pace),
     };
   });
+}
+
+async function countListItems(listIds: string[]) {
+  if (!listIds.length) return new Map<string, number>();
+  const rows = await db.listItem.groupBy({
+    by: ["listId"],
+    where: { listId: { in: [...new Set(listIds)] } },
+    _count: { _all: true },
+  });
+  return new Map(rows.map((r) => [r.listId, r._count._all]));
 }
 
 export async function getInicio(
@@ -258,7 +346,9 @@ export async function getInicio(
       orderBy: { favoritePosition: "asc" },
       include: { book: { select: bookSummarySelect } },
     }),
-    sections.shelf ? getReadingNow(userId) : Promise.resolve([]),
+    sections.shelf
+      ? getReadingNow(userId, READING_PREVIEW)
+      : Promise.resolve([]),
     !sections.activity
       ? Promise.resolve([])
       : db.activity.findMany({
@@ -279,16 +369,13 @@ export async function getInicio(
                 endPrecision: true,
               },
             },
-            list: {
-              select: {
-                title: true,
-                id: true,
-                _count: { select: { items: true } },
-              },
-            },
+            list: { select: { title: true, id: true } },
           },
         }),
   ]);
+  const listSizes = await countListItems(
+    activity.flatMap((a) => (a.list ? [a.list.id] : [])),
+  );
   return {
     favorites: favorites.map((f) => toCover(f.book)),
     readingNow,
@@ -301,13 +388,11 @@ export async function getInicio(
           ? fmtPartial(a.reading.startedAt, a.reading.startPrecision)
           : fmtPartial(a.reading.endedAt, a.reading.endPrecision),
       book: a.book ? toCover(a.book) : null,
-      list: a.list
-        ? { id: a.list.id, title: a.list.title, count: a.list._count.items }
-        : null,
+      list: a.list ? { ...a.list, count: listSizes.get(a.list.id) ?? 0 } : null,
       rating: a.rating,
       text: a.review?.hiddenAt ? null : a.text,
       spoiler: a.review?.spoiler ?? false,
-      days: a.days,
+      days: a.reading ? spanDays(a.reading) : a.days,
     })),
     hasMoreActivity: activity.length > limit,
   };
@@ -336,21 +421,35 @@ function shelfDate(
   return null;
 }
 
-export async function getEstante(userId: string, isOwner: boolean) {
-  const [rows, readings, reviews, loans] = await Promise.all([
-    db.userBook.findMany({
-      where: { userId, status: { not: null } },
-      orderBy: { statusChangedAt: "desc" },
-      include: {
-        book: { select: bookSummarySelect },
-        tags: {
-          where: isOwner ? {} : { tag: { private: false } },
-          select: { tagId: true },
-        },
+function groupByBook<T extends { bookId: string }>(rows: T[]) {
+  const map = new Map<string, T[]>();
+  for (const row of rows) {
+    const list = map.get(row.bookId);
+    if (list) list.push(row);
+    else map.set(row.bookId, [row]);
+  }
+  return map;
+}
+
+async function shelfItems(
+  userId: string,
+  isOwner: boolean,
+  only: { bookId?: { in: string[] } } = {},
+) {
+  const rows = await db.userBook.findMany({
+    where: { userId, status: { not: null }, ...only },
+    orderBy: { statusChangedAt: "desc" },
+    include: {
+      book: { select: bookSummarySelect },
+      tags: {
+        where: isOwner ? {} : { tag: { private: false } },
+        select: { tagId: true },
       },
-    }),
+    },
+  });
+  const [readings, ratings, loans] = await Promise.all([
     db.reading.findMany({
-      where: { userId, status: { in: ["FINISHED", "ACTIVE", "ABANDONED"] } },
+      where: { userId, ...only },
       orderBy: { number: "desc" },
       select: {
         bookId: true,
@@ -362,25 +461,29 @@ export async function getEstante(userId: string, isOwner: boolean) {
         endPage: true,
       },
     }),
-    db.review.findMany({
-      where: { userId, ...(isOwner ? {} : { hiddenAt: null }) },
-      select: { bookId: true, rating: true },
-    }),
+    ratingsByWork(
+      userId,
+      rows.map((r) => r.book),
+      isOwner ? {} : { hiddenAt: null },
+    ),
     isOwner
       ? db.loan.findMany({
-          where: { userId, returnedAt: null },
+          where: { userId, returnedAt: null, ...only },
           select: { bookId: true, person: true },
         })
       : Promise.resolve([]),
   ]);
   const lentTo = new Map(loans.map((l) => [l.bookId, l.person]));
-  const ratings = new Map(reviews.map((r) => [r.bookId, r.rating]));
+  const readingsOf = groupByBook(readings);
   return rows.map((r) => {
-    const mine = readings.filter((x) => x.bookId === r.bookId);
-    const lastFinish = mine
-      .filter((x) => x.status === "FINISHED" && x.endedAt)
-      .map((x) => x.endedAt!.getTime())
-      .sort((a, b) => b - a)[0];
+    const mine = readingsOf.get(r.bookId) ?? [];
+    const lastFinish = mine.reduce<number | null>(
+      (latest, x) =>
+        x.status === "FINISHED" && x.endedAt
+          ? Math.max(latest ?? -Infinity, x.endedAt.getTime())
+          : latest,
+      null,
+    );
     const reads = mine.filter((x) => x.status !== "ABANDONED").length;
     const total = r.book.pageCount ?? 0;
     let abandoned = null;
@@ -403,8 +506,8 @@ export async function getEstante(userId: string, isOwner: boolean) {
       tags: r.tags.map((t) => t.tagId),
       addedAt: r.createdAt.getTime(),
       changedAt: (r.statusChangedAt ?? r.createdAt).getTime(),
-      finishedAt: lastFinish ?? null,
-      rating: ratings.get(r.bookId) ?? null,
+      finishedAt: lastFinish,
+      rating: ratings.get(workOf(r.book)) ?? null,
       lentTo: lentTo.get(r.bookId) ?? null,
       date: shelfDate(r.status!, mine),
       reads,
@@ -417,26 +520,167 @@ export async function getEstante(userId: string, isOwner: boolean) {
   });
 }
 
-export async function getDiario(userId: string, entriesLimit: number) {
+export const getEstante = (userId: string, isOwner: boolean) =>
+  shelfItems(userId, isOwner);
+
+export type ShelfSort =
+  "recent" | "added" | "finished" | "rating" | "title" | "author";
+
+export interface ShelfFilter {
+  status?: ShelfStatus | null;
+  tag?: string | null;
+  search?: string;
+  sort?: ShelfSort;
+  page?: number;
+}
+
+const SHELF_ORDER: Record<ShelfSort, Prisma.Sql> = {
+  recent: Prisma.sql`COALESCE(ub."statusChangedAt", ub."createdAt") DESC`,
+  added: Prisma.sql`ub."createdAt" DESC`,
+  finished: Prisma.sql`f."finishedAt" DESC NULLS LAST`,
+  rating: Prisma.sql`n."rating" DESC NULLS LAST`,
+  title: Prisma.sql`b."title" COLLATE "pt-BR-x-icu"`,
+  author: Prisma.sql`COALESCE(b."authors"[1], '') COLLATE "pt-BR-x-icu"`,
+};
+
+function shelfJoins(userId: string, isOwner: boolean, sort: ShelfSort) {
+  if (sort === "finished")
+    return Prisma.sql`LEFT JOIN (
+      SELECT "bookId", max("endedAt") AS "finishedAt" FROM "Reading"
+      WHERE "userId" = ${userId} AND "status" = 'FINISHED'
+      GROUP BY "bookId"
+    ) f ON f."bookId" = ub."bookId"`;
+  if (sort === "rating")
+    return Prisma.sql`LEFT JOIN (
+      SELECT DISTINCT ON (1) COALESCE(rb."workId", rb."id") AS "work", r."rating"
+      FROM "Review" r JOIN "Book" rb ON rb."id" = r."bookId"
+      WHERE r."userId" = ${userId} AND (${isOwner} OR r."hiddenAt" IS NULL)
+      ORDER BY 1, r."updatedAt" DESC
+    ) n ON n."work" = COALESCE(b."workId", b."id")`;
+  return Prisma.empty;
+}
+
+function shelfMatch({ status, tag, search }: ShelfFilter) {
+  const term = normalize(search ?? "");
+  if (term)
+    return Prisma.sql`strpos(
+      regexp_replace(
+        regexp_replace(
+          lower(regexp_replace(
+            normalize(b."title" || ' ' || array_to_string(b."authors", ' '), NFD),
+            '[\\u0300-\\u036f]', '', 'g'
+          )),
+          '\\([^)]*\\)', ' ', 'g'
+        ),
+        '[^[:alnum:]&]+', ' ', 'g'
+      ),
+      ${term}
+    ) > 0`;
+  if (tag)
+    return Prisma.sql`EXISTS (
+      SELECT 1 FROM "UserBookTag" t
+      WHERE t."userBookId" = ub."id" AND t."tagId" = ${tag}
+    )`;
+  return status
+    ? Prisma.sql`ub."status" = ${status}::"ShelfStatus"`
+    : Prisma.sql`TRUE`;
+}
+
+export async function getShelfPage(
+  userId: string,
+  isOwner: boolean,
+  filter: ShelfFilter,
+) {
+  const sort = filter.sort ?? "recent";
+  const skip = (Math.max(1, filter.page ?? 1) - 1) * PAGE_SIZE;
+  const hits = await db.$queryRaw<{ bookId: string; total: number }[]>`
+    WITH hits AS (
+      SELECT
+        ub."bookId",
+        row_number() OVER (
+          ORDER BY ${SHELF_ORDER[sort]}, ub."statusChangedAt" DESC, ub."id"
+        ) AS "position"
+      FROM "UserBook" ub
+      JOIN "Book" b ON b."id" = ub."bookId"
+      ${shelfJoins(userId, isOwner, sort)}
+      WHERE ub."userId" = ${userId}
+        AND ub."status" IS NOT NULL
+        AND ${shelfMatch(filter)}
+    ),
+    size AS (SELECT count(*)::int AS "total" FROM hits)
+    SELECT "bookId", "total"
+    FROM hits, size
+    WHERE "position" > LEAST(${skip}::int, ("total" - 1) / ${PAGE_SIZE}::int * ${PAGE_SIZE}::int)
+    ORDER BY "position"
+    LIMIT ${PAGE_SIZE}
+  `;
+  const total = hits[0]?.total ?? 0;
+  const ids = hits.map((h) => h.bookId);
+  const itemOf = new Map(
+    (ids.length
+      ? await shelfItems(userId, isOwner, { bookId: { in: ids } })
+      : []
+    ).map((i) => [i.book.id, i]),
+  );
+  return {
+    items: ids.map((id) => itemOf.get(id)!),
+    ...paging(total, filter.page),
+  };
+}
+
+export type ShelfPage = Awaited<ReturnType<typeof getShelfPage>>;
+
+export async function getPile(userId: string) {
+  const rows = await db.userBook.findMany({
+    where: { userId, status: "WANT" },
+    orderBy: { statusChangedAt: "desc" },
+    select: {
+      book: { select: bookSummarySelect },
+      tags: { select: { tagId: true } },
+    },
+  });
+  return rows.map((r) => ({
+    book: toCover(r.book),
+    tags: r.tags.map((t) => t.tagId),
+  }));
+}
+
+export function paging(total: number, page = 1) {
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  return { total, pages, page: Math.min(Math.max(1, page), pages) };
+}
+
+export async function getDiario(
+  userId: string,
+  entriesLimit: number,
+  isOwner = false,
+) {
   const now = today();
   const year = now.getUTCFullYear();
   const yearStart = new Date(Date.UTC(year, 0, 1));
   const lastYearStart = new Date(Date.UTC(year - 1, 0, 1));
 
-  const [sessions, finished, entries, entriesTotal] = await Promise.all([
-    db.readingSession.findMany({
+  const finish = {
+    bookId: true,
+    startedAt: true,
+    startPrecision: true,
+    endedAt: true,
+    endPrecision: true,
+  } as const;
+  const finishedBy = { userId, status: "FINISHED" } as const;
+  const [days, dated, undated, entries, entriesTotal] = await Promise.all([
+    db.readingSession.groupBy({
+      by: ["date", "datePrecision"],
       where: { userId },
-      select: { date: true, datePrecision: true, minutes: true, pages: true },
+      _sum: { minutes: true, pages: true },
     }),
     db.reading.findMany({
-      where: { userId, status: "FINISHED", endedAt: { not: null } },
-      select: {
-        startedAt: true,
-        startPrecision: true,
-        endedAt: true,
-        endPrecision: true,
-        book: { select: bookSummarySelect },
-      },
+      where: { ...finishedBy, endedAt: { not: null } },
+      select: finish,
+    }),
+    db.reading.findMany({
+      where: { ...finishedBy, endedAt: null },
+      select: { ...finish, activities: finishActivity },
     }),
     db.readingSession.findMany({
       where: { userId },
@@ -446,6 +690,28 @@ export async function getDiario(userId: string, entriesLimit: number) {
     }),
     db.readingSession.count({ where: { userId } }),
   ]);
+
+  const audioLengths = new Map(
+    isOwner && entries.some((e) => e.format === "AUDIO")
+      ? (
+          await db.userBook.findMany({
+            where: { userId, bookId: { in: entries.map((e) => e.bookId) } },
+            select: { bookId: true, audioLength: true },
+          })
+        ).map((b) => [b.bookId, b.audioLength])
+      : [],
+  );
+
+  const sessions = days.map((d) => ({
+    date: d.date,
+    datePrecision: d.datePrecision,
+    minutes: d._sum.minutes ?? 0,
+    pages: d._sum.pages ?? 0,
+  }));
+  const finished = [
+    ...dated.map((f) => ({ ...f, on: f.endedAt })),
+    ...undated.map((f) => ({ ...f, on: finishedOn(f) })),
+  ];
 
   const minutesByDay: Record<string, number> = {};
   for (const s of sessions) {
@@ -458,7 +724,7 @@ export async function getDiario(userId: string, entriesLimit: number) {
     d >= start && d < new Date(Date.UTC(start.getUTCFullYear() + 1, 0, 1));
   const summarize = (start: Date) => {
     const ss = sessions.filter((s) => inYear(s.date, start));
-    const fs = finished.filter((f) => inYear(f.endedAt!, start));
+    const fs = finished.filter((f) => f.on && inYear(f.on, start));
     const spans = fs.map(spanDays).filter((d): d is number => d != null);
     const minutes = ss.reduce((a, s) => a + s.minutes, 0);
     const isCurrent = start.getUTCFullYear() === year;
@@ -498,9 +764,19 @@ export async function getDiario(userId: string, entriesLimit: number) {
 
   const withDays = finished.flatMap((f) => {
     const days = spanDays(f);
-    return days == null ? [] : [{ title: f.book.title, days }];
+    return days == null ? [] : [{ bookId: f.bookId, days }];
   });
-  const sortedByDays = [...withDays].sort((a, b) => a.days - b.days);
+  const sortedByDays = withDays.sort((a, b) => a.days - b.days);
+  const fastest = sortedByDays[0];
+  const slowest = sortedByDays.at(-1);
+  const extremes = await db.book.findMany({
+    where: { id: { in: [fastest, slowest].flatMap((x) => x?.bookId ?? []) } },
+    select: { id: true, title: true },
+  });
+  const withTitle = (x: { bookId: string; days: number }) => ({
+    title: extremes.find((b) => b.id === x.bookId)!.title,
+    days: x.days,
+  });
 
   const sessionDays = Object.keys(minutesByDay).map(
     (k) => new Date(`${k}T00:00:00Z`),
@@ -518,11 +794,10 @@ export async function getDiario(userId: string, entriesLimit: number) {
       busiestIdx.i >= 0
         ? { day: WEEKDAYS_LONG[busiestIdx.i], avg: Math.round(busiestIdx.avg) }
         : null,
-    fastest: sortedByDays[0] ?? null,
+    fastest: fastest ? withTitle(fastest) : null,
     slowest:
-      sortedByDays.length > 1 &&
-      sortedByDays[sortedByDays.length - 1].days > sortedByDays[0].days
-        ? sortedByDays[sortedByDays.length - 1]
+      fastest && slowest && slowest.days > fastest.days
+        ? withTitle(slowest)
         : null,
     minutesByDay,
     years,
@@ -538,93 +813,181 @@ export async function getDiario(userId: string, entriesLimit: number) {
       minutes: e.minutes,
       format: e.format,
       note: e.note,
+      edit: isOwner
+        ? {
+            session: editableSession(e, audioLengths.get(e.bookId) ?? null),
+            pageCount: e.book.pageCount,
+            audioLength: audioLengths.get(e.bookId) ?? null,
+          }
+        : null,
     })),
     entriesTotal,
   };
 }
 
-export async function getAvaliacoes(userId: string, isOwner: boolean) {
-  const rows = await db.review.findMany({
-    where: { userId },
-    orderBy: { createdAt: "desc" },
-    include: {
-      book: { select: bookSummarySelect },
-      _count: { select: { likes: true, comments: true } },
-    },
-  });
-  const readings = await db.reading.findMany({
-    where: {
-      userId,
-      status: "FINISHED",
-      bookId: { in: rows.map((r) => r.bookId) },
-    },
-    orderBy: { endedAt: "desc" },
-  });
-  return rows.map((r) => {
-    const reading = readings.find((x) => x.bookId === r.bookId);
-    return {
-      id: r.id,
-      book: toCover(r.book),
-      stars: r.rating,
-      text: r.hiddenAt && !isOwner ? "" : (r.text ?? ""),
-      spoiler: r.spoiler,
-      hidden: r.hiddenAt != null,
-      date: fmtDay(dayOf(r.createdAt)),
-      days: reading ? spanDays(reading) : null,
-      likes: r._count.likes,
-      comments: r._count.comments,
-    };
-  });
+const yearOf = (column: Prisma.Sql) =>
+  Prisma.sql`extract(year FROM ${column} - interval '3 hours')::int`;
+
+const withinYear = (year: number) => ({
+  gte: startOfDay(new Date(Date.UTC(year, 0, 1))),
+  lt: startOfDay(new Date(Date.UTC(year + 1, 0, 1))),
+});
+
+const sumCounts = (rows: { count: number }[]) =>
+  rows.reduce((sum, r) => sum + r.count, 0);
+
+function facet<T extends { count: number }>(
+  rows: T[],
+  valueOf: (row: T) => number,
+  matches: (row: T) => boolean,
+) {
+  return [...new Set(rows.map(valueOf))]
+    .sort((a, b) => b - a)
+    .map((value) => ({
+      value,
+      count: sumCounts(rows.filter((r) => valueOf(r) === value && matches(r))),
+    }));
 }
 
-export async function getListas(userId: string, viewerId: string | null) {
-  const own = await db.list.findMany({
-    where: listsWhereForProfile(userId, viewerId),
-    orderBy: { updatedAt: "desc" },
-    include: {
-      owner: { select: { name: true, image: true } },
-      members: { select: { userId: true, pinned: true } },
-      items: {
-        orderBy: { createdAt: "desc" },
-        take: 4,
-        include: { book: { select: bookSummarySelect } },
-      },
-      _count: { select: { items: true, members: true } },
+const pageWindow = (page: number) => ({
+  skip: (page - 1) * PAGE_SIZE,
+  take: PAGE_SIZE,
+});
+
+export async function getReviewsPage(
+  userId: string,
+  { isOwner, showDays }: { isOwner: boolean; showDays: boolean },
+  filter: { year?: number; rating?: number; page?: number } = {},
+) {
+  const groups = await db.$queryRaw<
+    { year: number; rating: number; count: number }[]
+  >`
+    SELECT
+      ${yearOf(Prisma.sql`"createdAt"`)} AS "year",
+      "rating",
+      count(*)::int AS "count"
+    FROM "Review"
+    WHERE "userId" = ${userId}
+    GROUP BY 1, 2
+  `;
+  const year = groups.find((g) => g.year === filter.year)?.year ?? null;
+  const rating = groups.find((g) => g.rating === filter.rating)?.rating ?? null;
+  const inYear = (g: { year: number }) => year == null || g.year === year;
+  const inRating = (g: { rating: number }) =>
+    rating == null || g.rating === rating;
+  const paged = paging(
+    sumCounts(groups.filter((g) => inYear(g) && inRating(g))),
+    filter.page,
+  );
+  const rows = await db.review.findMany({
+    where: {
+      userId,
+      ...(rating != null ? { rating } : {}),
+      ...(year != null ? { createdAt: withinYear(year) } : {}),
     },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    ...pageWindow(paged.page),
+    include: { book: { select: bookSummarySelect } },
   });
-  const followed =
-    viewerId === userId
-      ? await db.list.findMany({
+  const reviewIds = { in: rows.map((r) => r.id) };
+  const [readings, likes, comments] = await Promise.all([
+    showDays
+      ? db.reading.findMany({
           where: {
-            followers: { some: { userId } },
-            visibility: "PUBLIC",
+            userId,
+            status: "FINISHED",
+            bookId: { in: rows.map((r) => r.bookId) },
           },
-          orderBy: { updatedAt: "desc" },
-          include: {
-            owner: { select: { name: true, image: true } },
-            members: { select: { userId: true, pinned: true } },
-            items: {
-              orderBy: { createdAt: "desc" },
-              take: 4,
-              include: { book: { select: bookSummarySelect } },
-            },
-            _count: { select: { items: true, members: true } },
+          orderBy: { endedAt: "desc" },
+          select: {
+            bookId: true,
+            startedAt: true,
+            startPrecision: true,
+            endedAt: true,
+            endPrecision: true,
           },
         })
-      : [];
+      : Promise.resolve([]),
+    db.reviewLike.groupBy({
+      by: ["reviewId"],
+      where: { reviewId: reviewIds },
+      _count: { _all: true },
+    }),
+    db.reviewComment.groupBy({
+      by: ["reviewId"],
+      where: { reviewId: reviewIds, hiddenAt: null },
+      _count: { _all: true },
+    }),
+  ]);
+  const readingsOf = groupByBook(readings);
+  const likesOf = new Map(likes.map((l) => [l.reviewId, l._count._all]));
+  const commentsOf = new Map(comments.map((c) => [c.reviewId, c._count._all]));
+  return {
+    ...paged,
+    all: sumCounts(groups),
+    year,
+    rating,
+    years: facet(groups, (g) => g.year, inRating),
+    ratings: facet(groups, (g) => g.rating, inYear),
+    items: rows.map((r) => {
+      const reading = readingsOf.get(r.bookId)?.[0];
+      return {
+        id: r.id,
+        book: toCover(r.book),
+        stars: r.rating,
+        text: r.hiddenAt && !isOwner ? "" : (r.text ?? ""),
+        spoiler: r.spoiler,
+        hidden: r.hiddenAt != null,
+        date: fmtDay(dayOf(r.createdAt)),
+        days: reading ? spanDays(reading) : null,
+        likes: likesOf.get(r.id) ?? 0,
+        comments: commentsOf.get(r.id) ?? 0,
+      };
+    }),
+  };
+}
+
+export type ReviewsPage = Awaited<ReturnType<typeof getReviewsPage>>;
+
+const listCard = {
+  owner: { select: { name: true, image: true } },
+  members: { select: { userId: true, pinned: true } },
+  items: {
+    orderBy: { createdAt: "desc" },
+    take: 4,
+    include: { book: { select: bookSummarySelect } },
+  },
+} satisfies Prisma.ListInclude;
+
+export async function getListas(userId: string, viewerId: string | null) {
+  const [own, followed] = await Promise.all([
+    db.list.findMany({
+      where: listsWhereForProfile(userId, viewerId),
+      orderBy: { updatedAt: "desc" },
+      include: listCard,
+    }),
+    viewerId === userId
+      ? db.list.findMany({
+          where: { followers: { some: { userId } }, visibility: "PUBLIC" },
+          orderBy: { updatedAt: "desc" },
+          include: listCard,
+        })
+      : Promise.resolve([]),
+  ]);
+  const sizes = await countListItems([...own, ...followed].map((l) => l.id));
 
   const shape = (l: (typeof own)[number], following: boolean) => ({
     id: l.id,
     title: l.title,
     note: l.note,
-    count: l._count.items,
+    count: sizes.get(l.id) ?? 0,
     visibility: l.visibility,
     mine: l.ownerId === userId,
     following,
     byInitials: initialsOf(l.owner.name),
     byName: l.owner.name,
     byImage: l.owner.image,
-    by: byLine(l.owner, l._count.members, l.ownerId === userId),
+    by: byLine(l.owner, l.members.length, l.ownerId === userId),
     updated: fmtAgo(l.updatedAt),
     pinned: l.members.find((m) => m.userId === userId)?.pinned ?? false,
     books: l.items.map((i) => toCover(i.book)),
@@ -636,15 +999,100 @@ export async function getListas(userId: string, viewerId: string | null) {
   ];
 }
 
-export async function getCurtidas(userId: string) {
+export async function getLikesPage(
+  userId: string,
+  filter: { year?: number; page?: number } = {},
+) {
+  const thisYear = today().getUTCFullYear();
+  const groups = await db.$queryRaw<{ year: number; count: number }[]>`
+    SELECT
+      COALESCE(${yearOf(Prisma.sql`"likedAt"`)}, ${thisYear}::int) AS "year",
+      count(*)::int AS "count"
+    FROM "UserBook"
+    WHERE "userId" = ${userId} AND "liked"
+    GROUP BY 1
+    ORDER BY 1 DESC
+  `;
+  const year = groups.find((g) => g.year === filter.year)?.year ?? null;
+  const paged = paging(
+    sumCounts(groups.filter((g) => year == null || g.year === year)),
+    filter.page,
+  );
+  const likedAt = year != null ? withinYear(year) : undefined;
   const rows = await db.userBook.findMany({
-    where: { userId, liked: true },
-    orderBy: { likedAt: "desc" },
-    include: { book: { select: bookSummarySelect } },
+    where: {
+      userId,
+      liked: true,
+      ...(year === thisYear
+        ? { OR: [{ likedAt }, { likedAt: null }] }
+        : { likedAt }),
+    },
+    orderBy: [{ likedAt: "desc" }, { id: "desc" }],
+    ...pageWindow(paged.page),
+    select: { likedAt: true, book: { select: bookSummarySelect } },
   });
-  return rows.map((r) => ({
-    book: toCover(r.book),
-    when: r.likedAt ? fmtAgo(r.likedAt) : "",
-    year: (r.likedAt ? dayOf(r.likedAt) : today()).getUTCFullYear(),
-  }));
+  return {
+    ...paged,
+    all: sumCounts(groups),
+    year,
+    thisYear,
+    years: groups,
+    items: rows.map((r) => ({
+      book: toCover(r.book),
+      when: r.likedAt ? fmtAgo(r.likedAt) : "",
+    })),
+  };
 }
+
+export type LikesPage = Awaited<ReturnType<typeof getLikesPage>>;
+
+const QUOTE_BOOKS = 8;
+
+export async function getProfileQuotesPage(
+  userId: string,
+  isOwner: boolean,
+  filter: { bookId?: string; page?: number } = {},
+) {
+  const groups = await db.quote.groupBy({
+    by: ["bookId"],
+    where: visibleQuotes(userId, isOwner),
+    _count: { _all: true },
+    _max: { createdAt: true },
+  });
+  groups.sort(
+    (a, b) =>
+      b._count._all - a._count._all ||
+      b._max.createdAt!.getTime() - a._max.createdAt!.getTime(),
+  );
+  const picked = groups.find((g) => g.bookId === filter.bookId);
+  const shown = groups.slice(0, QUOTE_BOOKS);
+  if (picked && !shown.includes(picked)) shown.push(picked);
+  const all = groups.reduce((sum, g) => sum + g._count._all, 0);
+  const paged = paging(picked?._count._all ?? all, filter.page);
+  const [titles, items] = await Promise.all([
+    db.book.findMany({
+      where: { id: { in: shown.map((g) => g.bookId) } },
+      select: { id: true, title: true },
+    }),
+    getProfileQuotes(userId, isOwner, {
+      bookId: picked?.bookId,
+      ...pageWindow(paged.page),
+    }),
+  ]);
+  const titleOf = new Map(titles.map((b) => [b.id, b.title]));
+  return {
+    ...paged,
+    all,
+    bookId: picked?.bookId ?? null,
+    books: shown.map((g) => ({
+      id: g.bookId,
+      title: titleOf.get(g.bookId)!,
+      count: g._count._all,
+    })),
+    items,
+  };
+}
+
+export type ProfileQuotesPage = Awaited<
+  ReturnType<typeof getProfileQuotesPage>
+>;

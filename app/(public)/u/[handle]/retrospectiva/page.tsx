@@ -14,6 +14,7 @@ import {
 } from "@/lib/queries/stats";
 import ShareButton, { StoryButton } from "./_components/share-button";
 import RetroCharts from "./_components/retro-charts";
+import { getGoal } from "@/lib/queries/stats";
 import { getRetroStats } from "@/lib/queries/retro-stats";
 
 interface Props {
@@ -382,9 +383,10 @@ export default async function RetrospectivePage({
   if (!user || !period) notFound();
   const owner = viewerId === user.id;
   if (!profileAccess(user, owner, viewerId != null).sections.diary) notFound();
-  const [data, stats] = await Promise.all([
+  const [data, stats, goal] = await Promise.all([
     getRetrospective(user.id, period.year, period.month),
     getRetroStats(user.id, period.year, period.month),
+    period.month ? null : getGoal(user.id, period.year),
   ]);
   const first = user.name.split(" ")[0];
   const t = data.totals;
@@ -478,21 +480,21 @@ export default async function RetrospectivePage({
           )}
         </section>
 
-        {data.goal?.target != null && (
+        {goal?.target != null && (
           <div className="mt-5 bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.07)] rounded-[16px] p-5">
             <div className="flex items-baseline justify-between gap-3 mb-2.5">
               <span className="text-[14px] font-bold text-(--ink-2)">
-                Meta de {data.year}: {data.goal.done} de{" "}
-                {plural(data.goal.target, "livro", "livros")}
+                Meta de {data.year}: {goal.done} de{" "}
+                {plural(goal.target, "livro", "livros")}
               </span>
               <span className="font-mono text-[11px] text-(--ink-3)">
-                {data.goal.pct}%
+                {goal.pct}%
               </span>
             </div>
             <div className="h-2.5 bg-[rgba(var(--ink-rgb),0.08)] rounded-full overflow-hidden">
               <div
                 className="h-full rounded-full bg-(--ink-2)"
-                style={{ width: `${data.goal.pct}%` }}
+                style={{ width: `${goal.pct}%` }}
               />
             </div>
           </div>

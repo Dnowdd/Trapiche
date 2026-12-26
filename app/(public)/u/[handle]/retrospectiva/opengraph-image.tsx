@@ -7,14 +7,14 @@ import {
   Cover,
   Eyebrow,
   fmtNum,
-  Grain,
   ogImage,
   OG_SIZE,
+  OG_TYPE,
   Wordmark,
 } from "@/lib/og";
 
 export const size = OG_SIZE;
-export const contentType = "image/png";
+export const contentType = OG_TYPE;
 export const alt = "Retrospectiva de leituras no Trapiche";
 
 const fmtHours = (minutes: number) =>
@@ -71,7 +71,6 @@ export default async function Image({
         fontFamily: "Inter",
       }}
     >
-      <Grain opacity={0.08} />
       <div
         style={{
           width: 640,
@@ -182,5 +181,6 @@ export default async function Image({
         </div>
       </div>
     </div>,
+    "reader",
   );
 }

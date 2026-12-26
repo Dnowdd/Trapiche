@@ -8,14 +8,34 @@ import {
   TextInput,
 } from "@/components/shared/form";
 import { toast } from "@/components/shared/toast";
-import { authClient, useSession } from "@/lib/auth-client";
+import { authClient } from "@/lib/auth-client";
+import type { ProfileData } from "@/lib/queries/profile";
 import { authErrorMessage } from "@/app/auth/_components/errors";
 import PasswordStrength, {
   scorePassword,
 } from "@/app/auth/_components/password-strength";
 
+const OFFLINE =
+  "Não deu para falar com o Trapiche. Confira sua conexão e tente de novo.";
+
+type AuthError = { code?: string; message?: string; status: number };
+
+async function attempt(
+  request: () => Promise<{ error: AuthError | null }>,
+  describe: (error: AuthError) => string,
+) {
+  try {
+    const { error } = await request();
+    return error ? describe(error) : "";
+  } catch {
+    return OFFLINE;
+  }
+}
+
 const sectionTitle =
   "font-mono text-[10px] text-(--ink-3) tracking-[0.06em] uppercase mb-3";
+
+type Account = NonNullable<ProfileData["account"]>;
 
 function PasswordForm() {
   const [current, setCurrent] = useState("");
@@ -33,18 +53,20 @@ function PasswordForm() {
     if (next === current)
       return setError("A senha nova precisa ser diferente da atual.");
     setPending(true);
-    const { error: err } = await authClient.changePassword({
-      currentPassword: current,
-      newPassword: next,
-      revokeOtherSessions: true,
-    });
-    setPending(false);
-    if (err)
-      return setError(
+    const problem = await attempt(
+      () =>
+        authClient.changePassword({
+          currentPassword: current,
+          newPassword: next,
+          revokeOtherSessions: true,
+        }),
+      (err) =>
         err.code === "INVALID_PASSWORD"
           ? "A senha atual está incorreta."
           : authErrorMessage(err, "Não deu pra trocar a senha agora."),
-      );
+    );
+    setPending(false);
+    if (problem) return setError(problem);
     setCurrent("");
     setNext("");
     setConfirm("");
@@ -95,15 +117,14 @@ function PasswordForm() {
   );
 }
 
-function EmailForm() {
-  const { data } = useSession();
+function EmailForm({ account }: { account: Account }) {
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [sent, setSent] = useState<{ to: string; viaOld: boolean } | null>(
     null,
   );
-  const current = data?.user.email ?? "";
+  const current = account.email;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -111,17 +132,14 @@ function EmailForm() {
     const newEmail = email.trim().toLowerCase();
     if (newEmail === current) return setError("Esse já é o seu e-mail.");
     setPending(true);
-    const { error: err } = await authClient.changeEmail({
-      newEmail,
-      callbackURL: "/profile",
-    });
+    const problem = await attempt(
+      () => authClient.changeEmail({ newEmail, callbackURL: "/profile" }),
+      (err) => authErrorMessage(err, "Não deu pra trocar o e-mail agora."),
+    );
     setPending(false);
-    if (err)
-      return setError(
-        authErrorMessage(err, "Não deu pra trocar o e-mail agora."),
-      );
+    if (problem) return setError(problem);
     setSent(
-      data?.user.emailVerified
+      account.emailVerified
         ? { to: current, viaOld: true }
         : { to: newEmail, viaOld: false },
     );
@@ -133,9 +151,7 @@ function EmailForm() {
       <div className={sectionTitle}>Trocar e-mail</div>
       <p className="m-0 mb-3 text-[13px] text-(--ink-3)">
         E-mail atual:{" "}
-        <strong className="text-(--ink-2) font-semibold">
-          {current || "…"}
-        </strong>
+        <strong className="text-(--ink-2) font-semibold">{current}</strong>
       </p>
       {sent ? (
         <div className="rounded-[10px] bg-(--yellow-soft) border border-(--yellow-deep) px-3.5 py-3 text-[13px] text-(--ink-2) leading-normal">
@@ -182,14 +198,14 @@ function useProviders() {
   return providers;
 }
 
-export default function AccountSettings() {
+export default function AccountSettings({ account }: { account: Account }) {
   const providers = useProviders();
   const hasPassword = providers?.includes("credential") ?? true;
   const google = providers?.includes("google") ?? false;
 
   return (
     <div className="flex flex-col gap-7">
-      <EmailForm />
+      <EmailForm account={account} />
       <div className="h-px bg-(--rule)" />
       {hasPassword ? (
         <PasswordForm />

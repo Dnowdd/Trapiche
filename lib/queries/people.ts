@@ -1,5 +1,4 @@
 import { toCover, volumeToRow } from "../books";
-import { cachedBlock } from "../api-cache";
 import { bestCover } from "../cover-probe";
 import { cleanAuthor, groupWorks, normalize, workKey } from "../editions";
 import { searchPages } from "../google-books";
@@ -65,15 +64,35 @@ async function googleExtras(
   );
 }
 
+function sources() {
+  let failure: unknown = null;
+  return {
+    failed: () => failure != null,
+    optional: <T, F>(source: Promise<T>, fallback: F) =>
+      source.catch((err: unknown): F => {
+        failure = err ?? new Error("source failed");
+        return fallback;
+      }),
+    notFound: () => {
+      if (failure) throw failure;
+      return null;
+    },
+  };
+}
+
 export async function getAuthorPage(name: string) {
+  const { optional, failed, notFound } = sources();
   const key = squash(name);
   const byName = (v: GoogleBooksVolume) =>
     v.volumeInfo.authors?.some((a) => squash(a) === key) ?? false;
   const [google, openLibrary] = await Promise.all([
-    searchPages(`inauthor:"${name}"`).then(async (vols) =>
-      vols.length ? vols : searchPages(name),
+    optional(
+      searchPages(`inauthor:"${name}"`).then((vols) =>
+        vols.length ? vols : searchPages(name),
+      ),
+      [],
     ),
-    searchOpenLibraryPt(`author:"${name}"`, 100),
+    optional(searchOpenLibraryPt(`author:"${name}"`, 100), []),
   ]);
   const ownOpen = openLibrary.filter(byName);
   const ownGoogle = withoutOpenLibraryDuplicates(
@@ -81,7 +100,7 @@ export async function getAuthorPage(name: string) {
     google.filter(byName),
     name,
   );
-  if (!ownOpen.length && !ownGoogle.length) return null;
+  if (!ownOpen.length && !ownGoogle.length) return notFound();
 
   const canonical = cleanAuthor(
     (ownOpen[0] ?? ownGoogle[0]).volumeInfo.authors?.find(
@@ -91,20 +110,13 @@ export async function getAuthorPage(name: string) {
   const works = await toWorks(ownOpen);
   const [googleWorks, profile] = await Promise.all([
     googleExtras(ownGoogle, works, canonical),
-    getAuthorProfile(canonical).catch(() => null),
+    optional(getAuthorProfile(canonical), null),
   ]);
-  return { name: canonical, profile, works, googleWorks };
+  return { name: canonical, profile, works, googleWorks, partial: failed() };
 }
 
-export function getPublisherPage(name: string) {
-  return cachedBlock(
-    ["publisher", name],
-    () => loadPublisherPage(name),
-    60 * 60 * 12,
-  );
-}
-
-async function loadPublisherPage(name: string) {
+export async function getPublisherPage(name: string) {
+  const { optional, failed, notFound } = sources();
   const key = normalize(publisherCore(name));
   const matches = (publisher?: string) => {
     if (!publisher) return false;
@@ -112,10 +124,10 @@ async function loadPublisherPage(name: string) {
     return n.includes(key) || key.includes(n);
   };
   const [google, openLibrary] = await Promise.all([
-    searchPages(name, 1).then((vols) =>
+    optional(searchPages(name, 1), []).then((vols) =>
       vols.filter((v) => matches(v.volumeInfo.publisher)),
     ),
-    findPublisherWorks(name).catch(() => []),
+    optional(findPublisherWorks(name), []),
   ]);
   const works: PersonWork[] = [];
   const seen = new Set<string>();
@@ -144,9 +156,9 @@ async function loadPublisherPage(name: string) {
       Number(Boolean(b.cover.coverUrl)) - Number(Boolean(a.cover.coverUrl)),
   );
   const googleWorks = await googleExtras(google, shown);
-  if (!shown.length && !googleWorks.length) return null;
+  if (!shown.length && !googleWorks.length) return notFound();
   const canonical = google[0]?.volumeInfo.publisher ?? name;
-  return { name: canonical, works: shown, googleWorks };
+  return { name: canonical, works: shown, googleWorks, partial: failed() };
 }
 
 export async function getAuthorCard(name: string) {

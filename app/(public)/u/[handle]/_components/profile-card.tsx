@@ -131,6 +131,7 @@ export default function ProfileCard({
             </Link>
           )}
           <button
+            type="button"
             aria-label="Compartilhar perfil"
             className={`${btn} px-2.5 border border-[rgba(var(--ink-rgb),0.2)] text-(--ink-2) hover:bg-(--yellow-soft)`}
             onClick={() => shareLink(`/u/${u.handle}`, `${u.name} no Trapiche`)}
@@ -193,6 +194,7 @@ export default function ProfileCard({
           initialTab={editing}
           user={{ name: u.name, handle: u.handle, bio: u.bio, city: u.city }}
           privacy={profile.privacy}
+          account={profile.account!}
         />
       )}
     </section>

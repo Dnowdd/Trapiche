@@ -12,15 +12,15 @@ import {
   Eyebrow,
   fit,
   fmtNum,
-  Grain,
   initials,
   ogImage,
   OG_SIZE,
+  OG_TYPE,
   Wordmark,
 } from "@/lib/og";
 
 export const size = OG_SIZE;
-export const contentType = "image/png";
+export const contentType = OG_TYPE;
 export const alt = "Perfil de leitor no Trapiche";
 
 function Avatar({
@@ -85,7 +85,7 @@ export default async function Image({
       ...privacySelect,
     },
   });
-  if (!user) return ogImage(<Blank />);
+  if (!user) return ogImage(<Blank />, "reader");
   const access = profileAccess(user, false, false);
   const avatar = await avatarImage(user, 260);
   const nameSize = fit(user.name, [
@@ -110,7 +110,6 @@ export default async function Image({
           position: "relative",
         }}
       >
-        <Grain opacity={0.04} />
         <Avatar src={avatar} name={user.name} size={180} />
         <div
           style={{
@@ -132,6 +131,7 @@ export default async function Image({
           <Wordmark color={C.ink} size={28} />
         </div>
       </div>,
+      "reader",
     );
 
   const year = new Date().getUTCFullYear();
@@ -191,7 +191,6 @@ export default async function Image({
         fontFamily: "Inter",
       }}
     >
-      <Grain opacity={0.04} />
       <div
         style={{
           width: shelf.length ? 660 : 1200,
@@ -327,6 +326,7 @@ export default async function Image({
         </div>
       )}
     </div>,
+    "reader",
   );
 }
 

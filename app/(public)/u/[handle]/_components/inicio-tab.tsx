@@ -5,6 +5,7 @@ import { fmtRating } from "@/components/shared/stars";
 import type { getInicio, ProfileData } from "@/lib/queries/profile";
 import FavoritesEditor from "./favorites-editor";
 import Card from "./card";
+import { profileHref } from "./filters";
 import SpoilerText from "@/components/shared/spoiler-text";
 import GoalCard from "@/components/goals/goal-card";
 import ChallengesCard from "@/components/goals/challenges-card";
@@ -188,9 +189,11 @@ const SHELF_ROWS = [
 function ShelfCard({
   shelf,
   handle,
+  visitante,
 }: {
   shelf: NonNullable<ProfileData["shelf"]>;
   handle: string;
+  visitante?: string;
 }) {
   const max = Math.max(1, ...Object.values(shelf));
   return (
@@ -200,7 +203,11 @@ function ShelfCard({
           <Link
             prefetch={false}
             key={r.id}
-            href={`/u/${handle}?tab=estante&status=${r.id}`}
+            href={profileHref(handle, {
+              tab: "estante",
+              status: r.id,
+              visitante,
+            })}
             scroll={false}
             className="group grid grid-cols-[92px_1fr_32px] items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-(--yellow-soft)"
           >
@@ -227,10 +234,12 @@ function ActivityCard({
   data,
   handle,
   page,
+  visitante,
 }: {
   data: Data;
   handle: string;
   page: number;
+  visitante?: string;
 }) {
   const full = page > 0;
   return (
@@ -241,7 +250,7 @@ function ActivityCard({
         full ? (
           <Link
             prefetch={false}
-            href={`/u/${handle}`}
+            href={profileHref(handle, { tab: "inicio", visitante })}
             scroll={false}
             className={linkCls}
           >
@@ -250,7 +259,11 @@ function ActivityCard({
         ) : data.hasMoreActivity ? (
           <Link
             prefetch={false}
-            href={`/u/${handle}?tab=inicio&historico=1`}
+            href={profileHref(handle, {
+              tab: "inicio",
+              historico: 1,
+              visitante,
+            })}
             scroll={false}
             className={linkCls}
           >
@@ -271,7 +284,11 @@ function ActivityCard({
       {full && data.hasMoreActivity && (
         <Link
           prefetch={false}
-          href={`/u/${handle}?tab=inicio&historico=${page + 1}`}
+          href={profileHref(handle, {
+            tab: "inicio",
+            historico: page + 1,
+            visitante,
+          })}
           scroll={false}
           className="mt-4 self-start inline-flex h-9 items-center px-4 rounded-[10px] border border-[rgba(var(--ink-rgb),0.18)] text-[13px] font-medium text-(--ink-2) hover:bg-(--yellow-soft)"
         >
@@ -293,7 +310,9 @@ export default function InicioTab({
   challenges = [],
   tags = [],
   openGoal = false,
+  preview,
 }: {
+  preview: boolean;
   challenges?: ChallengeItem[];
   tags?: { id: string; name: string }[];
   data: Data;
@@ -305,11 +324,23 @@ export default function InicioTab({
   page: number;
   openGoal?: boolean;
 }) {
-  if (page > 0) return <ActivityCard data={data} handle={handle} page={page} />;
+  const visitante = preview ? "1" : undefined;
+  if (page > 0)
+    return (
+      <ActivityCard
+        data={data}
+        handle={handle}
+        page={page}
+        visitante={visitante}
+      />
+    );
 
   const showGoal =
     sections.goal && goal && (isOwner || goal.target != null || goal.done > 0);
   const shelfTotal = Object.values(shelf).reduce((a, n) => a + n, 0);
+  const readingTotal = shelf.READING + shelf.REREADING;
+  const shelfHref = (status: string) =>
+    profileHref(handle, { tab: "estante", status, visitante });
   const show = {
     favorites: isOwner || data.favorites.length > 0,
     reading: sections.shelf && (isOwner || data.readingNow.length > 0),
@@ -404,14 +435,26 @@ export default function InicioTab({
             eyebrow="Em andamento"
             title="Lendo agora"
             action={
-              <Link
-                prefetch={false}
-                href={`/u/${handle}?tab=estante&status=WANT`}
-                scroll={false}
-                className={linkCls}
-              >
-                Ver pilha →
-              </Link>
+              <div className="flex items-center gap-4 shrink-0">
+                {readingTotal > data.readingNow.length && (
+                  <Link
+                    prefetch={false}
+                    href={shelfHref(shelf.READING ? "READING" : "REREADING")}
+                    scroll={false}
+                    className={linkCls}
+                  >
+                    Ver todos
+                  </Link>
+                )}
+                <Link
+                  prefetch={false}
+                  href={shelfHref("WANT")}
+                  scroll={false}
+                  className={linkCls}
+                >
+                  Ver pilha →
+                </Link>
+              </div>
             }
           >
             {data.readingNow.length === 0 ? (
@@ -470,7 +513,14 @@ export default function InicioTab({
           </Card>
         )}
 
-        {show.activity && <ActivityCard data={data} handle={handle} page={0} />}
+        {show.activity && (
+          <ActivityCard
+            data={data}
+            handle={handle}
+            page={0}
+            visitante={visitante}
+          />
+        )}
       </div>
 
       {hasAside && (
@@ -486,7 +536,9 @@ export default function InicioTab({
           {showChallenges && (
             <ChallengesCard items={challenges} isOwner={isOwner} tags={tags} />
           )}
-          {show.shelf && <ShelfCard shelf={shelf} handle={handle} />}
+          {show.shelf && (
+            <ShelfCard shelf={shelf} handle={handle} visitante={visitante} />
+          )}
         </aside>
       )}
     </div>

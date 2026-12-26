@@ -1,9 +1,13 @@
 "use server";
 
 import { revalidate } from "../revalidate";
+import { expireReader } from "../cache-tags";
 import { db } from "../db";
+import { isOnlyAdmin } from "../admins";
 import { fail, withUser } from "./result";
 import { imageType } from "../image-type";
+import { HANDLE_RULE, cleanHandle, validHandle } from "../handle-rule";
+import { handleTaken } from "../handles";
 
 export async function updateProfile(input: {
   name: string;
@@ -15,29 +19,25 @@ export async function updateProfile(input: {
     const name = String(input.name ?? "").trim();
     if (!name) fail("Informe seu nome.");
     if (name.length > 60) fail("O nome pode ter no máximo 60 caracteres.");
-    const handle = String(input.handle ?? "")
-      .trim()
-      .replace(/^@/, "")
-      .toLowerCase();
-    if (!/^[a-z0-9_.]{3,30}$/.test(handle))
-      fail(
-        "O usuário precisa ter de 3 a 30 caracteres: letras, números, ponto ou _.",
-      );
+    const handle = cleanHandle(String(input.handle ?? ""));
+    if (!validHandle(handle)) fail(HANDLE_RULE);
     const bio = String(input.bio ?? "").trim();
     if (bio.length > 400) fail("A bio pode ter no máximo 400 caracteres.");
     const city = String(input.city ?? "").trim();
     if (city.length > 60) fail("A cidade pode ter no máximo 60 caracteres.");
 
-    const taken = await db.user.findFirst({
-      where: { handle, NOT: { id: userId } },
-      select: { id: true },
-    });
-    if (taken) fail(`O usuário @${handle} já está em uso.`);
+    if (await handleTaken(handle, userId))
+      fail(`O usuário @${handle} já está em uso.`);
 
+    const before = await db.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { handle: true },
+    });
     await db.user.update({
       where: { id: userId },
       data: { name, handle, bio: bio || null, city: city || null },
     });
+    expireReader(before.handle);
     revalidate();
     return { handle };
   });
@@ -52,7 +52,14 @@ export async function deleteAccount(confirmHandle: string) {
     if (!user) fail("Conta não encontrada.");
     if (confirmHandle.trim().replace(/^@/, "") !== user.handle)
       fail("Digite seu @ exatamente para confirmar.");
-    await db.user.delete({ where: { id: userId } });
+    await db.$transaction(async (tx) => {
+      if (await isOnlyAdmin(tx, userId))
+        fail(
+          "Você é a única pessoa que administra o Trapiche. Antes de excluir a conta, torne outra pessoa admin em Admin → Usuários.",
+        );
+      await tx.user.delete({ where: { id: userId } });
+    });
+    expireReader(user.handle);
   });
 }
 
@@ -74,7 +81,12 @@ export async function uploadAvatar(form: FormData) {
       select: { updatedAt: true },
     });
     const image = `/api/avatars/${userId}?v=${avatar.updatedAt.getTime()}`;
-    await db.user.update({ where: { id: userId }, data: { image } });
+    const { handle } = await db.user.update({
+      where: { id: userId },
+      data: { image },
+      select: { handle: true },
+    });
+    expireReader(handle);
     revalidate();
     return { image };
   });
@@ -83,7 +95,12 @@ export async function uploadAvatar(form: FormData) {
 export async function removeAvatar() {
   return withUser(async (userId) => {
     await db.userAvatar.deleteMany({ where: { userId } });
-    await db.user.update({ where: { id: userId }, data: { image: null } });
+    const { handle } = await db.user.update({
+      where: { id: userId },
+      data: { image: null },
+      select: { handle: true },
+    });
+    expireReader(handle);
     revalidate();
   });
 }
@@ -111,7 +128,12 @@ export async function updatePrivacy(input: PrivacyInput) {
       profileVisibility: input.profileVisibility,
     };
     for (const flag of PRIVACY_FLAGS) data[flag] = input[flag] === true;
-    await db.user.update({ where: { id: userId }, data });
+    const { handle } = await db.user.update({
+      where: { id: userId },
+      data,
+      select: { handle: true },
+    });
+    expireReader(handle);
     revalidate();
   });
 }

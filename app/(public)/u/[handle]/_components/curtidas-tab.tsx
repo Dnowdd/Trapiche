@@ -1,43 +1,57 @@
 "use client";
 
 import { Heart } from "lucide-react";
-import { useState } from "react";
 import Link from "next/link";
 import Chips from "@/components/shared/chips";
 import BookCover from "@/components/shared/book-cover";
-import type { getCurtidas } from "@/lib/queries/profile";
+import type { LikesPage } from "@/lib/queries/profile";
+import Pager from "./pager";
+import { useFilters } from "./use-filters";
 
-type Item = Awaited<ReturnType<typeof getCurtidas>>[number];
+export default function CurtidasTab({
+  data,
+  handle,
+  isOwner,
+  preview,
+}: {
+  data: LikesPage;
+  handle: string;
+  isOwner: boolean;
+  preview: boolean;
+}) {
+  const { shown, apply, pager, list } = useFilters(handle, {
+    tab: "curtidas",
+    ano: data.year,
+    visitante: preview ? "1" : undefined,
+  });
 
-export default function CurtidasTab({ items }: { items: Item[] }) {
-  const [filter, setFilter] = useState("todos");
-  const thisYear = new Date().getFullYear();
-  const years = [...new Set(items.map((i) => i.year))].sort((a, b) => b - a);
-  const shown =
-    filter === "todos" ? items : items.filter((i) => String(i.year) === filter);
+  if (data.all === 0)
+    return (
+      <p className="m-0 text-[14px] text-(--ink-4)">
+        {isOwner
+          ? "Você ainda não curtiu nenhum livro. Abra um livro e toque no coração."
+          : "Nenhum livro curtido ainda."}
+      </p>
+    );
 
   return (
     <>
       <Chips
         label="Curti em"
-        value={filter}
-        onChange={setFilter}
+        value={String(shown.ano ?? "todos")}
+        onChange={(id) => apply({ ano: id === "todos" ? null : Number(id) })}
         options={[
-          { id: "todos", label: "Tudo", count: items.length },
-          ...years.map((y) => ({
-            id: String(y),
-            label: y === thisYear ? "Este ano" : String(y),
-            count: items.filter((i) => i.year === y).length,
+          { id: "todos", label: "Tudo", count: data.all },
+          ...data.years.map((y) => ({
+            id: String(y.year),
+            label: y.year === data.thisYear ? "Este ano" : String(y.year),
+            count: y.count,
           })),
         ]}
       />
-      {shown.length === 0 ? (
-        <p className="m-0 text-[14px] text-(--ink-4)">
-          Nenhum livro curtido ainda.
-        </p>
-      ) : (
+      <div {...list}>
         <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4.5 gap-y-6 sm:gap-y-7">
-          {shown.map((it) => (
+          {data.items.map((it) => (
             <Link
               prefetch={false}
               href={`/book/${it.book.id}`}
@@ -76,7 +90,8 @@ export default function CurtidasTab({ items }: { items: Item[] }) {
             </Link>
           ))}
         </div>
-      )}
+        <Pager page={data.page} pages={data.pages} {...pager} />
+      </div>
     </>
   );
 }

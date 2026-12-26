@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { db } from "../db";
 import { bookSummarySelect, toCover } from "../books";
 import { categoryLabels } from "../categories";
@@ -9,9 +10,11 @@ import {
   longestStreak,
   MONTHS_LONG,
   spanDays,
+  startOfDay,
   today,
   toISODay,
 } from "../dates";
+import { ratingsByWork, workOf } from "./ratings";
 
 export function rangeOf(year: number, month?: number) {
   const from = new Date(Date.UTC(year, month ? month - 1 : 0, 1));
@@ -20,6 +23,11 @@ export function rangeOf(year: number, month?: number) {
     : new Date(Date.UTC(year + 1, 0, 1));
   return { from, to };
 }
+
+const instants = ({ from, to }: { from: Date; to: Date }) => ({
+  gte: startOfDay(from),
+  lt: startOfDay(to),
+});
 
 export function finishedWhere(userId: string, year: number, month?: number) {
   const { from, to } = rangeOf(year, month);
@@ -34,7 +42,10 @@ export function finishedWhere(userId: string, year: number, month?: number) {
       {
         endedAt: null,
         activities: {
-          some: { kind: "FINISHED" as const, createdAt: { gte: from, lt: to } },
+          some: {
+            kind: "FINISHED" as const,
+            createdAt: instants({ from, to }),
+          },
         },
       },
     ],
@@ -81,7 +92,14 @@ function top<T extends string>(values: T[], n: number) {
     .map(([name, count]) => ({ name, count }));
 }
 
-function finishedOn(r: {
+export const finishActivity = {
+  where: { kind: "FINISHED" },
+  orderBy: { createdAt: "desc" },
+  take: 1,
+  select: { createdAt: true },
+} as const;
+
+export function finishedOn(r: {
   endedAt: Date | null;
   activities: { createdAt: Date }[];
 }) {
@@ -90,41 +108,71 @@ function finishedOn(r: {
   );
 }
 
+export const periodReadings = cache(
+  async (userId: string, year: number, month?: number) => {
+    const readings = await db.reading.findMany({
+      where: finishedWhere(userId, year, month),
+      include: {
+        book: {
+          select: {
+            ...bookSummarySelect,
+            categories: true,
+            language: true,
+            publishedDate: true,
+          },
+        },
+        activities: finishActivity,
+      },
+    });
+    const logged = await db.readingSession.groupBy({
+      by: ["readingId"],
+      where: { userId, readingId: { in: readings.map((r) => r.id) } },
+    });
+    const withSessions = new Set(logged.map((s) => s.readingId));
+    return readings.map((r) => ({ ...r, logged: withSessions.has(r.id) }));
+  },
+);
+
+export const periodSessions = cache(
+  (userId: string, year: number, month?: number) => {
+    const { from, to } = rangeOf(year, month);
+    return db.readingSession.findMany({
+      where: {
+        userId,
+        date: { gte: from, lt: to },
+        ...(month ? { datePrecision: { not: "YEAR" as const } } : {}),
+      },
+      select: {
+        bookId: true,
+        date: true,
+        datePrecision: true,
+        pages: true,
+        minutes: true,
+      },
+    });
+  },
+);
+
+function busiestBook(sessions: { bookId: string; minutes: number }[]) {
+  const minutes = new Map<string, number>();
+  for (const s of sessions)
+    minutes.set(s.bookId, (minutes.get(s.bookId) ?? 0) + s.minutes);
+  let best: { bookId: string; minutes: number } | null = null;
+  for (const [bookId, total] of minutes)
+    if (!best || total > best.minutes) best = { bookId, minutes: total };
+  return best;
+}
+
 export async function getRetrospective(
   userId: string,
   year: number,
   month?: number,
 ) {
   const { from, to } = rangeOf(year, month);
-  const [readings, sessions, abandoned, reviewsWritten, first, goal] =
+  const [readings, sessions, abandoned, reviewsWritten, first] =
     await Promise.all([
-      db.reading.findMany({
-        where: finishedWhere(userId, year, month),
-        include: {
-          book: { select: { ...bookSummarySelect, categories: true } },
-          activities: {
-            where: { kind: "FINISHED" },
-            orderBy: { createdAt: "desc" },
-            take: 1,
-            select: { createdAt: true },
-          },
-          _count: { select: { sessions: true } },
-        },
-      }),
-      db.readingSession.findMany({
-        where: {
-          userId,
-          date: { gte: from, lt: to },
-          ...(month ? { datePrecision: { not: "YEAR" as const } } : {}),
-        },
-        select: {
-          date: true,
-          datePrecision: true,
-          pages: true,
-          minutes: true,
-          book: { select: bookSummarySelect },
-        },
-      }),
+      periodReadings(userId, year, month),
+      periodSessions(userId, year, month),
       db.reading.count({
         where: {
           userId,
@@ -133,39 +181,51 @@ export async function getRetrospective(
         },
       }),
       db.review.count({
-        where: { userId, createdAt: { gte: from, lt: to } },
+        where: { userId, createdAt: instants({ from, to }) },
       }),
-      db.reading.findFirst({
+      db.reading.aggregate({
         where: { userId },
-        orderBy: { createdAt: "asc" },
-        select: { createdAt: true, startedAt: true, endedAt: true },
+        _min: { createdAt: true, startedAt: true, endedAt: true },
       }),
-      month ? Promise.resolve(null) : getGoal(userId, year),
     ]);
 
   const bookIds = [...new Set(readings.map((r) => r.bookId))];
-  const ratings = new Map(
-    (
-      await db.review.findMany({
-        where: { userId, bookId: { in: bookIds } },
-        select: { bookId: true, rating: true },
-      })
-    ).map((r) => [r.bookId, r.rating]),
-  );
+  const busiest = busiestBook(sessions);
+  const [mostTimeBook, finishes] = await Promise.all([
+    busiest &&
+      db.book.findUnique({
+        where: { id: busiest.bookId },
+        select: bookSummarySelect,
+      }),
+    db.reading.findMany({
+      where: { userId, status: "FINISHED", bookId: { in: bookIds } },
+      select: { bookId: true, number: true },
+    }),
+  ]);
+  const ratings = await ratingsByWork(userId, [
+    ...readings.map((r) => r.book),
+    ...(mostTimeBook ? [mostTimeBook] : []),
+  ]);
+  const firstFinish = new Map<string, number>();
+  for (const f of finishes)
+    firstFinish.set(
+      f.bookId,
+      Math.min(f.number, firstFinish.get(f.bookId) ?? Infinity),
+    );
 
   const books = readings
     .map((r) => ({
       reading: r,
       date: finishedOn(r),
-      rating: ratings.get(r.bookId) ?? null,
+      rating: ratings.get(workOf(r.book)) ?? null,
       days: spanDays(r),
+      reread: r.number > (firstFinish.get(r.bookId) ?? 0),
     }))
     .sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0));
 
   const unloggedPages = (list: typeof books) =>
     list.reduce(
-      (s, b) =>
-        s + (b.reading._count.sessions ? 0 : (b.reading.book.pageCount ?? 0)),
+      (s, b) => s + (b.reading.logged ? 0 : (b.reading.book.pageCount ?? 0)),
       0,
     );
   const pages =
@@ -175,21 +235,6 @@ export async function getRetrospective(
     .filter((s) => s.datePrecision === "DAY")
     .map((s) => s.date);
   const readingDays = new Set(sessionDays.map(toISODay)).size;
-
-  const byBookMinutes = new Map<
-    string,
-    { minutes: number; book: (typeof sessions)[number]["book"] }
-  >();
-  for (const s of sessions) {
-    const cur = byBookMinutes.get(s.book.id);
-    byBookMinutes.set(s.book.id, {
-      book: s.book,
-      minutes: (cur?.minutes ?? 0) + s.minutes,
-    });
-  }
-  const mostTime = [...byBookMinutes.values()].sort(
-    (a, b) => b.minutes - a.minutes,
-  )[0];
 
   const rated = books.filter((b) => b.rating != null);
   const favorite = rated.sort((a, b) => b.rating! - a.rating!)[0] ?? null;
@@ -227,13 +272,13 @@ export async function getRetrospective(
       });
 
   const now = today();
-  const startYear = first
-    ? Math.min(
-        ...[first.createdAt, first.startedAt, first.endedAt]
-          .filter((d): d is Date => d != null)
-          .map((d) => d.getUTCFullYear()),
-      )
-    : now.getUTCFullYear();
+  const { createdAt, startedAt, endedAt } = first._min;
+  const startYear = Math.min(
+    now.getUTCFullYear(),
+    ...[createdAt && dayOf(createdAt), startedAt, endedAt]
+      .filter((d): d is Date => d != null)
+      .map((d) => d.getUTCFullYear()),
+  );
 
   const pick = (b: (typeof books)[number] | null, extra?: string) =>
     b
@@ -266,7 +311,7 @@ export async function getRetrospective(
       streak: longestStreak(sessionDays).length,
       abandoned,
       reviews: reviewsWritten,
-      rereads: books.filter((b) => b.reading.number > 1).length,
+      rereads: books.filter((b) => b.reread).length,
     },
     books: books.map((b) => ({
       ...toCover(b.reading.book),
@@ -275,7 +320,7 @@ export async function getRetrospective(
         b.date && !(b.reading.endedAt && b.reading.endPrecision !== "DAY")
           ? fmtDayShort(b.date)
           : null,
-      reread: b.reading.number > 1,
+      reread: b.reread,
     })),
     authors: top(
       books.flatMap((b) =>
@@ -291,13 +336,14 @@ export async function getRetrospective(
     ),
     highlights: {
       favorite: pick(favorite),
-      mostTime: mostTime
-        ? {
-            book: toCover(mostTime.book),
-            rating: ratings.get(mostTime.book.id) ?? null,
-            detail: fmtMinutes(mostTime.minutes),
-          }
-        : null,
+      mostTime:
+        busiest && mostTimeBook
+          ? {
+              book: toCover(mostTimeBook),
+              rating: ratings.get(workOf(mostTimeBook)) ?? null,
+              detail: fmtMinutes(busiest.minutes),
+            }
+          : null,
       longest: longest?.reading.book.pageCount
         ? pick(
             longest,
@@ -312,7 +358,6 @@ export async function getRetrospective(
         : null,
     },
     months,
-    goal,
   };
 }
 

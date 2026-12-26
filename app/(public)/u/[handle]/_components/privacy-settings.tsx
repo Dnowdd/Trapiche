@@ -210,8 +210,10 @@ export default function PrivacySettings({
       </div>
 
       <div className="mt-5 rounded-[12px] bg-[rgba(var(--ink-rgb),0.05)] px-4 py-3 text-[12.5px] leading-normal text-(--ink-3)">
-        Resenhas, comentários e listas públicas continuam visíveis onde foram
-        publicados. Para esconder uma lista, mude a visibilidade dela.
+        Mesmo com o perfil fechado, suas resenhas, seus comentários e suas
+        citações públicas continuam nas páginas dos livros, e suas listas
+        públicas continuam abertas. Para esconder uma citação ou uma lista, mude
+        a visibilidade dela.
       </div>
 
       <FormActions>

@@ -10,7 +10,9 @@ import {
 import Avatar from "@/components/shared/avatar";
 import { cn } from "@/lib/utils";
 import { toast } from "@/components/shared/toast";
+import { settle } from "@/components/reading/use-action";
 import { removeAvatar, uploadAvatar } from "@/lib/actions/profile";
+import { useRouter } from "next/navigation";
 import { refreshSession } from "@/lib/auth-client";
 import { resizeImage } from "@/lib/client-image";
 
@@ -29,10 +31,11 @@ export default function AvatarEditor({
   className?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
 
   const done = (message: string) => {
-    void refreshSession();
+    void refreshSession().then(() => router.refresh());
     toast(message);
   };
 
@@ -53,7 +56,7 @@ export default function AvatarEditor({
       });
       const form = new FormData();
       form.set("file", blob, "avatar.webp");
-      const res = await uploadAvatar(form);
+      const res = await settle(() => uploadAvatar(form));
       if (!res.ok) throw new Error(res.error);
       done("Foto atualizada.");
     } catch (err) {
@@ -66,7 +69,7 @@ export default function AvatarEditor({
 
   const remove = async () => {
     setBusy(true);
-    const res = await removeAvatar();
+    const res = await settle(removeAvatar);
     setBusy(false);
     if (!res.ok) toast(res.error);
     else done("Foto removida.");

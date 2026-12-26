@@ -1,35 +1,31 @@
 "use client";
 
-import { useMemo, useState } from "react";
 import Chips from "@/components/shared/chips";
 import QuoteCard from "@/components/quotes/quote-card";
-import type { getProfileQuotes } from "@/lib/queries/quotes";
-
-type Item = Awaited<ReturnType<typeof getProfileQuotes>>[number];
+import type { ProfileQuotesPage } from "@/lib/queries/profile";
+import Pager from "./pager";
+import { useFilters } from "./use-filters";
 
 export default function CitacoesTab({
-  items,
+  data,
+  handle,
   isOwner,
+  preview,
   loggedIn,
 }: {
-  items: Item[];
+  data: ProfileQuotesPage;
+  handle: string;
   isOwner: boolean;
+  preview: boolean;
   loggedIn: boolean;
 }) {
-  const [filter, setFilter] = useState("todos");
-  const books = useMemo(() => {
-    const map = new Map<string, { id: string; title: string; count: number }>();
-    for (const q of items) {
-      const prev = map.get(q.book.id);
-      if (prev) prev.count += 1;
-      else map.set(q.book.id, { id: q.book.id, title: q.book.title, count: 1 });
-    }
-    return [...map.values()].sort((a, b) => b.count - a.count).slice(0, 8);
-  }, [items]);
-  const shown =
-    filter === "todos" ? items : items.filter((q) => q.book.id === filter);
+  const { shown, apply, pager, list } = useFilters(handle, {
+    tab: "citacoes",
+    livro: data.bookId,
+    visitante: preview ? "1" : undefined,
+  });
 
-  if (items.length === 0)
+  if (data.all === 0)
     return (
       <div className="rounded-[18px] border border-dashed border-[rgba(var(--ink-rgb),0.2)] py-14 px-6 text-center">
         <div className="font-serif text-[56px] leading-none text-(--yellow-deep)">
@@ -48,29 +44,36 @@ export default function CitacoesTab({
 
   return (
     <>
-      {books.length > 1 && (
+      {data.books.length > 1 && (
         <Chips
           label="Livro"
-          value={filter}
-          onChange={setFilter}
+          value={shown.livro ?? "todos"}
+          onChange={(id) => apply({ livro: id === "todos" ? null : id })}
           options={[
-            { id: "todos", label: "Todos", count: items.length },
-            ...books.map((b) => ({ id: b.id, label: b.title, count: b.count })),
+            { id: "todos", label: "Todos", count: data.all },
+            ...data.books.map((b) => ({
+              id: b.id,
+              label: b.title,
+              count: b.count,
+            })),
           ]}
         />
       )}
-      <div className="columns-1 md:columns-2 gap-4 [&>*]:mb-4 [&>*]:break-inside-avoid">
-        {shown.map((q) => (
-          <QuoteCard
-            key={q.id}
-            quote={q}
-            book={q.book}
-            bookId={q.book.id}
-            bookTitle={q.book.title}
-            showAuthor={false}
-            loggedIn={loggedIn}
-          />
-        ))}
+      <div {...list}>
+        <div className="columns-1 md:columns-2 gap-4 [&>*]:mb-4 [&>*]:break-inside-avoid">
+          {data.items.map((q) => (
+            <QuoteCard
+              key={q.id}
+              quote={q}
+              book={q.book}
+              bookId={q.book.id}
+              bookTitle={q.book.title}
+              showAuthor={false}
+              loggedIn={loggedIn}
+            />
+          ))}
+        </div>
+        <Pager page={data.page} pages={data.pages} {...pager} />
       </div>
     </>
   );

@@ -10,8 +10,7 @@ import {
   coverImage,
   Cover,
   fmtNum,
-  Grain,
-  ogImage,
+  renderPng,
   Wordmark,
 } from "@/lib/og";
 
@@ -79,7 +78,7 @@ export async function GET(
   const mid = (n - 1) / 2;
   const author = data.authors[0]?.name;
 
-  return ogImage(
+  const image = await renderPng(
     <div
       style={{
         width: "100%",
@@ -94,7 +93,6 @@ export async function GET(
         padding: "110px 90px 100px",
       }}
     >
-      <Grain opacity={0.08} />
       <div
         style={{
           display: "flex",
@@ -273,9 +271,12 @@ export async function GET(
       </div>
     </div>,
     SIZE,
-    {
+  );
+  return new Response(new Uint8Array(image), {
+    headers: {
+      "Content-Type": "image/png",
       "Cache-Control": "private, max-age=300",
       "Content-Disposition": `inline; filename="trapiche-${user.handle}-${p.year}${p.month ? `-${p.month}` : ""}.png"`,
     },
-  );
+  });
 }

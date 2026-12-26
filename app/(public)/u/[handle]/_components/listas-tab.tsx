@@ -156,7 +156,7 @@ export default function ListasTab({
       <div
         className={`flex items-center gap-2.5 font-mono text-[10px] uppercase tracking-[0.08em] text-(--ink-3) mb-3.5 ${pinned.length > 0 ? "mt-6" : ""}`}
       >
-        <span>{filter === "todas" ? "Todas as estantes" : "Resultados"}</span>
+        <span>{filter === "todas" ? "Todas as listas" : "Resultados"}</span>
         <span className="flex-1 h-px bg-(--rule)" />
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 sm:gap-5 mb-6">
@@ -173,11 +173,10 @@ export default function ListasTab({
               +
             </span>
             <span className="text-[14px] font-semibold text-(--ink-2)">
-              Criar nova estante
+              Criar nova lista
             </span>
             <span className="text-[12px] text-(--ink-4) max-w-55 leading-[1.4]">
-              Estantes podem ser privadas, públicas ou compartilhadas com
-              amigos.
+              Listas podem ser privadas, públicas ou compartilhadas com amigos.
             </span>
           </button>
         )}

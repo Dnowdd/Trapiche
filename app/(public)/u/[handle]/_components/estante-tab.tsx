@@ -1,49 +1,34 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Chips from "@/components/shared/chips";
 import BookCover from "@/components/shared/book-cover";
 import { useAction } from "@/components/reading/use-action";
 import { toast } from "@/components/shared/toast";
 import { returnToPile } from "@/lib/actions/shelf";
-import type { getEstante } from "@/lib/queries/profile";
+import type { ShelfPage, ShelfSort } from "@/lib/queries/profile";
 import type { getUserTags } from "@/lib/queries/tags";
 import TagChip from "@/components/tags/tag-chip";
 import ManageTags from "@/components/tags/manage-tags";
-import PilePicker from "@/components/reading/pile-picker";
+import type { PileItem } from "@/components/reading/pile-picker";
 import { cn } from "@/lib/utils";
-import { normalize } from "@/lib/editions";
 import { Search, X } from "lucide-react";
+import FilterSelect from "./filter-select";
+import Pager from "./pager";
+import PileDraw from "./pile-draw";
+import { useFilters } from "./use-filters";
 
-const SORTS = {
-  recent: {
-    label: "Mudança mais recente",
-    by: (a: Item, b: Item) => b.changedAt - a.changedAt,
-  },
-  added: {
-    label: "Adicionados por último",
-    by: (a: Item, b: Item) => b.addedAt - a.addedAt,
-  },
-  finished: {
-    label: "Terminados por último",
-    by: (a: Item, b: Item) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0),
-  },
-  rating: {
-    label: "Maior nota",
-    by: (a: Item, b: Item) => (b.rating ?? -1) - (a.rating ?? -1),
-  },
-  title: {
-    label: "Título (A–Z)",
-    by: (a: Item, b: Item) => a.book.title.localeCompare(b.book.title, "pt-BR"),
-  },
-  author: {
-    label: "Autor (A–Z)",
-    by: (a: Item, b: Item) =>
-      a.book.author.localeCompare(b.book.author, "pt-BR"),
-  },
-} as const;
-type SortId = keyof typeof SORTS;
+const SORTS: { id: ShelfSort; label: string }[] = [
+  { id: "recent", label: "Mudança mais recente" },
+  { id: "added", label: "Adicionados por último" },
+  { id: "finished", label: "Terminados por último" },
+  { id: "rating", label: "Maior nota" },
+  { id: "title", label: "Título (A–Z)" },
+  { id: "author", label: "Autor (A–Z)" },
+];
+
+const SEARCH_DELAY_MS = 350;
 
 const STATUS_SHORT: Record<string, string> = {
   READ: "Lido",
@@ -55,7 +40,7 @@ const STATUS_SHORT: Record<string, string> = {
 
 type Tags = Awaited<ReturnType<typeof getUserTags>>;
 
-type Item = Awaited<ReturnType<typeof getEstante>>[number];
+type Item = ShelfPage["items"][number];
 type Status = Item["status"];
 
 const FILTERS: { id: Status; label: string }[] = [
@@ -233,72 +218,101 @@ function AbandonedRow({ it, isOwner }: { it: Item; isOwner: boolean }) {
   );
 }
 
+function useSearch(
+  committed: string,
+  submit: (term: string, mode: "push" | "replace") => void,
+) {
+  const [query, setQuery] = useState(committed);
+  const [sent, setSent] = useState(committed);
+  const [seen, setSeen] = useState(committed);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  if (committed !== seen) {
+    setSeen(committed);
+    if (committed !== sent) {
+      setSent(committed);
+      setQuery(committed);
+    }
+  }
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const send = (value: string) => {
+    clearTimeout(timer.current);
+    const term = value.trim();
+    if (term === sent) return;
+    setSent(term);
+    submit(term, sent ? "replace" : "push");
+  };
+
+  return {
+    query,
+    type: (value: string) => {
+      setQuery(value);
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => send(value), SEARCH_DELAY_MS);
+    },
+    submitNow: () => send(query),
+    clear: () => {
+      setQuery("");
+      send("");
+    },
+  };
+}
+
 export default function EstanteTab({
-  items,
+  data,
+  shelf,
   tags,
-  initial,
-  initialTag,
+  status,
+  tag,
+  search,
+  sort,
   handle,
   isOwner,
-  autoPick = false,
+  preview,
+  pile,
 }: {
-  items: Item[];
+  data: ShelfPage;
+  shelf: Record<Status, number>;
   tags: Tags;
-  initial?: string;
-  initialTag?: string;
-  autoPick?: boolean;
+  status: Status;
+  tag: string | null;
+  search: string;
+  sort: ShelfSort;
   handle: string;
   isOwner: boolean;
+  preview: boolean;
+  pile: PileItem[] | null;
 }) {
-  const [tag, setTag] = useState<string | null>(
-    tags.some((t) => t.id === initialTag) ? initialTag! : null,
-  );
-  const activeTag = tags.find((t) => t.id === tag) ?? null;
-  const countOf = (s: Status) => items.filter((i) => i.status === s).length;
-  const fallback =
-    countOf("READ") > 0
-      ? "READ"
-      : (FILTERS.find((f) => countOf(f.id) > 0)?.id ?? "READ");
-  const [filter, setFilter] = useState<Status>(
-    FILTERS.some((f) => f.id === initial) ? (initial as Status) : fallback,
-  );
-  const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<SortId>("recent");
-  const term = normalize(query.trim());
-  const searching = term.length > 0;
-  const base = searching
-    ? items.filter((i) =>
-        normalize(`${i.book.title} ${i.book.author}`).includes(term),
-      )
-    : activeTag
-      ? items.filter((i) => i.tags.includes(activeTag.id))
-      : items.filter((i) => i.status === filter);
-  const shown = [...base].sort(SORTS[sort].by);
-
-  const sync = (status: string, tagId: string | null) =>
-    window.history.replaceState(
-      null,
-      "",
-      `/u/${handle}?tab=estante&status=${status}${tagId ? `&tag=${tagId}` : ""}`,
-    );
-  const select = (id: string) => {
-    setFilter(id as Status);
-    setTag(null);
-    sync(id, null);
-  };
-  const pickTag = (id: string) => {
-    const next = tag === id ? null : id;
-    setTag(next);
-    sync(filter, next);
-  };
+  const { shown, pending, apply, pager, list } = useFilters(handle, {
+    tab: "estante",
+    status,
+    tag,
+    busca: search,
+    ordem: sort === "recent" ? undefined : sort,
+    visitante: preview ? "1" : undefined,
+  });
+  const box = useSearch(search, (busca, mode) => apply({ busca }, mode));
+  const total = Object.values(shelf).reduce((sum, n) => sum + n, 0);
+  const searching = Boolean(shown.busca);
+  const activeTag = tags.find((t) => t.id === shown.tag) ?? null;
   const visibleTags = tags.filter((t) => t.count > 0 || isOwner);
+  const { items } = data;
+  const abandoned = !search && !tag && status === "ABANDONED";
 
   return (
     <>
-      {items.length > 0 && (
+      {total > 0 && (
         <div className="flex flex-col sm:flex-row gap-2.5 mb-4">
-          <label className="relative flex-1">
-            <span className="sr-only">Buscar na estante</span>
+          <form
+            role="search"
+            className="relative flex-1"
+            onSubmit={(e) => {
+              e.preventDefault();
+              box.submitNow();
+            }}
+          >
             <Search
               size={15}
               className="absolute left-3.5 top-1/2 -translate-y-1/2 text-(--ink-4) pointer-events-none"
@@ -306,48 +320,33 @@ export default function EstanteTab({
             />
             <input
               type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={`Buscar entre ${items.length} ${items.length === 1 ? "livro" : "livros"} por título ou autor`}
+              aria-label="Buscar na estante"
+              enterKeyHint="search"
+              value={box.query}
+              onChange={(e) => box.type(e.target.value)}
+              placeholder={`Buscar entre ${total} ${total === 1 ? "livro" : "livros"} por título ou autor`}
               className="w-full h-10 rounded-[10px] border-[1.5px] border-[rgba(var(--ink-rgb),0.14)] bg-(--cream-card) pl-10 pr-9 text-[13.5px] text-(--ink-2) outline-none focus:border-(--ink-3) placeholder:text-(--ink-4) [&::-webkit-search-cancel-button]:hidden"
             />
-            {query && (
+            {box.query && (
               <button
                 type="button"
                 aria-label="Limpar busca"
-                onClick={() => setQuery("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 size-6 rounded-full flex items-center justify-center text-(--ink-4) hover:text-(--ink-2) cursor-pointer"
+                onClick={box.clear}
+                className="absolute right-2 top-1/2 -translate-y-1/2 size-7 rounded-full flex items-center justify-center text-(--ink-4) hover:text-(--ink-2) cursor-pointer"
               >
                 <X size={14} />
               </button>
             )}
-          </label>
-          <label className="relative sm:w-60">
-            <span className="sr-only">Ordenar</span>
-            <select
-              value={sort}
-              onChange={(e) => setSort(e.target.value as SortId)}
-              className="w-full h-10 appearance-none rounded-[10px] border-[1.5px] border-[rgba(var(--ink-rgb),0.14)] bg-(--cream-card) px-3.5 pr-9 text-[13px] text-(--ink-2) outline-none focus:border-(--ink-3) cursor-pointer"
-            >
-              {(Object.keys(SORTS) as SortId[]).map((id) => (
-                <option key={id} value={id}>
-                  {SORTS[id].label}
-                </option>
-              ))}
-            </select>
-            <svg
-              width="12"
-              height="12"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-(--ink-4) pointer-events-none"
-              aria-hidden
-            >
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </label>
+          </form>
+          <FilterSelect
+            label="Ordenar"
+            className="sm:w-60"
+            value={shown.ordem ?? "recent"}
+            options={SORTS}
+            onChange={(id) =>
+              apply({ ordem: id === "recent" ? undefined : id })
+            }
+          />
         </div>
       )}
       {!searching && (visibleTags.length > 0 || isOwner) && (
@@ -355,96 +354,110 @@ export default function EstanteTab({
           <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-(--ink-4) mr-1">
             Tags
           </span>
-          {visibleTags.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              aria-pressed={tag === t.id}
-              onClick={() => pickTag(t.id)}
-              className="cursor-pointer"
-            >
-              <TagChip
-                name={t.name}
-                color={t.color}
-                isPrivate={t.private}
-                active={tag === t.id}
+          {visibleTags.map((t) => {
+            const active = activeTag?.id === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => apply({ tag: active ? null : t.id })}
+                className="cursor-pointer"
               >
-                <span
-                  className={cn(
-                    "font-mono text-[10px]",
-                    tag === t.id ? "text-(--yellow-soft)" : "text-(--ink-5)",
-                  )}
+                <TagChip
+                  name={t.name}
+                  color={t.color}
+                  isPrivate={t.private}
+                  active={active}
                 >
-                  {t.count}
-                </span>
-              </TagChip>
-            </button>
-          ))}
+                  <span
+                    className={cn(
+                      "font-mono text-[10px]",
+                      active ? "text-(--yellow-soft)" : "text-(--ink-4)",
+                    )}
+                  >
+                    {t.count}
+                  </span>
+                </TagChip>
+              </button>
+            );
+          })}
           {isOwner && <ManageTags tags={tags} />}
         </div>
       )}
-      {searching ? (
-        <div className="mb-[22px] text-[13px] text-(--ink-3)">
-          {shown.length} {shown.length === 1 ? "resultado" : "resultados"} em
-          toda a estante
-        </div>
-      ) : activeTag ? (
-        <div className="mb-[22px] flex items-center gap-3 text-[13px] text-(--ink-3)">
-          <span>
-            {shown.length} {shown.length === 1 ? "livro" : "livros"} com a tag{" "}
-            <strong className="text-(--ink-2)">{activeTag.name}</strong>
-          </span>
-          <button
-            type="button"
-            onClick={() => pickTag(activeTag.id)}
-            className="text-[12px] border-b border-(--ink-4) pb-px cursor-pointer hover:text-(--ink)"
-          >
-            Limpar filtro
-          </button>
+      {searching || activeTag ? (
+        <div
+          role="status"
+          className="mb-[22px] flex items-center gap-3 min-h-8 text-[13px] text-(--ink-3)"
+        >
+          {pending ? (
+            "Procurando…"
+          ) : searching ? (
+            <span>
+              {data.total} {data.total === 1 ? "resultado" : "resultados"} em
+              toda a estante
+            </span>
+          ) : (
+            <>
+              <span>
+                {data.total} {data.total === 1 ? "livro" : "livros"} com a tag{" "}
+                <strong className="text-(--ink-2)">{activeTag!.name}</strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => apply({ tag: null })}
+                className="text-[12px] border-b border-(--ink-4) pb-px cursor-pointer hover:text-(--ink)"
+              >
+                Limpar filtro
+              </button>
+            </>
+          )}
         </div>
       ) : (
         <Chips
-          value={filter}
-          onChange={select}
-          options={FILTERS.map((f) => ({
-            id: f.id,
-            label: f.label,
-            count: countOf(f.id),
-          }))}
+          value={shown.status!}
+          onChange={(id) => apply({ status: id, tag: null })}
+          options={FILTERS.map((f) => ({ ...f, count: shelf[f.id] }))}
         />
       )}
-      {isOwner && !searching && !activeTag && filter === "WANT" && (
+      {isOwner && !searching && !activeTag && shown.status === "WANT" && (
         <div className="-mt-2 mb-5">
-          <PilePicker
-            items={items
-              .filter((i) => i.status === "WANT")
-              .map((i) => ({ book: i.book, tags: i.tags }))}
+          <PileDraw
+            key={pile ? "preloaded" : "on-demand"}
+            size={shelf.WANT}
+            preloaded={pile}
             tags={tags}
-            autoOpen={autoPick}
           />
         </div>
       )}
-      {shown.length === 0 ? (
-        <div className="rounded-[18px] border border-dashed border-[rgba(var(--ink-rgb),0.18)] py-14 px-6 text-center text-[14px] text-(--ink-4)">
-          {searching
-            ? `Nada na estante com “${query.trim()}”.`
-            : activeTag
-              ? "Nenhum livro da estante com essa tag."
-              : EMPTY[filter][isOwner ? "owner" : "visitor"]}
-        </div>
-      ) : !searching && !activeTag && filter === "ABANDONED" ? (
-        <div className="flex flex-col gap-3.5">
-          {shown.map((it) => (
-            <AbandonedRow key={it.book.id} it={it} isOwner={isOwner} />
-          ))}
-        </div>
-      ) : (
-        <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4.5 gap-y-6 sm:gap-y-7">
-          {shown.map((it) => (
-            <CoverTile key={it.book.id} it={it} withStatus={searching} />
-          ))}
-        </div>
-      )}
+      <div {...list}>
+        {items.length === 0 ? (
+          <div className="rounded-[18px] border border-dashed border-[rgba(var(--ink-rgb),0.18)] py-14 px-6 text-center text-[14px] text-(--ink-4)">
+            {search
+              ? `Nada na estante com “${search}”.`
+              : tag
+                ? "Nenhum livro da estante com essa tag."
+                : EMPTY[status][isOwner ? "owner" : "visitor"]}
+          </div>
+        ) : abandoned ? (
+          <div className="flex flex-col gap-3.5">
+            {items.map((it) => (
+              <AbandonedRow key={it.book.id} it={it} isOwner={isOwner} />
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4.5 gap-y-6 sm:gap-y-7">
+            {items.map((it) => (
+              <CoverTile
+                key={it.book.id}
+                it={it}
+                withStatus={Boolean(search)}
+              />
+            ))}
+          </div>
+        )}
+        <Pager page={data.page} pages={data.pages} {...pager} />
+      </div>
     </>
   );
 }

@@ -1,7 +1,8 @@
 import { db } from "../db";
 import { languageLabel } from "../books";
 import { MONTHS_LONG } from "../dates";
-import { finishedWhere, rangeOf } from "./stats";
+import { sameWorks } from "./ratings";
+import { periodReadings, periodSessions } from "./stats";
 
 export interface Share {
   label: string;
@@ -41,28 +42,14 @@ export async function getRetroStats(
   year: number,
   month?: number,
 ) {
-  const { from, to } = rangeOf(year, month);
   const [readings, sessions] = await Promise.all([
-    db.reading.findMany({
-      where: finishedWhere(userId, year, month),
-      select: {
-        bookId: true,
-        book: {
-          select: { language: true, publishedDate: true, pageCount: true },
-        },
-      },
-    }),
-    month
-      ? Promise.resolve([])
-      : db.readingSession.findMany({
-          where: { userId, date: { gte: from, lt: to } },
-          select: { date: true, pages: true, minutes: true },
-        }),
+    periodReadings(userId, year, month),
+    month ? Promise.resolve([]) : periodSessions(userId, year, month),
   ]);
   const bookIds = [...new Set(readings.map((r) => r.bookId))];
   const [reviews, entries] = await Promise.all([
     db.review.findMany({
-      where: { userId, bookId: { in: bookIds } },
+      where: { userId, ...sameWorks(readings.map((r) => r.book)) },
       select: { rating: true },
     }),
     db.userBook.findMany({
@@ -78,6 +65,7 @@ export async function getRetroStats(
     minutes: 0,
   }));
   for (const s of sessions) {
+    if (s.datePrecision === "YEAR") continue;
     const m = byMonth[s.date.getUTCMonth()];
     m.pages += s.pages;
     m.minutes += s.minutes;
