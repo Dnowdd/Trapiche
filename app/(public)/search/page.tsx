@@ -9,6 +9,9 @@ import { searchManualBooks } from "@/lib/queries/manual-books";
 import type { GoogleBooksVolume } from "@/lib/types/book";
 import WorksGrid, { GoogleWorks } from "../_components/works-grid";
 
+const OUTAGE =
+  "A busca está fora do ar agora. Tente de novo em alguns minutos.";
+
 interface Props {
   searchParams: Promise<{ q?: string; lang?: string }>;
 }
@@ -145,9 +148,15 @@ export default async function SearchPage({ searchParams }: Props) {
           google.length === 0 &&
           readers.length === 0 && (
             <p className="mt-10 text-[14px] text-(--ink-3)">
-              Nada encontrado. Tente outro termo, o nome do autor ou o ISBN.
+              {result.degraded
+                ? OUTAGE
+                : "Nada encontrado. Tente outro termo, o nome do autor ou o ISBN."}
             </p>
           )}
+
+        {result?.degraded && readers.length > 0 && (
+          <p className="mt-10 text-[14px] text-(--ink-3)">{OUTAGE}</p>
+        )}
 
         {readers.length > 0 && (
           <section className="mt-14 pt-10 border-t border-(--rule)">

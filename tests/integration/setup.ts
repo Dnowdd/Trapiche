@@ -40,9 +40,17 @@ vi.mock("@/lib/emails/send", () => {
     sendReadingReminder: record("reminder"),
   };
 });
+export const expiredTags = new Set<string>();
+
 vi.mock("next/cache", () => ({
   refresh: () => {},
   revalidatePath: () => {},
+  revalidateTag: (tag: string) => {
+    expiredTags.add(tag);
+  },
+  cacheLife: () => {},
+  cacheTag: () => {},
+  unstable_cache: <T>(load: () => Promise<T>) => load,
 }));
 vi.mock("@/lib/books", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/books")>()),
@@ -51,6 +59,7 @@ vi.mock("@/lib/books", async (importOriginal) => ({
 
 beforeEach(async () => {
   sentEmails.length = 0;
+  expiredTags.clear();
   await testDb.$executeRawUnsafe(
     `TRUNCATE "Activity", "ReadingSession", "Reading", "Review", "UserBook", "Book", "Work", "Series", "User" CASCADE`,
   );

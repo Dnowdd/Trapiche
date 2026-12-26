@@ -1,14 +1,45 @@
 import { getViewerId } from "../session";
-import { ActionError } from "../action-error";
+import {
+  ActionError,
+  UnavailableError,
+  type ActionErrorCode,
+} from "../action-error";
 import { rateLimited } from "../rate-limit";
 
 export { ActionError };
 
-export type ActionResult<T = void> =
-  { ok: true; data?: T } | { ok: false; error: string };
+interface ActionFailure {
+  ok: false;
+  error: string;
+  code?: ActionErrorCode;
+}
 
-export function fail(message: string): never {
-  throw new ActionError(message);
+export type ActionResult<T = void> = { ok: true; data?: T } | ActionFailure;
+
+export function fail(message: string, code?: ActionErrorCode): never {
+  throw new ActionError(message, code);
+}
+
+function toFailure(err: unknown): ActionFailure {
+  if (err instanceof ActionError)
+    return {
+      ok: false,
+      error: err.message,
+      ...(err.code && { code: err.code }),
+    };
+  if (err instanceof UnavailableError)
+    return {
+      ok: false,
+      error:
+        "O catálogo de livros está fora do ar. Tente de novo em alguns minutos.",
+      code: "unavailable",
+    };
+  console.error(err);
+  return {
+    ok: false,
+    error: "Algo deu errado. Tente de novo.",
+    code: "internal",
+  };
 }
 
 export async function withUser<T>(
@@ -21,9 +52,7 @@ export async function withUser<T>(
     const data = await fn(userId);
     return { ok: true, data };
   } catch (err) {
-    if (err instanceof ActionError) return { ok: false, error: err.message };
-    console.error(err);
-    return { ok: false, error: "Algo deu errado. Tente de novo." };
+    return toFailure(err);
   }
 }
 

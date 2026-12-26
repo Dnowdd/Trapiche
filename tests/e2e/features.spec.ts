@@ -65,8 +65,8 @@ test("manage tags from the shelf", async ({ page }) => {
   await dialog.getByLabel("Nome da tag").fill("emprestado pra Ana");
   await dialog.getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByText("Tag salva.")).toBeVisible();
-  page.once("dialog", (d) => d.accept());
   await dialog.getByRole("button", { name: /Apagar a tag/ }).click();
+  await page.getByRole("button", { name: "Apagar tag", exact: true }).click();
   await expect(page.getByText("Tag apagada.")).toBeVisible();
 });
 
@@ -86,8 +86,8 @@ test("edit and delete a quote", async ({ page }) => {
   await page.getByText("Só para mim").last().click();
   await page.getByRole("button", { name: "Salvar" }).click();
   await expect(card.getByText("Só para mim")).toBeVisible();
-  page.once("dialog", (d) => d.accept());
   await card.getByRole("button", { name: "Apagar" }).click();
+  await page.getByRole("button", { name: "Apagar citação" }).click();
   await expect(page.getByText("Citação apagada.")).toBeVisible();
   await expect(card).toHaveCount(0);
 });
