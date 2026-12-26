@@ -2,7 +2,7 @@
 
 import { ensureBook } from "../books";
 import { db } from "../db";
-import { cleanAuthor, workKey } from "../editions";
+import { cleanAuthor, legacyWorkKeys, workKey } from "../editions";
 import {
   MANUAL_DAILY_LIMIT,
   isManualId,
@@ -53,7 +53,7 @@ async function relinkWork(bookId: string) {
 
 export async function updateBookData(bookId: string, input: BookEdit) {
   return withUser(async (userId) => {
-    if (!(await isAdmin(userId))) fail("Sem permissão.");
+    if (!(await isAdmin(userId))) fail("Sem permissão.", "forbidden");
     if (!isOpenLibraryId(bookId) && !isManualId(bookId))
       fail(
         "Livros do Google Books não podem ser editados. Troque para a edição do Open Library.",
@@ -93,7 +93,7 @@ export async function updateBookData(bookId: string, input: BookEdit) {
 
 export async function releaseBookCuration(bookId: string) {
   return withUser(async (userId) => {
-    if (!(await isAdmin(userId))) fail("Sem permissão.");
+    if (!(await isAdmin(userId))) fail("Sem permissão.", "forbidden");
     await db.book.update({
       where: { id: bookId },
       data: { curatedAt: null, curatedById: null, syncedAt: new Date(0) },
@@ -122,9 +122,13 @@ export async function createManualBook(input: ManualBookInput) {
       if (open) return { id: open.id, existing: true };
     }
 
-    const key = workKey(fields.title, cleanAuthor(fields.authors[0]));
+    const author = cleanAuthor(fields.authors[0]);
+    const keys = [
+      workKey(fields.title, author),
+      ...legacyWorkKeys(fields.title, author).same,
+    ];
     const mine = await db.book.findFirst({
-      where: { addedById: userId, work: { key } },
+      where: { addedById: userId, work: { key: { in: keys } } },
       select: { id: true },
     });
     if (mine) return { id: mine.id, existing: true };

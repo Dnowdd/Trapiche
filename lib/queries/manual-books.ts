@@ -1,6 +1,7 @@
 import { bookSummarySelect } from "../books";
 import { db } from "../db";
-import { isManualId } from "../manual-books";
+import { Prisma } from "../generated/prisma/client";
+import { isbnForms, isManualId } from "../manual-books";
 import { isAdmin } from "./reports";
 
 export async function canEditManualBook(bookId: string, userId: string) {
@@ -22,19 +23,26 @@ export async function canEditManualBook(bookId: string, userId: string) {
   return !(shelved || reviewed || quoted || listed);
 }
 
+const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+const folded = (column: Prisma.Sql) =>
+  Prisma.sql`regexp_replace(normalize(${column}, NFD), ${"[\\u0300-\\u036f]"}, '', 'g')`;
+
+const isManual = Prisma.sql`"id" >= 'TR' AND "id" < 'TS' AND "id" ~ '^TR[0-9A-Z]{14}$'`;
+
 export async function searchManualBooks(query: string, take = 12) {
   const q = query.trim();
   if (q.length < 2) return [];
-  const digits = q.replace(/[^0-9X]/gi, "").toUpperCase();
-  const pattern = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
+  const isbns = isbnForms(q);
+  const pattern = `%${fold(q).replace(/[\\%_]/g, "\\$&")}%`;
   const hits = await db.$queryRaw<{ id: string }[]>`
     SELECT "id" FROM "Book"
-    WHERE "addedById" IS NOT NULL
+    WHERE ${isManual}
       AND (
-        "title" ILIKE ${pattern}
-        OR array_to_string("authors", ' ') ILIKE ${pattern}
-        OR "isbn13" = ${digits}
-        OR "isbn10" = ${digits}
+        ${folded(Prisma.sql`"title"`)} ILIKE ${pattern}
+        OR ${folded(Prisma.sql`array_to_string("authors", ' ')`)} ILIKE ${pattern}
+        OR "isbn13" = ANY(${isbns}::text[])
+        OR "isbn10" = ANY(${isbns}::text[])
       )
     ORDER BY "createdAt" ASC
     LIMIT ${take}
@@ -49,13 +57,14 @@ export async function searchManualBooks(query: string, take = 12) {
 }
 
 export async function manualBookIdByIsbn(isbn: string) {
-  const book = await db.book.findFirst({
-    where: {
-      addedById: { not: null },
-      OR: [{ isbn13: isbn }, { isbn10: isbn }],
-    },
-    orderBy: { createdAt: "asc" },
-    select: { id: true },
-  });
+  const isbns = isbnForms(isbn);
+  if (!isbns.length) return null;
+  const [book] = await db.$queryRaw<{ id: string }[]>`
+    SELECT "id" FROM "Book"
+    WHERE ${isManual}
+      AND ("isbn13" = ANY(${isbns}::text[]) OR "isbn10" = ANY(${isbns}::text[]))
+    ORDER BY "createdAt" ASC
+    LIMIT 1
+  `;
   return book?.id ?? null;
 }

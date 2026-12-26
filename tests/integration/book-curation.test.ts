@@ -26,6 +26,7 @@ describe("book curation", () => {
     expect(await updateBookData("OL1M", edit)).toEqual({
       ok: false,
       error: "Sem permissão.",
+      code: "forbidden",
     });
   });
 

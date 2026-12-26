@@ -7,7 +7,7 @@ import type { GoogleBooksVolume, SearchResult } from "@/lib/types/book";
 
 export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams.get("q");
-  const maxResults = Number(req.nextUrl.searchParams.get("max") ?? "10");
+  const max = Math.trunc(Number(req.nextUrl.searchParams.get("max"))) || 10;
 
   if (!q || q.trim().length < 2) {
     return NextResponse.json({ error: "Query muito curta" }, { status: 400 });
@@ -20,8 +20,8 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const [{ works, authors, google }, manual] = await Promise.all([
-      smartSearch(q, Math.min(maxResults, 40)),
+    const [{ works, authors, google, degraded }, manual] = await Promise.all([
+      smartSearch(q, Math.min(Math.max(max, 1), 40)),
       searchManualBooks(q, 6).catch(() => []),
     ]);
     const toResult = (
@@ -41,6 +41,7 @@ export async function GET(req: NextRequest) {
       };
     };
     return NextResponse.json({
+      degraded,
       items: works.map((w) => toResult(w.main, w.editions.length)),
       authors,
       google: google.map((v) => toResult(v, 1)),
@@ -55,7 +56,10 @@ export async function GET(req: NextRequest) {
       })),
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Erro desconhecido";
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error("[search]", err);
+    return NextResponse.json(
+      { error: "A busca falhou. Tente de novo." },
+      { status: 500 },
+    );
   }
 }

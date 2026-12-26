@@ -4,12 +4,8 @@ import type {
   GoogleBooksResponse,
   GoogleBooksVolume,
 } from "./types/book";
-import {
-  cachedJson,
-  GOOGLE_TTL,
-  HttpError,
-  markUnavailable,
-} from "./api-cache";
+import { UnavailableError } from "./action-error";
+import { cachedJson, GOOGLE_TTL } from "./api-cache";
 import { sharpCover } from "./cover-url";
 import {
   searchOpenLibrary,
@@ -53,18 +49,13 @@ async function googleJson<T>(
   url: string,
   accept: (data: T) => boolean,
 ): Promise<T | null> {
-  const maxAttempts = Date.now() < degradedUntil ? 1 : 3;
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await cachedJson<T>(url, {}, accept, GOOGLE_TTL);
-    } catch (err) {
-      const retryable =
-        err instanceof HttpError && (err.status >= 500 || err.status === 429);
-      if (retryable) degradedUntil = Date.now() + DEGRADED_MS;
-      if (retryable && attempt >= maxAttempts) markUnavailable(url);
-      if (!retryable || attempt >= maxAttempts) throw err;
-      await new Promise((r) => setTimeout(r, 300 * attempt));
-    }
+  try {
+    const attempts = Date.now() < degradedUntil ? 1 : 2;
+    return await cachedJson<T>(url, {}, accept, GOOGLE_TTL, attempts);
+  } catch (err) {
+    if (err instanceof UnavailableError)
+      degradedUntil = Date.now() + DEGRADED_MS;
+    throw err;
   }
 }
 
@@ -89,14 +80,15 @@ export async function searchPages(
   query: string,
   pages = 3,
 ): Promise<GoogleBooksVolume[]> {
-  const results = await Promise.all(
-    Array.from({ length: pages }, (_, i) =>
-      fetchVolumes(query, 40, "relevance", undefined, i * 40).catch(
-        () => [] as GoogleBooksVolume[],
-      ),
+  const page = (i: number) =>
+    fetchVolumes(query, 40, "relevance", undefined, i * 40);
+  const [first, ...rest] = await Promise.all([
+    page(0),
+    ...Array.from({ length: pages - 1 }, (_, i) =>
+      page(i + 1).catch(() => [] as GoogleBooksVolume[]),
     ),
-  );
-  return results.flat();
+  ]);
+  return [first, ...rest].flat();
 }
 
 export async function searchBooks(
@@ -114,7 +106,6 @@ export interface SearchAuthor {
 
 const SEARCH_TIMEOUT_MS = 4000;
 const GOOGLE_RESULTS = 3;
-const GOOGLE_WHEN_FEWER_THAN = 3;
 
 export function asIsbn(text: string) {
   const clean = text.replace(/[\s-]/g, "").toUpperCase();
@@ -123,19 +114,30 @@ export function asIsbn(text: string) {
   return null;
 }
 
-function settle<T>(promise: Promise<T[]>): Promise<T[]> {
-  return Promise.race([
-    promise.catch(() => [] as T[]),
-    new Promise<T[]>((resolve) =>
-      setTimeout(() => resolve([]), SEARCH_TIMEOUT_MS),
-    ),
-  ]);
+interface Attempt<T> {
+  items: T[];
+  failed: boolean;
+}
+
+const failedAttempt = { items: [], failed: true };
+
+async function attempt<T>(promise: Promise<T[]>): Promise<Attempt<T>> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<Attempt<T>>((resolve) => {
+    timer = setTimeout(() => resolve(failedAttempt), SEARCH_TIMEOUT_MS);
+  });
+  const found = promise.then(
+    (items) => ({ items, failed: false }),
+    () => failedAttempt,
+  );
+  return Promise.race([found, late]).finally(() => clearTimeout(timer));
 }
 
 export interface SearchOutcome {
   works: Work[];
   authors: SearchAuthor[];
   google: GoogleBooksVolume[];
+  degraded: boolean;
 }
 
 export async function smartSearch(
@@ -145,21 +147,30 @@ export async function smartSearch(
   const q = query.trim();
   const isbn = asIsbn(q);
   const [openLibrary, authors] = await Promise.all([
-    settle(
+    attempt(
       isbn ? searchOpenLibrary(`isbn:${isbn}`, 5) : searchOpenLibraryPt(q, 20),
     ),
-    isbn ? [] : settle(searchOpenLibraryAuthors(q)),
+    isbn ? null : attempt(searchOpenLibraryAuthors(q)),
   ]);
-  const works = groupWorks(openLibrary, isbn ? "" : q).slice(0, maxResults);
-  const strong = works.some(({ main }) => queryMatch(main, q) >= 4);
-  const google =
-    !strong || works.length < GOOGLE_WHEN_FEWER_THAN - 2
-      ? await settle(fetchVolumes(isbn ? `isbn:${isbn}` : q, GOOGLE_RESULTS))
-      : [];
+  const works = groupWorks(openLibrary.items, isbn ? "" : q).slice(
+    0,
+    maxResults,
+  );
+  const strong = isbn
+    ? works.length > 0
+    : works.some(({ main }) => queryMatch(main, q) >= 4);
+  const google = strong
+    ? null
+    : await attempt(fetchVolumes(isbn ? `isbn:${isbn}` : q, GOOGLE_RESULTS));
+  const extras = google?.items.slice(0, GOOGLE_RESULTS) ?? [];
   return {
     works,
-    authors,
-    google: google.slice(0, GOOGLE_RESULTS),
+    authors: authors?.items ?? [],
+    google: extras,
+    degraded:
+      !works.length &&
+      !extras.length &&
+      (openLibrary.failed || Boolean(google?.failed)),
   };
 }
 
@@ -170,13 +181,11 @@ export async function findEditions(
 ): Promise<GoogleBooksVolume[]> {
   const surname = authorSurname(author);
   const results = await Promise.all([
-    fetchVolumes(`${title} ${author ?? ""}`.trim(), 40).catch(
-      () => [] as GoogleBooksVolume[],
-    ),
+    fetchVolumes(`${title} ${author ?? ""}`.trim(), 40),
     fetchVolumes(
       surname ? `intitle:${title} inauthor:${surname}` : `intitle:${title}`,
       40,
-    ).catch(() => [] as GoogleBooksVolume[]),
+    ),
   ]);
   const vols = results.flat();
   const seen = new Set([id]);
@@ -205,14 +214,14 @@ export async function getBookByQuery(
   return items[0] ?? null;
 }
 
-export async function getVolume(volumeId: string): Promise<GoogleBooksVolume> {
-  const key = getKey();
-  const volume = await googleJson<GoogleBooksVolume>(
-    `${API_BASE}/volumes/${encodeURIComponent(volumeId)}?key=${key}`,
+const VOLUME_ID = /^[\w-]{12}$/;
+
+export async function getVolume(volumeId: string) {
+  if (!VOLUME_ID.test(volumeId)) return null;
+  return googleJson<GoogleBooksVolume>(
+    `${API_BASE}/volumes/${volumeId}?key=${getKey()}`,
     (v) => Boolean(v.volumeInfo?.title),
   );
-  if (!volume) throw new Error(`Google Books volume ${volumeId} not found`);
-  return volume;
 }
 
 export function volumeToBook(

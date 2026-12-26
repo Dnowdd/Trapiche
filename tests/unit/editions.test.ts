@@ -3,6 +3,7 @@ import {
   cleanAuthor,
   editionScore,
   groupWorks,
+  legacyWorkKeys,
   sameTitle,
   workKey,
 } from "@/lib/editions";
@@ -135,5 +136,59 @@ describe("sameTitle", () => {
 
   it("rejects different books that share an ISBN", () => {
     expect(sameTitle("Vida de droga", "Menino de engenho")).toBe(false);
+  });
+});
+
+describe("volumes, suffixes and short titles", () => {
+  const key = (title: string, author = "Hiromu Arakawa") =>
+    workKey(title, author);
+
+  it("separates volumes written between parentheses", () => {
+    expect(key("Fullmetal Alchemist (Vol. 1)")).not.toBe(
+      key("Fullmetal Alchemist (Vol. 2)"),
+    );
+    expect(key("Fullmetal Alchemist (Vol. 1)")).toBe(
+      key("Fullmetal Alchemist, Volume 1"),
+    );
+    expect(key("Fullmetal Alchemist (v. 01)")).toBe(
+      key("Fullmetal Alchemist Vol. 1"),
+    );
+    expect(
+      sameTitle("Fullmetal Alchemist (Vol. 1)", "Fullmetal Alchemist (Vol. 2)"),
+    ).toBe(false);
+  });
+
+  it("still ignores the series name between parentheses", () => {
+    expect(key("A Pedra Filosofal (Harry Potter, #1)")).toBe(
+      key("A Pedra Filosofal"),
+    );
+    expect(key("Duna (Edição especial)")).toBe(key("Duna"));
+  });
+
+  it("treats Junior and Jr. as the same name", () => {
+    expect(workKey("Torto Arado", "Itamar Vieira Jr.")).toBe(
+      workKey("Torto Arado", "Itamar Vieira Júnior"),
+    );
+  });
+
+  it("handles titles made only of stopwords", () => {
+    expect(sameTitle("Nós", "NÓS")).toBe(true);
+    expect(sameTitle("Em", "Nós")).toBe(false);
+    expect(workKey("Nós", "Ievguêni Zamiátin")).toBe("nos|zamiatin");
+  });
+
+  it("lists the old spellings and flags the ones that lose the volume", () => {
+    const { same, withoutVolume } = legacyWorkKeys(
+      "Berserk Vol. 1",
+      "Kentaro Miura",
+    );
+    expect(same).toContain("1 berserk volume|miura");
+    expect(same).toContain("1 berserk v|miura");
+    expect(same).not.toContain("berserk|miura");
+    expect(withoutVolume).toEqual(["berserk|miura"]);
+    expect(legacyWorkKeys("Duna", "Frank Herbert")).toEqual({
+      same: [],
+      withoutVolume: [],
+    });
   });
 });

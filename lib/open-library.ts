@@ -1,4 +1,5 @@
-import { cachedJson, HttpError, markUnavailable } from "./api-cache";
+import { UnavailableError } from "./action-error";
+import { cachedJson } from "./api-cache";
 import { authorSurname, normalize, sameTitle, workKey } from "./editions";
 import type { GoogleBooksVolume } from "./types/book";
 import { parseSeries } from "./series";
@@ -59,8 +60,7 @@ async function olFetch<T>(path: string): Promise<T | null> {
       },
     );
   } catch (err) {
-    if (err instanceof HttpError && err.status >= 500)
-      markUnavailable(`${API_BASE}${path}`);
+    if (err instanceof UnavailableError) throw err;
     return null;
   }
 }
@@ -363,10 +363,14 @@ export async function searchOpenLibrary(
 }
 
 export async function searchOpenLibraryPt(query: string, limit = 40) {
-  const [pt, any] = await Promise.all([
-    searchOpenLibrary(`${query} language:por`, limit).catch(() => []),
-    searchOpenLibrary(query, limit).catch(() => []),
+  const [inPortuguese, inAny] = await Promise.allSettled([
+    searchOpenLibrary(`${query} language:por`, limit),
+    searchOpenLibrary(query, limit),
   ]);
+  if (inPortuguese.status === "rejected" && inAny.status === "rejected")
+    throw inAny.reason;
+  const pt = inPortuguese.status === "fulfilled" ? inPortuguese.value : [];
+  const any = inAny.status === "fulfilled" ? inAny.value : [];
   const seen = new Set(pt.map((v) => v.volumeInfo.olWork));
   return [...pt, ...any.filter((v) => !seen.has(v.volumeInfo.olWork))];
 }

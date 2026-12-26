@@ -1,6 +1,30 @@
 import { cache } from "react";
 import { db } from "./db";
-import { cleanAuthor, workKey } from "./editions";
+import { cleanAuthor, legacyWorkKeys, workKey } from "./editions";
+import { PLACEHOLDER_AUTHOR } from "./open-library";
+
+async function storedWork(title: string, author: string, key: string) {
+  const { same, withoutVolume } = legacyWorkKeys(title, author);
+  if (!same.length && !withoutVolume.length) return null;
+  const works = await db.work.findMany({
+    where: { key: { in: [key, ...same, ...withoutVolume] } },
+    select: {
+      id: true,
+      key: true,
+      title: true,
+      books: { select: { title: true } },
+    },
+  });
+  const onlyThisVolume = (w: (typeof works)[number]) =>
+    withoutVolume.includes(w.key) &&
+    [w, ...w.books].every((b) => workKey(b.title, author) === key);
+  return (
+    works.find((w) => w.key === key) ??
+    works.find((w) => same.includes(w.key)) ??
+    works.find(onlyThisVolume) ??
+    null
+  );
+}
 
 export async function linkWork(book: {
   id: string;
@@ -9,14 +33,20 @@ export async function linkWork(book: {
   workId?: string | null;
 }) {
   if (book.workId) return book.workId;
-  const author = book.authors[0] ? cleanAuthor(book.authors[0]) : undefined;
+  const name = book.authors.find(
+    (a) => a.trim() && !PLACEHOLDER_AUTHOR.test(a),
+  );
+  if (!name) return null;
+  const author = cleanAuthor(name);
   const key = workKey(book.title, author);
   if (!key.split("|")[0]) return null;
-  const work = await db.work.upsert({
-    where: { key },
-    create: { key, title: book.title, author: author ?? null },
-    update: {},
-  });
+  const work =
+    (await storedWork(book.title, author, key)) ??
+    (await db.work.upsert({
+      where: { key },
+      create: { key, title: book.title, author },
+      update: {},
+    }));
   await db.book
     .update({ where: { id: book.id }, data: { workId: work.id } })
     .catch(() => null);

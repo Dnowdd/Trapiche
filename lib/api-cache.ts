@@ -1,12 +1,15 @@
 import { unstable_cache } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
+import { UnavailableError } from "./action-error";
 
 export const OPEN_DATA_TTL = 60 * 60 * 24 * 30;
 export const GOOGLE_TTL = 60 * 60 * 24;
 const EMPTY_TTL_MS = 30 * 60_000;
 const FAILURE_TTL_MS = 2 * 60_000;
 const FETCH_TIMEOUT_MS = 8_000;
+const NOT_THERE = new Set([400, 404, 410, 414, 422]);
 
-const negative = new Map<string, number>();
+const misses = new Map<string, { until: number; unavailable: boolean }>();
 
 function cacheKey(url: string) {
   const key = new URL(url);
@@ -14,23 +17,26 @@ function cacheKey(url: string) {
   return key.toString();
 }
 
-function remember(key: string, ttl: number) {
-  if (negative.size > 5000) negative.clear();
-  negative.set(key, Date.now() + ttl);
-}
-
-export function markUnavailable(url: string) {
-  remember(cacheKey(url), FAILURE_TTL_MS);
+function remember(key: string, unavailable: boolean) {
+  if (misses.size > 5000) misses.clear();
+  const ttl = unavailable ? FAILURE_TTL_MS : EMPTY_TTL_MS;
+  misses.set(key, { until: Date.now() + ttl, unavailable });
 }
 
 class Uncacheable extends Error {}
 
-export class HttpError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
+async function fetchJson(url: string, init: RequestInit, attempts: number) {
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetch(url, {
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      ...init,
+      cache: "no-store",
+    });
+    if (res.ok) return res.json();
+    if (NOT_THERE.has(res.status)) throw new Uncacheable(`${res.status}`);
+    if (res.status < 500 || attempt >= attempts)
+      throw new Error(`HTTP ${res.status}`);
+    await new Promise((resolve) => setTimeout(resolve, 300 * attempt));
   }
 }
 
@@ -55,45 +61,33 @@ export async function cachedJson<T>(
   init: RequestInit = {},
   accept: (data: T) => boolean = () => true,
   ttl = OPEN_DATA_TTL,
+  attempts = 1,
 ): Promise<T | null> {
   const key = cacheKey(url);
-  if ((negative.get(key) ?? 0) > Date.now()) return null;
+  if (process.env.NEXT_PHASE === "phase-production-build")
+    throw new UnavailableError(key);
+  const miss = misses.get(key);
+  if (miss && miss.until > Date.now()) {
+    if (miss.unavailable) throw new UnavailableError(key);
+    return null;
+  }
   try {
     return await runCached(
       [key],
       async () => {
-        const res = await fetch(url, {
-          signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-          ...init,
-          cache: "no-store",
-        });
-        if (!res.ok)
-          throw new HttpError(res.status, `${res.status} for ${key}`);
-        const data = (await res.json()) as T;
+        const data = (await fetchJson(url, init, attempts)) as T;
         if (!accept(data)) throw new Uncacheable(key);
         return data;
       },
       ttl,
     );
   } catch (err) {
-    if (err instanceof Uncacheable) {
-      remember(key, EMPTY_TTL_MS);
-      return null;
-    }
-    if (err instanceof Error && err.name === "TimeoutError") {
-      remember(key, FAILURE_TTL_MS);
-      return null;
-    }
-    throw err;
+    unstable_rethrow(err);
+    const empty = err instanceof Uncacheable;
+    remember(key, !empty);
+    if (empty) return null;
+    throw new UnavailableError(key, { cause: err });
   }
-}
-
-export function cachedBlock<T>(
-  key: string[],
-  load: () => Promise<T>,
-  ttl: number,
-) {
-  return runCached(["block", ...key], load, ttl);
 }
 
 export async function cachedValue<T>(

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  isbnForms,
   isManualId,
   newManualId,
   parseBookFields,
@@ -77,5 +78,32 @@ describe("parseBookFields", () => {
     expect(() => parseBookFields({ ...base, title: "x".repeat(301) })).toThrow(
       "300",
     );
+  });
+});
+
+describe("publication dates", () => {
+  const parse = (publishedDate: string) =>
+    parseBookFields({ title: "X", authors: "Y", publishedDate }).publishedDate;
+
+  it("accepts real years and dates", () => {
+    expect(parse("1899")).toBe("1899");
+    expect(parse("2024-02-29")).toBe("2024-02-29");
+    expect(parse("2024-05")).toBe("2024-05");
+  });
+
+  it("refuses impossible dates and absurd years", () => {
+    for (const date of ["2024-99-99", "2023-02-29", "2024-13"])
+      expect(() => parse(date)).toThrow("data válida");
+    for (const year of ["0000", "9999"])
+      expect(() => parse(year)).toThrow("O ano precisa estar entre");
+  });
+});
+
+describe("isbnForms", () => {
+  it("returns both lengths", () => {
+    expect(isbnForms("85-359-0277-5")).toEqual(["8535902775", "9788535902778"]);
+    expect(isbnForms("9788535902778")).toEqual(["9788535902778", "8535902775"]);
+    expect(isbnForms("9791234567896")).toEqual(["9791234567896"]);
+    expect(isbnForms("1984")).toEqual([]);
   });
 });

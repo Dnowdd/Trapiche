@@ -27,10 +27,15 @@ export async function GET(
       { error: "Muitas buscas seguidas. Espere um pouco." },
       { status: 429 },
     );
-  const { works, google } = await smartSearch(isbn, 3);
+  const { works, google, degraded } = await smartSearch(isbn, 3);
   const id =
     works[0]?.main.id ??
     google[0]?.id ??
     (await manualBookIdByIsbn(isbn).catch(() => null));
+  if (!id && degraded)
+    return NextResponse.json(
+      { error: "A busca está fora do ar. Tente de novo em alguns minutos." },
+      { status: 503 },
+    );
   return NextResponse.json({ isbn, id });
 }

@@ -218,5 +218,39 @@ describe("manual books", () => {
     expect(
       (await testDb.book.findUniqueOrThrow({ where: { id } })).addedById,
     ).toBeNull();
+    expect((await searchManualBooks("avesso")).map((b) => b.id)).toEqual([id]);
+    expect(await manualBookIdByIsbn("9788535933390")).toBe(id);
+  });
+
+  it("is found without accents and by either ISBN length", async () => {
+    const { id } = await create({
+      title: "Grande Sertão",
+      authors: "João Guimarães Rosa",
+    });
+    const ids = async (q: string) =>
+      (await searchManualBooks(q)).map((b) => b.id);
+    for (const q of ["sertao", "SERTÃO", "guimaraes", "8535933395"])
+      expect(await ids(q)).toEqual([id]);
+    expect(await manualBookIdByIsbn("8535933395")).toBe(id);
+
+    await testDb.book.update({
+      where: { id },
+      data: { isbn13: null, isbn10: "8535933395" },
+    });
+    expect(await ids("978-85-359-3339-0")).toEqual([id]);
+    expect(await manualBookIdByIsbn("9788535933390")).toBe(id);
+  });
+
+  it("leaves catalog books out of the search", async () => {
+    await testDb.book.create({
+      data: {
+        id: "TRabcdefghij",
+        title: "Tudo é rio",
+        authors: ["Carla Madeira"],
+        isbn13: "9788501021052",
+      },
+    });
+    expect(await searchManualBooks("tudo e rio")).toEqual([]);
+    expect(await manualBookIdByIsbn("9788501021052")).toBeNull();
   });
 });

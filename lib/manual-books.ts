@@ -1,9 +1,11 @@
 import { ActionError } from "./action-error";
+import { parsePartialISO, today } from "./dates";
 
 const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const MANUAL_ID = /^TR[0-9A-Z]{14}$/;
 
 export const MANUAL_DAILY_LIMIT = 15;
+const FIRST_PRINTED_YEAR = 1400;
 
 export function isManualId(id: string) {
   return MANUAL_ID.test(id);
@@ -61,6 +63,22 @@ function isbn10To13(d: string) {
   return `${core}${(10 - (sum % 10)) % 10}`;
 }
 
+function isbn13To10(d: string) {
+  if (!d.startsWith("978")) return null;
+  const core = d.slice(3, 12);
+  const sum = [...core].reduce((a, c, i) => a + Number(c) * (10 - i), 0);
+  const check = (11 - (sum % 11)) % 11;
+  return `${core}${check === 10 ? "X" : check}`;
+}
+
+export function isbnForms(value: string) {
+  const clean = value.replace(/[\s-]/g, "").toUpperCase();
+  if (/^\d{9}[\dX]$/.test(clean)) return [clean, isbn10To13(clean)];
+  if (!/^\d{13}$/.test(clean)) return [];
+  const short = isbn13To10(clean);
+  return short ? [clean, short] : [clean];
+}
+
 export function parseIsbn(value: unknown) {
   const clean = String(value ?? "")
     .replace(/[^0-9X]/gi, "")
@@ -84,8 +102,14 @@ export function parseBookFields(input: BookFieldsInput) {
   if (!authors.length) fail("Informe pelo menos um autor.");
   if (authors.some((a) => a.length > 200)) fail("Nome de autor longo demais.");
   const publishedDate = textField(input.publishedDate, 10, "Ano");
-  if (publishedDate && !/^\d{4}(-\d{2}(-\d{2})?)?$/.test(publishedDate))
-    fail("Use o ano (2024) ou a data (2024-05-10).");
+  if (publishedDate) {
+    const parsed = parsePartialISO(publishedDate);
+    if (!parsed) fail("Use o ano (2024) ou uma data válida (2024-05-10).");
+    const year = parsed.date.getUTCFullYear();
+    const limit = today().getUTCFullYear() + 1;
+    if (year < FIRST_PRINTED_YEAR || year > limit)
+      fail(`O ano precisa estar entre ${FIRST_PRINTED_YEAR} e ${limit}.`);
+  }
   let pageCount: number | null = null;
   const rawPages = String(input.pageCount ?? "").trim();
   if (rawPages) {

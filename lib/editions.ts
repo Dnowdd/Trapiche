@@ -118,15 +118,65 @@ export function normalize(s: string) {
     .trim();
 }
 
-function titleTokens(title: string) {
-  return normalize(title)
+const VOLUME = /\b(?:vol|volume|v) ?0*(\d+)\b|\b(?:vol|volume) ([ivx]+)\b/;
+const VOLUME_ONLY =
+  /^(?:(vol|volume|v|tomo|parte|part)|n[ºo]?)? ?(?:0*(\d{1,3})|([ivx]+))(?: (?:(?:de|of) )?\d{1,3})?$/;
+const VOLUME_WORDS = ["vol", "volume", "v"];
+
+interface ParsedTitle {
+  base: string[];
+  volume: { word: string; number: string } | null;
+  tokens: ReadonlySet<string>;
+}
+
+function volumeInParens(title: string): ParsedTitle["volume"] {
+  for (const [, inner] of title.matchAll(/\(([^)]*)\)/g)) {
+    const m = VOLUME_ONLY.exec(normalize(inner));
+    if (!m) continue;
+    const word = !m[1] || VOLUME_WORDS.includes(m[1]) ? "vol" : m[1];
+    return { word, number: m[2] ?? m[3] };
+  }
+  return null;
+}
+
+function parseTitle(title: string): ParsedTitle {
+  const text = normalize(title);
+  const m = VOLUME.exec(text);
+  const volume = m
+    ? { word: "vol", number: m[1] ?? m[2] }
+    : volumeInParens(title);
+  const words = (m ? text.replace(m[0], " ") : text)
     .split(" ")
-    .filter((t) => t && !STOPWORDS.has(t) && !/^\d+a?ed$/.test(t));
+    .filter(Boolean)
+    .map((t) => (t === "jr" ? "junior" : t));
+  const strong = words.filter((t) => !STOPWORDS.has(t) && !/^\d+a?ed$/.test(t));
+  const base = strong.length ? strong : words;
+  return {
+    base,
+    volume,
+    tokens: new Set(volume ? [...base, volume.word, volume.number] : base),
+  };
+}
+
+const parsedTitles = new Map<string, ParsedTitle>();
+
+function parsed(title: string) {
+  let hit = parsedTitles.get(title);
+  if (!hit) {
+    if (parsedTitles.size >= 5000) parsedTitles.clear();
+    hit = parseTitle(title);
+    parsedTitles.set(title, hit);
+  }
+  return hit;
+}
+
+export function titleTokens(title: string) {
+  return parsed(title).tokens;
 }
 
 export function sameTitle(a: string, b: string) {
-  const ta = new Set(titleTokens(a));
-  const tb = new Set(titleTokens(b));
+  const ta = titleTokens(a);
+  const tb = titleTokens(b);
   if (!ta.size || !tb.size) return false;
   const [small, big] = ta.size <= tb.size ? [ta, tb] : [tb, ta];
   return [...small].every((t) => big.has(t));
@@ -134,13 +184,46 @@ export function sameTitle(a: string, b: string) {
 
 export function authorSurname(author?: string) {
   if (!author) return "";
-  const parts = normalize(cleanAuthor(author)).split(" ").filter(Boolean);
-  return parts[parts.length - 1] ?? "";
+  const surname = normalize(cleanAuthor(author)).split(" ").at(-1) ?? "";
+  return surname === "jr" ? "junior" : surname;
 }
 
+const joinKey = (tokens: Iterable<string>, surname: string) =>
+  `${[...new Set(tokens)].sort().join(" ")}|${surname}`;
+
 export function workKey(title: string, author?: string) {
-  const tokens = [...new Set(titleTokens(title))].sort();
-  return `${tokens.join(" ")}|${authorSurname(author)}`;
+  return joinKey(titleTokens(title), authorSurname(author));
+}
+
+const withJr = (tokens: string[]) =>
+  tokens.includes("junior")
+    ? [tokens, tokens.map((t) => (t === "junior" ? "jr" : t))]
+    : [tokens];
+
+export function legacyWorkKeys(title: string, author?: string) {
+  const { base, volume } = parsed(title);
+  const volumes = !volume
+    ? [[]]
+    : volume.word !== "vol"
+      ? [[volume.word, volume.number]]
+      : VOLUME_WORDS.flatMap((word) =>
+          [volume.number, `0${volume.number}`].flatMap((n) => [
+            [word, n],
+            [`${word}${n}`],
+          ]),
+        );
+  const surnames = withJr([authorSurname(author)]).flat();
+  const keys = (extras: string[][]) =>
+    withJr(base).flatMap((tokens) =>
+      extras.flatMap((extra) =>
+        surnames.map((s) => joinKey([...tokens, ...extra], s)),
+      ),
+    );
+  const current = workKey(title, author);
+  return {
+    same: keys(volumes).filter((k) => k !== current),
+    withoutVolume: volume ? keys([[]]) : [],
+  };
 }
 
 function volumeKey(v: GoogleBooksVolume) {
@@ -178,8 +261,8 @@ export function queryMatch(v: GoogleBooksVolume, query: string) {
   const title = normalize(v.volumeInfo.title);
   if (title === q) return byAuthor ? 6 : q.includes(" ") ? 4 : 6;
   if (title.startsWith(q)) return 4;
-  const tokens = titleTokens(query);
-  const own = new Set(titleTokens(v.volumeInfo.title));
+  const tokens = [...titleTokens(query)];
+  const own = titleTokens(v.volumeInfo.title);
   if (tokens.length && tokens.every((t) => own.has(t))) return 2;
   if (byAuthor) return 5;
   const author = normalize(v.volumeInfo.authors?.join(" ") ?? "");

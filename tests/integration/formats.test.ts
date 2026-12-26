@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { logReadingSession } from "@/lib/actions/sessions";
 import {
-  logReadingSession,
   setReadingFormat,
   setShelfStatus,
   updateProgress,

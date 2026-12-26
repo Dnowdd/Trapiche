@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { ActionError } from "./action-error";
 import { db } from "./db";
 import { bestCover } from "./cover-probe";
 import { linkWork } from "./works";
@@ -50,6 +51,7 @@ export const bookSummarySelect = {
   pageCount: true,
   coverUrl: true,
   publisher: true,
+  workId: true,
 } as const;
 
 export function cleanAuthors(authors: string[]) {
@@ -140,10 +142,9 @@ const OPEN_DATA_STALE_MS = 30 * 86_400_000;
 const GOOGLE_STALE_MS = 86_400_000;
 
 async function fetchRow(id: string) {
-  if (!isOpenLibraryId(id)) return volumeToRow(await getVolume(id));
-  const row = await getOpenLibraryBook(id);
-  if (!row) throw new Error(`Open Library edition ${id} not found`);
-  return row;
+  if (isOpenLibraryId(id)) return getOpenLibraryBook(id);
+  const volume = await getVolume(id);
+  return volume && volumeToRow(volume);
 }
 
 async function syncBook(id: string, persist: boolean) {
@@ -163,8 +164,18 @@ async function syncBook(id: string, persist: boolean) {
   }
   try {
     const row = await fetchRow(id);
+    if (!row) {
+      if (cached)
+        await db.book.update({
+          where: { id },
+          data: { syncedAt: new Date() },
+        });
+      return { cached, fresh: null };
+    }
     const data = {
       ...row,
+      authors: row.authors.length ? row.authors : (cached?.authors ?? []),
+      description: row.description ?? cached?.description ?? null,
       pageCount: row.pageCount ?? cached?.pageCount ?? null,
       coverUrl: await bestCover(row.coverUrl),
       syncedAt: new Date(),
@@ -190,8 +201,9 @@ async function syncBook(id: string, persist: boolean) {
 }
 
 export const loadBook = cache(async (id: string): Promise<BookData | null> => {
-  const { cached, fresh } = await syncBook(id, false);
+  const { cached, fresh, err } = await syncBook(id, false);
   const book = fresh ?? cached;
+  if (!book && err) throw err;
   return book ? { ...book, authors: cleanAuthors(book.authors) } : null;
 });
 
@@ -199,7 +211,12 @@ export async function ensureBook(id: string) {
   const { cached, fresh, err } = await syncBook(id, true);
   if (fresh) return fresh;
   if (cached) return cached;
-  throw err ?? new Error(`Book ${id} not found`);
+  throw err ?? new ActionError("Não encontramos esse livro.", "not_found");
+}
+
+export async function refreshBook(id: string) {
+  const { err } = await syncBook(id, true);
+  if (err) throw err;
 }
 
 export function languageLabel(code: string | null) {
