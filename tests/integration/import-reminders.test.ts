@@ -14,6 +14,7 @@ vi.mock("@/lib/google-books", async (importOriginal) => ({
 
 const { processImport, startImport, cancelImport } =
   await import("@/lib/actions/import");
+const { updateProgress } = await import("@/lib/actions/shelf");
 const { sendReadingReminders, sendMonthlyDigests } =
   await import("@/lib/reminders");
 
@@ -115,12 +116,37 @@ describe("reminders", () => {
         bookId: "book-1",
         status: "READING",
         statusChangedAt: old,
+        updatedAt: old,
         currentPage: 50,
       },
     });
     expect((await sendReadingReminders()).sent).toBe(1);
     expect(sentEmails).toEqual([{ kind: "reminder", to: "teste@example.com" }]);
     expect((await sendReadingReminders()).sent).toBe(0);
+  });
+
+  it("counts a progress update as reading", async () => {
+    const ago = (days: number) => new Date(Date.now() - days * 86_400_000);
+    await testDb.user.update({
+      where: { id: USER },
+      data: { inactivityReminder: true },
+    });
+    await testDb.reading.create({
+      data: { userId: USER, bookId: "book-1", number: 1 },
+    });
+    await testDb.userBook.create({
+      data: {
+        userId: USER,
+        bookId: "book-1",
+        status: "READING",
+        statusChangedAt: ago(20),
+        updatedAt: ago(20),
+      },
+    });
+    expect((await updateProgress("book-1", { currentPage: 80 })).ok).toBe(true);
+    expect((await sendReadingReminders()).sent).toBe(0);
+    await testDb.userBook.updateMany({ data: { updatedAt: ago(12) } });
+    expect((await sendReadingReminders()).sent).toBe(1);
   });
 
   it("leaves readers alone without opt-in or with recent sessions", async () => {
@@ -131,6 +157,7 @@ describe("reminders", () => {
         bookId: "book-1",
         status: "READING",
         statusChangedAt: old,
+        updatedAt: old,
       },
     });
     expect((await sendReadingReminders()).sent).toBe(0);

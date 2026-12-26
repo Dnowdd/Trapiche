@@ -31,6 +31,38 @@ const samples = [
     excerpt: "Oi <b>Ana</b>",
     url: "https://x.test/s",
   }),
+  templates.monthlyDigestEmail({
+    name: "Ana",
+    label: "outubro",
+    books: [
+      {
+        title: "Duna & cia",
+        author: "Ana",
+        url: "https://x.test/b",
+        rating: 4,
+      },
+      {
+        title: "Sem nota",
+        author: "Ana",
+        url: "https://x.test/c",
+        rating: null,
+      },
+    ],
+    pages: 1200,
+    hours: 9,
+    readingDays: 12,
+    retroUrl: "https://x.test/retro?ano=2026&mes=10",
+    unsubscribeUrl: "https://x.test/u?u=1&k=digest",
+  }),
+  templates.readingReminderEmail({
+    name: "Ana",
+    days: 12,
+    books: [
+      { title: "Duna", progress: 30, url: "https://x.test/b" },
+      { title: "Emma", progress: null, url: "https://x.test/c" },
+    ],
+    unsubscribeUrl: "https://x.test/u?u=1&k=reminder",
+  }),
 ];
 
 describe("emails", () => {
@@ -46,6 +78,19 @@ describe("emails", () => {
         expect(html).toContain(button.url.replaceAll("&", "&amp;"));
       expect(renderText(s)).not.toMatch(/<(p|a|strong|br|div|table)\b/i);
     }
+  });
+
+  it("covers every template", () => {
+    expect(samples).toHaveLength(Object.keys(templates).length);
+  });
+
+  it("lets the reader leave the optional e-mails", () => {
+    for (const s of samples.filter((s) => s.unsubscribe)) {
+      const { url } = s.unsubscribe!;
+      expect(renderEmail(s)).toContain(url.replaceAll("&", "&amp;"));
+      expect(renderText(s)).toContain(url);
+    }
+    expect(samples.filter((s) => s.unsubscribe)).toHaveLength(2);
   });
 
   it("escapes user content", () => {
