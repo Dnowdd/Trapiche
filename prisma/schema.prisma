@@ -49,7 +49,7 @@ model User {
   listMemberships  ListMember[]
   listItemsAdded   ListItem[]
   listFollows      ListFollow[]
-  addedBooks       Book[]           @relation("AddedBooks")
+  addedBooks       Book[]            @relation("AddedBooks")
   activities       Activity[]
   notifications    Notification[]    @relation("NotificationRecipient")
   notified         Notification[]    @relation("NotificationActor")
@@ -372,12 +372,12 @@ model ListItem {
   id        String   @id @default(cuid())
   listId    String
   bookId    String
-  addedById String
+  addedById String?
   createdAt DateTime @default(now())
 
-  list    List @relation(fields: [listId], references: [id], onDelete: Cascade)
-  book    Book @relation(fields: [bookId], references: [id])
-  addedBy User @relation(fields: [addedById], references: [id], onDelete: Cascade)
+  list    List  @relation(fields: [listId], references: [id], onDelete: Cascade)
+  book    Book  @relation(fields: [bookId], references: [id])
+  addedBy User? @relation(fields: [addedById], references: [id], onDelete: SetNull)
 
   @@unique([listId, bookId])
   @@index([bookId])
@@ -415,6 +415,9 @@ model Activity {
   reading Reading? @relation(fields: [readingId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+  @@index([readingId])
+  @@index([reviewId])
+  @@index([listId])
 }
 
 enum NotificationKind {
@@ -449,6 +452,12 @@ model Notification {
   loan    Loan?          @relation(fields: [loanId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+  @@index([userId, readAt])
+  @@index([reviewId])
+  @@index([commentId])
+  @@index([listId])
+  @@index([ticketId])
+  @@index([loanId])
 }
 
 enum ReportStatus {
@@ -459,7 +468,7 @@ enum ReportStatus {
 
 model Report {
   id         String       @id @default(cuid())
-  reporterId String
+  reporterId String?
   reviewId   String?
   commentId  String?
   quoteId    String?
@@ -468,7 +477,7 @@ model Report {
   createdAt  DateTime     @default(now())
   resolvedAt DateTime?
 
-  reporter User           @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  reporter User?          @relation(fields: [reporterId], references: [id], onDelete: SetNull)
   review   Review?        @relation(fields: [reviewId], references: [id], onDelete: Cascade)
   comment  ReviewComment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
   quote    Quote?         @relation(fields: [quoteId], references: [id], onDelete: Cascade)
@@ -536,13 +545,13 @@ model SupportTicket {
 model SupportMessage {
   id        String   @id @default(cuid())
   ticketId  String
-  authorId  String
+  authorId  String?
   body      String
   staff     Boolean  @default(false)
   createdAt DateTime @default(now())
 
   ticket      SupportTicket       @relation(fields: [ticketId], references: [id], onDelete: Cascade)
-  author      User                @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  author      User?               @relation(fields: [authorId], references: [id], onDelete: SetNull)
   attachments SupportAttachment[]
 
   @@index([ticketId, createdAt])
@@ -685,21 +694,22 @@ model ImportJob {
 }
 
 model ImportRow {
-  id        String          @id @default(cuid())
-  jobId     String
-  index     Int
-  title     String
-  author    String?
-  isbn      String?
-  shelf     ShelfStatus?
-  rating    Float?
-  review    String?
-  dateRead  DateTime?       @db.Date
-  tags      String[]
-  status    ImportRowStatus @default(PENDING)
-  bookId    String?
-  error     String?
-  createdAt DateTime        @default(now())
+  id            String          @id @default(cuid())
+  jobId         String
+  index         Int
+  title         String
+  author        String?
+  isbn          String?
+  shelf         ShelfStatus?
+  rating        Float?
+  review        String?
+  dateRead      DateTime?       @db.Date
+  datePrecision DatePrecision   @default(DAY)
+  tags          String[]
+  status        ImportRowStatus @default(PENDING)
+  bookId        String?
+  error         String?
+  createdAt     DateTime        @default(now())
 
   job ImportJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
 
@@ -771,15 +781,16 @@ model AssistantThread {
 }
 
 model AssistantMessage {
-  id           String        @id @default(cuid())
-  threadId     String
-  role         AssistantRole
-  content      String
-  blocks       Json?
-  model        String?
-  inputTokens  Int?
-  outputTokens Int?
-  createdAt    DateTime      @default(now())
+  id              String        @id @default(cuid())
+  threadId        String
+  role            AssistantRole
+  content         String
+  blocks          Json?
+  withAccountData Boolean       @default(true)
+  model           String?
+  inputTokens     Int?
+  outputTokens    Int?
+  createdAt       DateTime      @default(now())
 
   thread AssistantThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
 
