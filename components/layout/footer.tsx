@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { cacheLife } from "next/cache";
+import { SUPPORT_EMAIL } from "@/lib/contact";
 import Logo from "@/components/shared/logo";
 
 async function Year() {
@@ -28,7 +29,7 @@ const Footer = () => {
             carinho por leitoras e leitores.
           </p>
         </div>
-        <nav className="flex gap-6 text-[14px] font-medium text-(--ink-2)">
+        <nav className="flex flex-wrap gap-x-6 gap-y-3 text-[14px] font-medium text-(--ink-2)">
           <Link
             prefetch={false}
             href="/#como-funciona"
@@ -50,6 +51,12 @@ const Footer = () => {
           >
             Suporte
           </Link>
+          <a
+            href={`mailto:${SUPPORT_EMAIL}`}
+            className="hover:underline underline-offset-[3px]"
+          >
+            Contato
+          </a>
         </nav>
       </div>
       <div className="h-px bg-(--yellow-deep)" />

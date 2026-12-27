@@ -1,3 +1,5 @@
+import { SUPPORT_EMAIL } from "@/lib/contact";
+import { useState } from "react";
 import { Arrow } from "./icons";
 import type { AuthMode, SentContext } from "./types";
 
@@ -5,9 +7,18 @@ interface SentCardProps {
   email: string;
   context: SentContext;
   go: (mode: AuthMode) => void;
+  onResend: () => Promise<boolean>;
+  loading: boolean;
 }
 
-export default function SentCard({ email, context, go }: SentCardProps) {
+export default function SentCard({
+  email,
+  context,
+  go,
+  onResend,
+  loading,
+}: SentCardProps) {
+  const [resent, setResent] = useState(false);
   return (
     <div className="text-center animate-[modeIn_0.4s_cubic-bezier(0.2,0.7,0.2,1)]">
       <div className="w-16 h-16 rounded-full bg-(--yellow) border border-(--yellow-deep) flex items-center justify-center mx-auto mb-5.5 text-(--ink) [&_svg]:w-7 [&_svg]:h-7">
@@ -59,6 +70,29 @@ export default function SentCard({ email, context, go }: SentCardProps) {
       >
         {context === "reset" ? "Ir para o login" : "Voltar ao login"} <Arrow />
       </button>
+
+      {context === "verify" && (
+        <div className="mt-5 text-[12px] text-(--ink-4) leading-relaxed">
+          <span role="status">
+            {resent ? "Enviamos de novo. Ainda não chegou?" : "Não chegou?"}
+          </span>{" "}
+          <button
+            type="button"
+            disabled={loading}
+            className="text-(--ink-2) font-semibold cursor-pointer border-b border-(--ink-4) disabled:opacity-60 disabled:cursor-wait"
+            onClick={async () => setResent(await onResend())}
+          >
+            Reenviar link
+          </button>{" "}
+          ou escreva para{" "}
+          <a
+            href={`mailto:${SUPPORT_EMAIL}`}
+            className="text-(--ink-2) font-semibold border-b border-(--ink-4)"
+          >
+            {SUPPORT_EMAIL}
+          </a>
+        </div>
+      )}
 
       {context === "forgot" && (
         <div className="mt-5 text-[12px] text-(--ink-4)">

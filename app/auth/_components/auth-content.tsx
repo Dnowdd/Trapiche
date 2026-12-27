@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { safeNext } from "@/lib/links";
 import { HANDLE_RULE, cleanHandle, validHandle } from "@/lib/handle-rule";
 import Logo from "@/components/shared/logo";
+import { SUPPORT_EMAIL } from "@/lib/contact";
 import Poster from "./poster";
 import LoginForm from "./login-form";
 import RegisterForm from "./register-form";
@@ -128,7 +129,7 @@ export default function AuthContent({
     if (first) form.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
   };
 
-  const resendVerification = async () => {
+  const resendVerification = async (): Promise<boolean> => {
     setLoading(true);
     try {
       const { error } = await authClient.sendVerificationEmail({
@@ -139,14 +140,16 @@ export default function AuthContent({
         setErrors({
           form: authErrorMessage(error, "Não foi possível reenviar o e-mail."),
         });
-        return;
+        return false;
       }
       setUnverified(false);
       setErrors({});
       setSentContext("verify");
       setMode("sent");
+      return true;
     } catch {
       setErrors({ form: OFFLINE });
+      return false;
     } finally {
       setLoading(false);
     }
@@ -418,7 +421,14 @@ export default function AuthContent({
             />
           )}
           {mode === "sent" && (
-            <SentCard key="sent" email={email} context={sentContext} go={go} />
+            <SentCard
+              key="sent"
+              email={email}
+              context={sentContext}
+              go={go}
+              onResend={resendVerification}
+              loading={loading}
+            />
           )}
         </div>
 
@@ -439,6 +449,12 @@ export default function AuthContent({
             >
               Privacidade
             </Link>
+            <a
+              href={`mailto:${SUPPORT_EMAIL}`}
+              className="hover:text-(--ink-2)"
+            >
+              Contato
+            </a>
           </div>
         </div>
       </main>
