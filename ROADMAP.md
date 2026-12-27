@@ -19,8 +19,10 @@ _Atualizado em 14/11/2026._
 - **Tags:** prateleiras personalizadas com cor, públicas ou privadas. Marca na página do livro, filtra e gerencia na estante.
 - **Séries:** obras ordenadas numa série, com “Livro 2 de 7”, progresso e próximo livro. Detectadas automaticamente pelo Open Library quando a edição informa; admins criam e editam na página do livro. Página `/serie/[slug]`.
 - **Leitor de código de barras:** botão na busca abre a câmera e vai direto ao livro pelo ISBN. Usa o `BarcodeDetector` nativo quando existe e cai para o ZXing (carregado sob demanda) no iPhone e nos outros navegadores.
-- **Importação:** `/importar` aceita export do Goodreads, planilha do Skoob ou qualquer CSV. Mostra prévia, processa em lotes com progresso ao vivo, traz status, datas, notas, resenhas e transforma prateleiras em tags. Lista o que não achou, com atalho para a busca.
-- Diário, meta anual, retrospectiva anual e mensal, listas (públicas, privadas e compartilhadas), notificações, suporte com anexos, moderação.
+- **Importação:** `/importar` aceita export do Goodreads, planilha do Skoob ou qualquer CSV. Mostra prévia, processa em lotes com progresso ao vivo, traz status, datas, notas, resenhas e transforma prateleiras em tags. Lista o que não achou, com atalho para a busca. Continua até o fim mesmo com a cota do Google Books esgotada.
+- Diário, meta anual, retrospectiva anual e mensal, listas (públicas, privadas e compartilhadas), notificações, suporte com anexos.
+- **Moderação:** denúncia de resenhas, comentários, citações, listas e perfis. Admins ocultam conteúdo, limpam perfis e suspendem ou reativam contas.
+- **Home de visitante:** telas reais do app e chamada para importar do Skoob ou Goodreads.
 
 ### Privacidade e LGPD
 
@@ -48,7 +50,7 @@ _Atualizado em 14/11/2026._
 ### Leitura e descoberta
 
 - Formatos de leitura: físico (páginas), e-book (%) e audiolivro (tempo ouvido de um total), com conversão automática ao trocar de formato e sessões no formato certo.
-- “Pra você ler depois” na home: leitores que leram o mesmo que você, autores que você lê e populares como reserva, sempre com o motivo.
+- “Pra você ler depois” na home: leitores que leram o mesmo que você, autores que você lê, sempre com o motivo e sem repetir os livros da vitrine.
 - Busca e ordenação dentro da estante (título, autor, nota, data).
 - Imagem da retrospectiva no formato de stories (1080×1920), com compartilhamento nativo no celular.
 - Exportação da estante em CSV no formato do Goodreads.
@@ -111,6 +113,7 @@ _Atualizado em 14/11/2026._
 - [x] Aplicar `20261109120000_reading_formats` e `20261110120000_challenges_loans` no Neon.
 - [ ] Aplicar `20261111120000_assistant` no Neon.
 - [ ] Aplicar `20261114120000_manual_books` no Neon.
+- [ ] Aplicar `20261226120000_account_suspension_list_reports` no Neon.
 - [ ] Vercel: ativar Web Analytics e Speed Insights no painel do projeto.
 - [x] [Símbolo](public/trapiche-mark.svg) em SVG ao lado do nome em texto, favicon e ícones do app.
 
