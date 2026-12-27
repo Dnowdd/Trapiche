@@ -2,6 +2,7 @@ import { Resend } from "resend";
 import { EmailError } from "./error";
 import { renderEmail, renderText, type EmailContent } from "./layout";
 import {
+  accountSuspendedEmail,
   monthlyDigestEmail,
   readingReminderEmail,
   changeEmailConfirmation,
@@ -98,6 +99,9 @@ export const sendPasswordReset = (v: Who & { handle: string; url: string }) =>
 
 export const sendPasswordChanged = (v: Who) =>
   sendOrLog(v.to, passwordChangedEmail(v));
+
+export const sendAccountSuspended = (v: Who) =>
+  sendOrLog(v.to, accountSuspendedEmail(v));
 
 export const sendSupportReply = (
   v: Who & { number: number; subject: string; excerpt: string; url: string },

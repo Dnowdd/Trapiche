@@ -1,9 +1,10 @@
 import type { Prisma } from "../generated/prisma/client";
+import { publicListWhere } from "../privacy";
 import { appUrl } from "../emails/layout";
 import { iso } from "./serialize";
 
 export const visibleTo = (userId: string): Prisma.ListWhereInput => ({
-  OR: [{ visibility: "PUBLIC" }, { members: { some: { userId } } }],
+  OR: [publicListWhere, { members: { some: { userId } } }],
 });
 
 export const apiListSelect = {
@@ -11,6 +12,7 @@ export const apiListSelect = {
   title: true,
   note: true,
   visibility: true,
+  hiddenAt: true,
   createdAt: true,
   updatedAt: true,
   owner: { select: { handle: true } },
@@ -22,6 +24,7 @@ export function apiList(l: {
   title: string;
   note: string | null;
   visibility: string;
+  hiddenAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
   owner: { handle: string };
@@ -32,6 +35,7 @@ export function apiList(l: {
     title: l.title,
     note: l.note,
     visibility: l.visibility,
+    hidden: l.hiddenAt != null,
     owner: l.owner.handle,
     books: l._count.items,
     followers: l._count.followers,

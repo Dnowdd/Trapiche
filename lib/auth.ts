@@ -64,6 +64,23 @@ export const auth = betterAuth({
   },
 
   databaseHooks: {
+    session: {
+      create: {
+        before: async (session, ctx) => {
+          const user = await db.user.findUnique({
+            where: { id: session.userId },
+            select: { suspendedAt: true },
+          });
+          if (!user?.suspendedAt) return;
+          if (ctx?.path?.startsWith("/callback"))
+            throw ctx.redirect("/auth?error=ACCOUNT_SUSPENDED");
+          throw new APIError("FORBIDDEN", {
+            code: "ACCOUNT_SUSPENDED",
+            message: "Essa conta está suspensa.",
+          });
+        },
+      },
+    },
     user: {
       create: {
         before: async (user) => {

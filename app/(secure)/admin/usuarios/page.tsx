@@ -7,6 +7,7 @@ import { searchUsers, USERS_PAGE } from "@/lib/queries/admin";
 import Avatar from "@/components/shared/avatar";
 import Pager, { pageIndex } from "@/components/support/pager";
 import SupportShell from "@/components/support/shell";
+import SuspendToggle from "@/components/admin/suspend-toggle";
 import AdminToggle from "@/components/admin/admin-toggle";
 import { control } from "@/components/shared/form";
 
@@ -77,6 +78,11 @@ export default async function AdminUsers({
                         admin
                       </span>
                     )}
+                    {u.suspendedAt && (
+                      <span className="font-mono text-[9px] uppercase tracking-[0.06em] bg-red-700 text-white px-1.5 py-px rounded">
+                        suspensa
+                      </span>
+                    )}
                   </div>
                   <div className="font-mono text-[10.5px] text-(--ink-4) truncate">
                     @{u.handle} · {u.email}
@@ -89,12 +95,23 @@ export default async function AdminUsers({
                   </div>
                 </div>
               </Link>
-              <AdminToggle
-                userId={u.id}
-                handle={u.handle}
-                isAdmin={u.isAdmin}
-                self={u.id === session.user.id}
-              />
+              <div className="flex shrink-0 gap-2">
+                {!u.isAdmin && (
+                  <SuspendToggle
+                    userId={u.id}
+                    handle={u.handle}
+                    suspended={u.suspendedAt !== null}
+                  />
+                )}
+                {!u.suspendedAt && (
+                  <AdminToggle
+                    userId={u.id}
+                    handle={u.handle}
+                    isAdmin={u.isAdmin}
+                    self={u.id === session.user.id}
+                  />
+                )}
+              </div>
             </div>
           ))}
         </div>

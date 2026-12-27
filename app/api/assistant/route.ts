@@ -88,9 +88,15 @@ export async function POST(request: Request) {
 
   const user = await db.user.findUnique({
     where: { id: userId },
-    select: { name: true, handle: true, assistantShareData: true },
+    select: {
+      name: true,
+      handle: true,
+      assistantShareData: true,
+      suspendedAt: true,
+    },
   });
   if (!user) return fail("Entre na sua conta.", 401);
+  if (user.suspendedAt) return fail("Sua conta está suspensa.", 403);
 
   let remaining: number;
   try {

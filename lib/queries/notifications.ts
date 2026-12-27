@@ -16,6 +16,7 @@ export async function getNotifications(userId: string, take = 30) {
             id: true,
             title: true,
             visibility: true,
+            hiddenAt: true,
             members: { where: { userId }, select: { userId: true } },
           },
         },
@@ -35,7 +36,9 @@ export async function getNotifications(userId: string, take = 30) {
     items: rows.map((n) => {
       const book = n.review?.book;
       const list =
-        n.list && (n.list.visibility === "PUBLIC" || n.list.members.length)
+        n.list &&
+        ((n.list.visibility === "PUBLIC" && !n.list.hiddenAt) ||
+          n.list.members.length)
           ? n.list
           : null;
       const text = {

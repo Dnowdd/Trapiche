@@ -7,6 +7,7 @@ import Avatar from "@/components/shared/avatar";
 import type { ProfileData } from "@/lib/queries/profile";
 import EditProfileModal from "./edit-profile-modal";
 import AvatarEditor from "./avatar-editor";
+import ReportButton from "@/components/moderation/report-button";
 import { VISIBILITY_LABEL } from "@/lib/privacy";
 
 const avatarCls = "max-sm:size-20! max-sm:text-[28px]!";
@@ -151,6 +152,15 @@ export default function ProfileCard({
               <path d="M12 2v13" />
             </svg>
           </button>
+          {!owner && !preview && (
+            <ReportButton
+              target={{ profileId: u.id }}
+              loggedIn={profile.loggedIn}
+              className={`${btn} px-2! text-(--ink-4) hover:text-(--ink-2) hover:underline`}
+            >
+              Denunciar
+            </ReportButton>
+          )}
         </div>
       </div>
 

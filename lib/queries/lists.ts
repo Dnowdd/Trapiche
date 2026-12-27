@@ -3,14 +3,15 @@ import { db } from "../db";
 import { bookSummarySelect, toCover } from "../books";
 import { fmtAgo } from "../dates";
 import { initialsOf } from "./book";
+import { publicListWhere } from "../privacy";
 import type { Prisma } from "../generated/prisma/client";
 
 export function visibleListsWhere(
   viewerId: string | null,
 ): Prisma.ListWhereInput {
-  if (!viewerId) return { visibility: "PUBLIC" };
+  if (!viewerId) return publicListWhere;
   return {
-    OR: [{ visibility: "PUBLIC" }, { members: { some: { userId: viewerId } } }],
+    OR: [publicListWhere, { members: { some: { userId: viewerId } } }],
   };
 }
 
@@ -66,6 +67,7 @@ export const getListPage = cache(async function getListPage(
     title: list.title,
     note: list.note,
     visibility: list.visibility,
+    hidden: list.hiddenAt != null,
     updated: fmtAgo(list.updatedAt),
     owner: {
       ...list.owner,

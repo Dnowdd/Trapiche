@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Denúncias" };
 
 const TABS = [
   { status: "OPEN", label: "Abertas" },
-  { status: "HIDDEN", label: "Ocultadas" },
+  { status: "HIDDEN", label: "Aceitas" },
   { status: "DISMISSED", label: "Descartadas" },
 ] as const;
 

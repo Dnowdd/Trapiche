@@ -35,6 +35,7 @@ vi.mock("@/lib/emails/send", () => {
     sendChangeEmailConfirmation: record("change-email"),
     sendPasswordReset: record("reset"),
     sendPasswordChanged: record("password-changed"),
+    sendAccountSuspended: record("suspended"),
     sendSupportReply: record("support-reply"),
     sendMonthlyDigest: record("digest"),
     sendReadingReminder: record("reminder"),

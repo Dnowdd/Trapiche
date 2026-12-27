@@ -63,6 +63,7 @@ const samples = [
     ],
     unsubscribeUrl: "https://x.test/u?u=1&k=reminder",
   }),
+  templates.accountSuspendedEmail({ name: "Ana" }),
 ];
 
 describe("emails", () => {

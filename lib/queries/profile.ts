@@ -24,7 +24,12 @@ import { initialsOf } from "./book";
 import { ratingsByWork, workOf } from "./ratings";
 import { finishActivity, finishedCount, finishedOn } from "./stats";
 import { byLine } from "./lists";
-import { privacySelect, profileAccess, type Section } from "../privacy";
+import {
+  privacySelect,
+  profileAccess,
+  publicListWhere,
+  type Section,
+} from "../privacy";
 import { countProfileQuotes, getProfileQuotes, visibleQuotes } from "./quotes";
 import { progressOf } from "../progress";
 import { editableSession } from "../reading-sessions";
@@ -75,19 +80,16 @@ function listsWhereForProfile(
       memberOfProfile,
       viewerId
         ? {
-            OR: [
-              { visibility: "PUBLIC" },
-              { members: { some: { userId: viewerId } } },
-            ],
+            OR: [publicListWhere, { members: { some: { userId: viewerId } } }],
           }
-        : { visibility: "PUBLIC" },
+        : publicListWhere,
     ],
   };
 }
 
 const profileUser = cache((handle: string) =>
   db.user.findUnique({
-    where: { handle },
+    where: { handle, suspendedAt: null },
     select: {
       id: true,
       name: true,
@@ -110,7 +112,7 @@ export async function findHandle(handle: string) {
   const wanted = handle.toLowerCase();
   const [match] = await db.$queryRaw<{ handle: string }[]>`
     SELECT "handle" FROM "User"
-    WHERE lower("handle") = ${wanted}
+    WHERE lower("handle") = ${wanted} AND "suspendedAt" IS NULL
     ORDER BY ("handle" = ${wanted}) DESC, "createdAt"
     LIMIT 1
   `;
@@ -968,7 +970,7 @@ export async function getListas(userId: string, viewerId: string | null) {
     }),
     viewerId === userId
       ? db.list.findMany({
-          where: { followers: { some: { userId } }, visibility: "PUBLIC" },
+          where: { followers: { some: { userId } }, ...publicListWhere },
           orderBy: { updatedAt: "desc" },
           include: listCard,
         })

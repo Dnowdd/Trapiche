@@ -6,9 +6,10 @@ import { privacySelect } from "@/lib/privacy";
 function visibleTitle(list: {
   title: string;
   visibility: string;
+  hiddenAt: Date | null;
   members: { userId: string }[];
 }) {
-  return list.visibility === "PUBLIC" || list.members.length
+  return (list.visibility === "PUBLIC" && !list.hiddenAt) || list.members.length
     ? list.title
     : null;
 }
@@ -25,6 +26,7 @@ export async function GET() {
     select: {
       title: true,
       visibility: true,
+      hiddenAt: true,
       members: { where: { userId }, select: { userId: true } },
     },
   };
@@ -71,6 +73,7 @@ export async function GET() {
         createdAt: true,
         updatedAt: true,
         developerSince: true,
+        suspendedAt: true,
         emailVerified: true,
         inactivityReminder: true,
         monthlyDigest: true,
@@ -162,6 +165,7 @@ export async function GET() {
         title: true,
         note: true,
         visibility: true,
+        hiddenAt: true,
         createdAt: true,
         updatedAt: true,
         members: { where: { userId }, select: { pinned: true } },

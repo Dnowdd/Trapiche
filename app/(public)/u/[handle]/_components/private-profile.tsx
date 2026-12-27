@@ -1,9 +1,16 @@
 import Link from "next/link";
 import Avatar from "@/components/shared/avatar";
 import { loginHref } from "@/lib/links";
+import ReportButton from "@/components/moderation/report-button";
 import type { ProfileData } from "@/lib/queries/profile";
 
-export default function PrivateProfile({ profile }: { profile: ProfileData }) {
+export default function PrivateProfile({
+  profile,
+  preview,
+}: {
+  profile: ProfileData;
+  preview: boolean;
+}) {
   const u = profile.user;
   const members = profile.access.blockedBy === "members";
 
@@ -71,6 +78,15 @@ export default function PrivateProfile({ profile }: { profile: ProfileData }) {
           </div>
         )}
       </div>
+      {!preview && (
+        <ReportButton
+          target={{ profileId: u.id }}
+          loggedIn={profile.loggedIn}
+          className="relative mt-5 text-[12px] text-(--ink-4) cursor-pointer hover:text-(--ink-2) hover:underline"
+        >
+          Denunciar perfil
+        </ReportButton>
+      )}
     </section>
   );
 }

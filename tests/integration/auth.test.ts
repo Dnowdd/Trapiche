@@ -298,5 +298,22 @@ describe("accounts", () => {
       where: { email: "gil.souza@example.test" },
     });
     expect(user.handle).toMatch(/^gil\.souza\d{3,4}$/);
+
+    await testDb.user.update({
+      where: { id: user.id },
+      data: { suspendedAt: new Date() },
+    });
+    const again = new Browser();
+    const retry = await again.call("/sign-in/social", {
+      provider: "google",
+      callbackURL: "/",
+      errorCallbackURL: "/auth",
+    });
+    const second = new URL(retry.json.url).searchParams.get("state");
+    const refused = await again.call(
+      `/callback/google?code=abc&state=${second}`,
+    );
+    expect(refused.location).toContain("/auth?error=ACCOUNT_SUSPENDED");
+    expect(await testDb.session.count({ where: { userId: user.id } })).toBe(1);
   });
 });

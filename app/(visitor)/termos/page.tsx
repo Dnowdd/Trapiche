@@ -13,7 +13,7 @@ export default function TermsPage() {
     <LegalPage
       eyebrow="Trapiche"
       title="Termos de uso"
-      updated="6 de novembro de 2026"
+      updated="26 de dezembro de 2026"
     >
       <p>
         O Trapiche é um diário de leituras: você registra o que lê, guarda
@@ -61,9 +61,13 @@ export default function TermsPage() {
         <li>dados pessoais de outras pessoas.</li>
       </ul>
       <p>
-        Qualquer pessoa pode denunciar um conteúdo. A moderação pode ocultar
-        conteúdo que desrespeite estas regras e, em casos graves ou repetidos,
-        suspender a conta.
+        Quem tem conta pode denunciar resenhas, comentários, citações, listas e
+        perfis. Quem não tem pode escrever para o e-mail abaixo. A moderação
+        pode ocultar conteúdo que desrespeite estas regras, remover foto e bio
+        de um perfil e, em casos graves ou repetidos, suspender a conta. Com a
+        conta suspensa, a pessoa não consegue entrar e o que ela publicou sai do
+        ar. Avisamos por e-mail, e dá para contestar escrevendo para o e-mail
+        abaixo.
       </p>
 
       <h2>Citações e direitos autorais</h2>

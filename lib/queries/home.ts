@@ -3,8 +3,10 @@ import { db } from "../db";
 import { bookSummarySelect, toCover } from "../books";
 import { dayOf, fmtDay } from "../dates";
 import { getFeaturedBooks } from "@/app/catalog";
+import { publicListWhere } from "../privacy";
 import { initialsOf } from "./book";
 
+export const HOME_POPULAR = 8;
 const POPULAR_SAMPLE = 5000;
 const POPULAR_MAX = 24;
 
@@ -73,7 +75,7 @@ async function queryPopular() {
   }));
 }
 
-export async function getHomePopular(limit = 8) {
+export async function getHomePopular(limit = HOME_POPULAR) {
   const popular = (await popularBooks()).slice(0, limit);
   if (popular.length >= limit) return popular;
 
@@ -87,7 +89,7 @@ export async function getHomePopular(limit = 8) {
 
 export async function getHomeLists(limit = 3) {
   const lists = await db.list.findMany({
-    where: { visibility: "PUBLIC", items: { some: {} } },
+    where: { ...publicListWhere, items: { some: {} } },
     orderBy: [{ followers: { _count: "desc" } }, { updatedAt: "desc" }],
     take: limit,
     select: {

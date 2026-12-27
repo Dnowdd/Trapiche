@@ -74,7 +74,7 @@ export default async function Image({
 }) {
   const { handle } = await params;
   const user = await db.user.findUnique({
-    where: { handle },
+    where: { handle, suspendedAt: null },
     select: {
       id: true,
       name: true,

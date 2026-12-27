@@ -14,6 +14,21 @@ import { useAction } from "@/components/reading/use-action";
 import { reportContent } from "@/lib/actions/reports";
 import { REPORT_REASONS, type ReportReason } from "@/lib/report-reasons";
 
+export type ReportTarget =
+  | { reviewId: string }
+  | { commentId: string }
+  | { quoteId: string }
+  | { listId: string }
+  | { profileId: string };
+
+function nounOf(target: ReportTarget) {
+  if ("reviewId" in target) return "esta resenha";
+  if ("commentId" in target) return "este comentário";
+  if ("quoteId" in target) return "esta citação";
+  if ("listId" in target) return "esta lista";
+  return "este perfil";
+}
+
 export default function ReportModal({
   open,
   onOpenChange,
@@ -21,17 +36,15 @@ export default function ReportModal({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  target: { reviewId: string } | { commentId: string } | { quoteId: string };
+  target: ReportTarget;
 }) {
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState("");
   const { pending, error, setError, run } = useAction();
-  const noun =
-    "reviewId" in target
-      ? "esta resenha"
-      : "commentId" in target
-        ? "este comentário"
-        : "esta citação";
+  const noun = nounOf(target);
+  const reasons = (Object.keys(REPORT_REASONS) as ReportReason[]).filter(
+    (key) => !("profileId" in target && key === "spoiler"),
+  );
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,12 +67,12 @@ export default function ReportModal({
       onOpenChange={onOpenChange}
       eyebrow="Denunciar"
       title={`O que há de errado com ${noun}?`}
-      description="A moderação analisa cada denúncia. Quem escreveu não fica sabendo quem denunciou."
+      description="A moderação analisa cada denúncia. A pessoa denunciada não fica sabendo quem denunciou."
     >
       <form onSubmit={submit}>
         <FormError message={error} />
         <div role="radiogroup" className="flex flex-col gap-2 mb-4">
-          {(Object.keys(REPORT_REASONS) as ReportReason[]).map((key) => (
+          {reasons.map((key) => (
             <label
               key={key}
               className="flex items-center gap-3 rounded-[12px] border border-[rgba(var(--ink-rgb),0.12)] px-4 py-3 text-[14px] text-(--ink-2) cursor-pointer has-checked:border-(--ink-2) has-checked:bg-(--cream-card)"

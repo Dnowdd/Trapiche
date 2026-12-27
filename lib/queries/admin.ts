@@ -82,6 +82,7 @@ export async function searchUsers(query: string, page: number) {
         email: true,
         image: true,
         isAdmin: true,
+        suspendedAt: true,
         emailVerified: true,
         createdAt: true,
       },

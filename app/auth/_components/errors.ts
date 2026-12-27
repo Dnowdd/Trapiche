@@ -1,4 +1,5 @@
 import { HANDLE_RULE } from "@/lib/handle-rule";
+import { SUPPORT_EMAIL } from "@/lib/contact";
 import type { FieldName } from "./types";
 
 const MESSAGES: Record<string, string> = {
@@ -21,6 +22,7 @@ const MESSAGES: Record<string, string> = {
   VALIDATION_ERROR: "Confira os campos e tente de novo.",
   MISSING_FIELD: "Preencha todos os campos.",
   CREDENTIAL_ACCOUNT_NOT_FOUND: "Sua conta não tem senha cadastrada.",
+  ACCOUNT_SUSPENDED: `Essa conta está suspensa. Se achar que foi um engano, escreva para ${SUPPORT_EMAIL}.`,
   EMAIL_IS_THE_SAME: "Esse já é o seu e-mail.",
 };
 

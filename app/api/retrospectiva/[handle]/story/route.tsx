@@ -41,7 +41,7 @@ export async function GET(
   const { handle } = await params;
   const p = period(req.nextUrl.searchParams);
   const user = await db.user.findUnique({
-    where: { handle },
+    where: { handle, suspendedAt: null },
     select: { id: true, name: true, handle: true, ...privacySelect },
   });
   const viewerId = await getViewerId();

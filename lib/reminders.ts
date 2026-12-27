@@ -77,6 +77,7 @@ export async function sendMonthlyDigests(
           ...after,
           monthlyDigest: true,
           emailVerified: true,
+          suspendedAt: null,
           OR: [{ lastDigestMonth: null }, { lastDigestMonth: { lt: key } }],
           createdAt: {
             lt: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)),
@@ -138,6 +139,7 @@ export async function sendReadingReminders(
           ...after,
           inactivityReminder: true,
           emailVerified: true,
+          suspendedAt: null,
           OR: [{ lastReminderAt: null }, { lastReminderAt: { lt: gap } }],
           shelf: {
             some: { ...inReading, statusChangedAt: { lt: inactiveSince } },

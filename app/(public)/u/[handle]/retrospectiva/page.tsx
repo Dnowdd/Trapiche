@@ -37,7 +37,7 @@ function parsePeriod(sp: { ano?: string; mes?: string }) {
 
 const userOf = (handle: string) =>
   db.user.findUnique({
-    where: { handle },
+    where: { handle, suspendedAt: null },
     select: { id: true, name: true, handle: true, ...privacySelect },
   });
 

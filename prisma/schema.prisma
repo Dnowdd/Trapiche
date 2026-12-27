@@ -18,6 +18,7 @@ model User {
   city           String?
   isAdmin        Boolean   @default(false)
   developerSince DateTime?
+  suspendedAt    DateTime?
 
   profileVisibility ProfileVisibility @default(PUBLIC)
   searchIndexing    Boolean           @default(true)
@@ -53,7 +54,8 @@ model User {
   activities       Activity[]
   notifications    Notification[]    @relation("NotificationRecipient")
   notified         Notification[]    @relation("NotificationActor")
-  reports          Report[]
+  reports          Report[]          @relation("ReportsMade")
+  reportsReceived  Report[]          @relation("ReportsReceived")
   readingGoals     ReadingGoal[]
   avatar           UserAvatar?
   supportTickets   SupportTicket[]
@@ -343,6 +345,7 @@ model List {
   visibility ListVisibility @default(PUBLIC)
   createdAt  DateTime       @default(now())
   updatedAt  DateTime       @updatedAt
+  hiddenAt   DateTime?
 
   owner         User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   members       ListMember[]
@@ -350,6 +353,7 @@ model List {
   followers     ListFollow[]
   activities    Activity[]
   notifications Notification[]
+  reports       Report[]
 
   @@index([ownerId])
 }
@@ -472,15 +476,19 @@ model Report {
   reviewId   String?
   commentId  String?
   quoteId    String?
+  listId     String?
+  profileId  String?
   reason     String
   status     ReportStatus @default(OPEN)
   createdAt  DateTime     @default(now())
   resolvedAt DateTime?
 
-  reporter User?          @relation(fields: [reporterId], references: [id], onDelete: SetNull)
+  reporter User?          @relation("ReportsMade", fields: [reporterId], references: [id], onDelete: SetNull)
   review   Review?        @relation(fields: [reviewId], references: [id], onDelete: Cascade)
   comment  ReviewComment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
   quote    Quote?         @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  list     List?          @relation(fields: [listId], references: [id], onDelete: Cascade)
+  profile  User?          @relation("ReportsReceived", fields: [profileId], references: [id], onDelete: Cascade)
 
   @@index([status, createdAt])
 }

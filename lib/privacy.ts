@@ -81,7 +81,13 @@ export function isIndexable(settings: {
   return settings.profileVisibility === "PUBLIC" && settings.searchIndexing;
 }
 
+export const publicListWhere = {
+  visibility: "PUBLIC",
+  hiddenAt: null,
+} as const;
+
 export const indexableProfileWhere = {
+  suspendedAt: null,
   profileVisibility: "PUBLIC",
   searchIndexing: true,
 } as const;

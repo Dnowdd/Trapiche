@@ -31,6 +31,8 @@ vi.mock("@/lib/db", () => ({
 const ABOUT_OTHERS: Record<string, string> = {
   "Notification.actor":
     "likes, comments and follows already cover what they did",
+  "Report.profile":
+    "who reported a reader is confidential and belongs to the reporter",
   "SupportMessage.author": "staff replies belong to another reader's ticket",
 };
 

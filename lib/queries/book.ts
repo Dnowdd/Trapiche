@@ -1,3 +1,4 @@
+import { publicListWhere } from "../privacy";
 import { db } from "../db";
 import { fmtDuration, progressOf } from "../progress";
 import {
@@ -515,13 +516,13 @@ export async function getBookPage(id: string, viewerId: string | null) {
     }),
     db.list.count({
       where: {
-        visibility: "PUBLIC",
+        ...publicListWhere,
         items: { some: { bookId: { in: ids } } },
       },
     }),
     db.list.findMany({
       where: {
-        visibility: "PUBLIC",
+        ...publicListWhere,
         items: { some: { bookId: { in: ids } } },
         ...(viewerId ? { members: { none: { userId: viewerId } } } : {}),
       },
@@ -564,7 +565,7 @@ export async function getBookPage(id: string, viewerId: string | null) {
   const communityTotal = viewerId
     ? await db.list.count({
         where: {
-          visibility: "PUBLIC",
+          ...publicListWhere,
           items: { some: { bookId: { in: ids } } },
           members: { none: { userId: viewerId } },
         },

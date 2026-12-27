@@ -14,7 +14,7 @@ export default function PrivacyPage() {
     <LegalPage
       eyebrow="Trapiche"
       title="Política de Privacidade"
-      updated="6 de novembro de 2026"
+      updated="26 de dezembro de 2026"
     >
       <p>
         Esta página explica, em linguagem simples, quais dados o Trapiche
@@ -224,9 +224,13 @@ export default function PrivacyPage() {
         apagamos na hora o perfil, a foto, a estante, o diário, as resenhas, as
         citações, as tags, as listas que você criou, as importações, as
         conversas com o assistente, as notificações e os tickets de suporte com
-        os anexos. Cópias de segurança automáticas do banco podem manter esses
-        dados por poucos dias, até serem sobrescritas. Relatórios de erro
-        expiram conforme a retenção do Sentry, de até 90 dias.
+        os anexos. Livros que você cadastrou continuam no catálogo, sem ligação
+        com você, porque outros leitores podem estar usando. Se a moderação
+        suspender sua conta, os dados ficam guardados, fora do ar, e você pode
+        pedir uma cópia ou a exclusão por e-mail. Cópias de segurança
+        automáticas do banco podem manter esses dados por poucos dias, até serem
+        sobrescritas. Relatórios de erro expiram conforme a retenção do Sentry,
+        de até 90 dias.
       </p>
 
       <h2>Seus direitos</h2>

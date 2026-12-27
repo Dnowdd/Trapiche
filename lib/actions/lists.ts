@@ -35,7 +35,7 @@ async function membership(listId: string, userId: string) {
     include: { members: { where: { userId } } },
   });
   const member = list?.members[0] ?? null;
-  if (!list || (!member && list.visibility !== "PUBLIC"))
+  if (!list || (!member && (list.visibility !== "PUBLIC" || list.hiddenAt)))
     fail("Essa lista não existe mais.", "not_found");
   return { list, member };
 }

@@ -4,6 +4,7 @@ import {
   UnavailableError,
   type ActionErrorCode,
 } from "../action-error";
+import { db } from "../db";
 import { rateLimited } from "../rate-limit";
 
 export { ActionError };
@@ -42,6 +43,9 @@ function toFailure(err: unknown): ActionFailure {
   };
 }
 
+export const SUSPENDED_MESSAGE =
+  "Sua conta está suspensa. Fale com a gente por e-mail se achar que foi um engano.";
+
 export async function withUser<T>(
   fn: (userId: string) => Promise<T>,
 ): Promise<ActionResult<T>> {
@@ -49,6 +53,12 @@ export async function withUser<T>(
   if (!userId)
     return { ok: false, error: "Entre na sua conta para continuar." };
   try {
+    // The session cookie outlives a suspension by a few minutes.
+    const user = await db.user.findUnique({
+      where: { id: userId },
+      select: { suspendedAt: true },
+    });
+    if (user?.suspendedAt) fail(SUSPENDED_MESSAGE, "forbidden");
     const data = await fn(userId);
     return { ok: true, data };
   } catch (err) {

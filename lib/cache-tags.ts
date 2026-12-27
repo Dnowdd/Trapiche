@@ -29,7 +29,8 @@ export const expireReader = (handle: string) =>
 
 export const expireReview = (id: string) => expire([reviewTag(id)], "purge");
 
-export const expireList = (id: string) => expire([listTag(id)]);
+export const expireList = (id: string, how?: Expiry) =>
+  expire([listTag(id)], how);
 
 export async function expireBooks(
   bookIds: (string | null | undefined)[],
@@ -79,9 +80,12 @@ export async function expireSeriesOfWork(workId: string) {
   );
 }
 
-export async function expireListBooks(listId: string) {
+export async function expireListBooks(listId: string, how?: Expiry) {
   const items = await db.listItem
     .findMany({ where: { listId }, select: { bookId: true } })
     .catch(() => []);
-  await expireBooks(items.map((i) => i.bookId));
+  await expireBooks(
+    items.map((i) => i.bookId),
+    how,
+  );
 }

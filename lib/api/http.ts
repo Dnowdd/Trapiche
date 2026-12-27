@@ -131,7 +131,7 @@ async function authenticate(req: Request) {
       revokedAt: true,
       lastUsedAt: true,
       canWrite: true,
-      user: { select: { developerSince: true } },
+      user: { select: { developerSince: true, suspendedAt: true } },
     },
   });
   if (!row || row.revokedAt || !row.user.developerSince)
@@ -140,6 +140,8 @@ async function authenticate(req: Request) {
       "invalid_api_key",
       "Chave de API inválida ou revogada.",
     );
+  if (row.user.suspendedAt)
+    throw new ApiError(403, "account_suspended", "Essa conta está suspensa.");
   if (!row.lastUsedAt || Date.now() - row.lastUsedAt.getTime() > 60_000)
     await db.apiKey
       .update({ where: { id: row.id }, data: { lastUsedAt: new Date() } })

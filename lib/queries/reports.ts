@@ -9,6 +9,14 @@ export async function isAdmin(userId: string) {
   return user?.isAdmin ?? false;
 }
 
+const author = {
+  id: true,
+  name: true,
+  handle: true,
+  isAdmin: true,
+  suspendedAt: true,
+} as const;
+
 export async function getReports(status: "OPEN" | "HIDDEN" | "DISMISSED") {
   const rows = await db.report.findMany({
     where: { status },
@@ -21,7 +29,7 @@ export async function getReports(status: "OPEN" | "HIDDEN" | "DISMISSED") {
           id: true,
           text: true,
           spoiler: true,
-          user: { select: { name: true, handle: true } },
+          user: { select: author },
           book: { select: { id: true, title: true } },
         },
       },
@@ -29,7 +37,7 @@ export async function getReports(status: "OPEN" | "HIDDEN" | "DISMISSED") {
         select: {
           id: true,
           text: true,
-          user: { select: { name: true, handle: true } },
+          user: { select: author },
           review: { select: { book: { select: { id: true, title: true } } } },
         },
       },
@@ -37,28 +45,56 @@ export async function getReports(status: "OPEN" | "HIDDEN" | "DISMISSED") {
         select: {
           id: true,
           text: true,
-          user: { select: { name: true, handle: true } },
+          user: { select: author },
           book: { select: { id: true, title: true } },
         },
       },
+      list: {
+        select: {
+          id: true,
+          title: true,
+          note: true,
+          owner: { select: author },
+        },
+      },
+      profile: { select: { ...author, bio: true, city: true, image: true } },
     },
   });
   const seen = new Map<string, (typeof items)[number]>();
   const items = rows.map((r) => {
     const target = r.review ?? r.comment ?? r.quote;
+    const text = r.list
+      ? [r.list.title, r.list.note].filter(Boolean).join("\n")
+      : r.profile
+        ? [r.profile.name, r.profile.city, r.profile.bio]
+            .filter(Boolean)
+            .join("\n")
+        : (target?.text ?? "");
     const book =
       r.review?.book ?? r.comment?.review.book ?? r.quote?.book ?? null;
     return {
       id: r.id,
-      key: r.reviewId ?? r.commentId ?? r.quoteId ?? r.id,
+      key:
+        r.reviewId ??
+        r.commentId ??
+        r.quoteId ??
+        r.listId ??
+        r.profileId ??
+        r.id,
       kind: r.reviewId
         ? ("review" as const)
         : r.commentId
           ? ("comment" as const)
-          : ("quote" as const),
-      text: target?.text ?? "",
+          : r.quoteId
+            ? ("quote" as const)
+            : r.listId
+              ? ("list" as const)
+              : ("profile" as const),
+      text,
+      image: r.profile?.image ?? null,
+      list: r.list ? { id: r.list.id, title: r.list.title } : null,
       spoiler: r.review?.spoiler ?? false,
-      author: target?.user ?? null,
+      author: target?.user ?? r.list?.owner ?? r.profile ?? null,
       book,
       reasons: [
         { reason: r.reason, by: r.reporter, when: fmtAgo(r.createdAt) },

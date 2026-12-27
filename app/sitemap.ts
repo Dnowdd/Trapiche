@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { cacheLife } from "next/cache";
 import { db } from "@/lib/db";
 import { authorHref } from "@/lib/links";
-import { indexableProfileWhere } from "@/lib/privacy";
+import { indexableProfileWhere, publicListWhere } from "@/lib/privacy";
 
 const base = () => process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
@@ -20,7 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
               { shelf: { some: {} } },
               { reviews: { some: { hiddenAt: null } } },
               { quotes: { some: { private: false, hiddenAt: null } } },
-              { listItems: { some: { list: { visibility: "PUBLIC" } } } },
+              { listItems: { some: { list: publicListWhere } } },
             ],
           },
         ],
@@ -30,7 +30,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       select: { id: true, authors: true, syncedAt: true },
     }),
     db.list.findMany({
-      where: { visibility: "PUBLIC", items: { some: {} } },
+      where: { ...publicListWhere, items: { some: {} } },
       select: { id: true, updatedAt: true },
     }),
     db.user.findMany({

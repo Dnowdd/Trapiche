@@ -1,3 +1,4 @@
+import { SUPPORT_EMAIL } from "../contact";
 import { appUrl, escapeHtml as e, type EmailContent } from "./layout";
 
 const hello = (name: string) => `Olá, ${e(name.split(" ")[0] || name)}`;
@@ -139,6 +140,32 @@ export function passwordChangedEmail(v: { name: string }): EmailContent {
       {
         kind: "small",
         html: `Não reconhece essa mudança? <a href="${appUrl("/auth?mode=forgot")}" style="color:#433e12;font-weight:600">Redefina sua senha</a> agora e fale com a gente pelo <a href="${appUrl("/suporte")}" style="color:#433e12;font-weight:600">suporte</a>.`,
+      },
+    ],
+    quote: false,
+  };
+}
+
+export function accountSuspendedEmail(v: { name: string }): EmailContent {
+  return {
+    subject: "Sua conta no Trapiche foi suspensa",
+    preheader: "Sua conta e o que você publicou saíram do ar.",
+    eyebrow: "Aviso da<br />moderação",
+    title: "Sua conta foi suspensa.",
+    blocks: [
+      {
+        kind: "text",
+        html: `${hello(v.name)} — a moderação suspendeu sua conta por desrespeitar os <a href="${appUrl("/termos")}" style="color:#433e12;font-weight:600">Termos de uso</a>. Você não consegue entrar, e seu perfil, suas resenhas, comentários, citações e listas não aparecem mais para ninguém.`,
+      },
+      {
+        kind: "note",
+        title: "Nada foi apagado.",
+        body: "Se a suspensão for desfeita, tudo volta como estava.",
+      },
+      { kind: "divider" },
+      {
+        kind: "small",
+        html: `Acha que foi um engano, ou quer uma cópia ou a exclusão dos seus dados? Escreva para <a href="mailto:${SUPPORT_EMAIL}" style="color:#433e12;font-weight:600">${SUPPORT_EMAIL}</a>.`,
       },
     ],
     quote: false,

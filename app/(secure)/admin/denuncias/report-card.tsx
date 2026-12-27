@@ -1,11 +1,21 @@
 "use client";
 
 import Link from "next/link";
+import Avatar from "@/components/shared/avatar";
+import SuspendToggle from "@/components/admin/suspend-toggle";
 import { Button } from "@/components/shared/form";
 import { toast } from "@/components/shared/toast";
 import { useAction } from "@/components/reading/use-action";
 import { resolveReport, restoreContent } from "@/lib/actions/reports";
 import type { ReportItem } from "@/lib/queries/reports";
+
+const KIND_LABEL: Record<ReportItem["kind"], string> = {
+  review: "Resenha",
+  comment: "Comentário",
+  quote: "Citação",
+  list: "Lista",
+  profile: "Perfil",
+};
 
 export default function ReportCard({
   report: r,
@@ -21,13 +31,7 @@ export default function ReportCard({
   return (
     <article className="bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.07)] rounded-[16px] py-5 px-6">
       <div className="font-mono text-[10px] text-(--ink-4) tracking-[0.06em] uppercase mb-2 flex flex-wrap gap-x-2">
-        <span>
-          {r.kind === "review"
-            ? "Resenha"
-            : r.kind === "comment"
-              ? "Comentário"
-              : "Citação"}
-        </span>
+        <span>{KIND_LABEL[r.kind]}</span>
         {r.author && (
           <>
             <span>·</span>
@@ -52,6 +56,24 @@ export default function ReportCard({
             </Link>
           </>
         )}
+        {r.list && (
+          <>
+            <span>·</span>
+            <Link
+              prefetch={false}
+              href={`/lists/${r.list.id}`}
+              className="hover:text-(--ink-2)"
+            >
+              ver lista
+            </Link>
+          </>
+        )}
+        {r.author?.suspendedAt && (
+          <>
+            <span>·</span>
+            <span>conta suspensa</span>
+          </>
+        )}
         {r.spoiler && (
           <>
             <span>·</span>
@@ -59,6 +81,14 @@ export default function ReportCard({
           </>
         )}
       </div>
+      {r.kind === "profile" && r.author && (
+        <Avatar
+          name={r.author.name}
+          image={r.image}
+          size={64}
+          className="mb-3"
+        />
+      )}
       <p className="m-0 mb-4 text-[14px] leading-[1.6] text-(--ink-2) whitespace-pre-line">
         {r.text || "Sem texto."}
       </p>
@@ -70,7 +100,15 @@ export default function ReportCard({
           </li>
         ))}
       </ul>
-      <div className="flex gap-2 justify-end">
+      <div className="flex flex-wrap gap-2 justify-end">
+        {r.author && !r.author.isAdmin && (
+          <SuspendToggle
+            userId={r.author.id}
+            handle={r.author.handle}
+            suspended={r.author.suspendedAt !== null}
+            className="h-9"
+          />
+        )}
         {status === "OPEN" && (
           <>
             <Button
@@ -91,14 +129,19 @@ export default function ReportCard({
               className="h-9"
               loading={pending}
               onClick={() =>
-                act(() => resolveReport(r.id, "hide"), "Conteúdo ocultado.")
+                act(
+                  () => resolveReport(r.id, "hide"),
+                  r.kind === "profile"
+                    ? "Foto, bio e cidade removidas."
+                    : "Conteúdo ocultado.",
+                )
               }
             >
-              Ocultar conteúdo
+              {r.kind === "profile" ? "Limpar foto e bio" : "Ocultar conteúdo"}
             </Button>
           </>
         )}
-        {status === "HIDDEN" && (
+        {status === "HIDDEN" && r.kind !== "profile" && (
           <Button
             variant="ghost"
             className="h-9"

@@ -303,7 +303,7 @@ export default async function ProfilePage({ params, searchParams }: Props) {
     return (
       <div data-responsive className={shell}>
         {preview && <VisitorPreviewBar handle={handle} />}
-        <PrivateProfile profile={profile} />
+        <PrivateProfile profile={profile} preview={preview} />
       </div>
     );
 

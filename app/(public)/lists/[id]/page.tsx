@@ -142,6 +142,19 @@ export default async function ListPage({ params }: Props) {
           <ListActions list={list} />
         </section>
 
+        {list.hidden && (
+          <p
+            role="status"
+            className="m-0 mt-6 rounded-[12px] bg-(--yellow-soft) px-4 py-3 text-[13px] leading-normal text-(--ink-2)"
+          >
+            A moderação ocultou esta lista. Só quem participa dela consegue ver.
+            Se achar que foi um engano, fale com a gente pelo{" "}
+            <Link prefetch={false} href="/suporte" className="underline">
+              suporte
+            </Link>
+            .
+          </p>
+        )}
         {list.viewer.isMember && (
           <AddBooks
             listId={list.id}
