@@ -97,24 +97,39 @@ describe("catalog outage", () => {
     expect(await step(jobId)).toMatchObject({ status: "DONE" });
   });
 
-  it("does not trust an empty answer while one source is down", async () => {
-    catalog.down.add("google");
+  it("does not trust an empty answer while Open Library is down", async () => {
+    catalog.down.add("open-library");
     await expect(
       matchBook({ title: "Livro raro", author: null, isbn: null }),
     ).rejects.toBeInstanceOf(UnavailableError);
+    catalog.down.clear();
     catalog.openLibrary = [volume("OL1M", "Livro raro", ["Alguém"])];
     expect(
       await matchBook({ title: "Livro raro", author: null, isbn: null }),
     ).toBe("OL1M");
   });
 
-  it("moves past rows it could not resolve and comes back to them", async () => {
+  it("finishes without Google and lets the reader retry what was missing", async () => {
     catalog.down.add("google");
+    const jobId = await start(`${HEADER}\n${KNOWN};;;;;\nRaro;X;;;;;;`);
+    expect(await step(jobId)).toMatchObject({
+      unavailable: false,
+      imported: 1,
+      notFound: 1,
+    });
+    expect(await step(jobId)).toMatchObject({ status: "DONE" });
+    expect((await retryNotFound(jobId)).ok).toBe(true);
+  });
+
+  it("moves past rows it could not resolve and comes back to them", async () => {
+    catalog.down.add("open-library");
     const missing = Array.from({ length: 6 }, (_, i) => `Raro ${i};X;;;;;;`);
     const jobId = await start([HEADER, ...missing, `${KNOWN};;;;;`].join("\n"));
     const first = await step(jobId);
     expect(first).toMatchObject({ unavailable: true, next: 5 });
+    catalog.down.clear();
     const second = await step(jobId, first.next);
+    catalog.down.add("open-library");
     expect(second).toMatchObject({ unavailable: false, imported: 1 });
     const third = await step(jobId, second.next);
     expect(third).toMatchObject({

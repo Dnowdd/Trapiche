@@ -97,6 +97,7 @@ export async function matchBook(row: Wanted) {
   const noteOutage = (err: unknown) => {
     if (err instanceof UnavailableError) outage = err;
   };
+  // Google Books is only a fallback with a small daily quota: its failures must not hold the queue.
   if (row.isbn) {
     const id = await editionIdByIsbn(row.isbn, row.title).catch(noteOutage);
     if (id) return id;
@@ -108,8 +109,8 @@ export async function matchBook(row: Wanted) {
   const google = await fetchVolumes(
     row.isbn ? `isbn:${row.isbn}` : query,
     10,
-  ).catch(noteOutage);
-  const found = bestMatch(google ?? [], row);
+  ).catch(() => []);
+  const found = bestMatch(google, row);
   if (!found && outage) throw outage;
   return found;
 }
