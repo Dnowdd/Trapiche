@@ -3,7 +3,9 @@ import BookCover from "@/components/shared/book-cover";
 import { getRecommendations } from "@/lib/queries/recommendations";
 
 export default async function ForYou({ userId }: { userId: string }) {
-  const items = await getRecommendations(userId, 8).catch(() => []);
+  const items = await getRecommendations(userId, 8, {
+    fallback: false,
+  }).catch(() => []);
   if (items.length === 0) return null;
 
   return (

@@ -8,6 +8,7 @@ import Lists from "./lists";
 import Popular from "./popular";
 import Quote from "./quote";
 import Reviews from "./reviews";
+import Showcase from "./showcase";
 
 export const shell =
   "bg-(--cream) rounded-[22px] md:rounded-[30px] border-8 md:border-15 border-(--yellow) mx-2 md:mx-3.75 overflow-hidden";
@@ -25,8 +26,9 @@ export default async function Landing() {
       <JsonLd data={websiteJsonLd()} />
       <Hero books={books} />
       <div className="flex flex-col gap-16 md:gap-20">
+        <Showcase />
         <HowItWorks />
-        <Lists />
+        <Lists invite={false} />
         <Popular />
         <Reviews />
       </div>

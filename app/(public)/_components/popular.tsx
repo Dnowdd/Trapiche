@@ -6,8 +6,10 @@ import { getHomePopular } from "@/lib/queries/home";
 const Popular = async () => {
   "use cache";
   cacheLife("hours");
-  const items = await getHomePopular(8);
+  const items = await getHomePopular();
   if (items.length === 0) return null;
+
+  const shelved = items.some((i) => i.readers > 0);
 
   return (
     <section
@@ -17,10 +19,10 @@ const Popular = async () => {
     >
       <div className="pb-4">
         <div className="font-mono text-[11px] text-(--ink-4) tracking-[0.06em] uppercase mb-1.5">
-          Nas estantes
+          {shelved ? "Nas estantes" : "Pra começar"}
         </div>
         <h2 className="m-0 text-[22px] font-bold text-(--ink-2) tracking-[-0.01em]">
-          Livros populares no Trapiche
+          {shelved ? "Livros populares no Trapiche" : "Clássicos pra descobrir"}
         </h2>
       </div>
 

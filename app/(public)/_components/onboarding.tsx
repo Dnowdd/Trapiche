@@ -260,7 +260,7 @@ export default function Onboarding({
           </ul>
         </div>
         {visible.length > 0 && (
-          <div id="sugestoes" className="flex-1 min-w-0 scroll-mt-6">
+          <div id="sugestoes" className="flex-1 min-w-0 scroll-mt-6 md:pt-6">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[13px] text-(--ink-3) mb-3">
               <span>
                 Comece por aqui — marque o que você já leu ou quer ler:

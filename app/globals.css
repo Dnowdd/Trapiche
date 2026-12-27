@@ -254,6 +254,20 @@
   }
 }
 
+:root:not([data-theme="dark"]) .theme-dark-only,
+:root[data-theme="dark"] .theme-light-only {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-light-only {
+    display: none;
+  }
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .theme-dark-only {
+    display: block;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

@@ -136,6 +136,7 @@ async function rankCandidates(userId: string, authors: string[], take: number) {
       JOIN "User" u ON u."id" = p."userId"
       WHERE p."userId" <> ${userId}
         AND (p."status" IN ('READ', 'READING', 'REREADING') OR p."liked")
+        AND u."suspendedAt" IS NULL
         AND u."profileVisibility" <> 'PRIVATE'
         AND u."showShelf"
       GROUP BY p."userId"
@@ -188,6 +189,7 @@ async function rankCandidates(userId: string, authors: string[], take: number) {
 export async function getRecommendations(
   userId: string,
   take = 8,
+  { fallback = true } = {},
 ): Promise<Recommendation[]> {
   const authors = await favoriteAuthors(userId);
   const ranked = await rankCandidates(userId, authors, take * 2);
@@ -204,21 +206,24 @@ export async function getRecommendations(
   const result = fresh
     .slice(0, take)
     .map((book) => ({ book, reason: reasonOf.get(book.id)! }));
-  if (result.length >= take) return result;
+  if (result.length >= take || !fallback) return result;
 
   const shown = new Set(
     result.map(({ book }) => keyOf(book.title, [book.author])),
   );
   const popular = await dropOwned(
     userId,
-    (await getHomePopular(take * 2)).map((p) => p.book),
+    (await getHomePopular(take * 2)).map((p) => ({
+      ...p.book,
+      readers: p.readers,
+    })),
   );
-  for (const book of popular) {
+  for (const { readers, ...book } of popular) {
     if (result.length >= take) break;
     if (shown.has(keyOf(book.title, [book.author]))) continue;
     result.push({
       book: { ...book, id: book.googleId ?? book.id },
-      reason: "Popular no Trapiche",
+      reason: readers > 0 ? "Popular no Trapiche" : "Sugestão do Trapiche",
     });
   }
   return result;

@@ -31,11 +31,13 @@ const STACK_POSITIONS: CSSProperties[] = [
   },
 ];
 
-const Lists = async () => {
+const Lists = async ({ invite = true }: { invite?: boolean }) => {
   "use cache";
   cacheLife("hours");
   const lists = await getHomeLists(3);
   tagWith(lists.flatMap((l) => [listTag(l.id), readerTag(l.byHandle)]));
+
+  if (!lists.length && !invite) return null;
 
   return (
     <section className="px-4 sm:px-8 lg:px-20" data-screen-label="04 Listas">

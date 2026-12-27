@@ -6,7 +6,7 @@ import { fmtAgo, today } from "../dates";
 import { normalize } from "../editions";
 import type { ShelfStatus } from "../generated/prisma/client";
 import { getFeaturedBooks } from "@/app/catalog";
-import { getHomePopular } from "./home";
+import { getHomePopular, HOME_POPULAR } from "./home";
 import { dropOwned } from "./recommendations";
 import { getReadingNow, READING_PREVIEW } from "./profile";
 import { getGoal } from "./stats";
@@ -32,15 +32,18 @@ export async function getPicks(userId: string) {
     getHomePopular(18),
     getFeaturedBooks(80),
   ]);
-  const seen = new Set<string>();
-  const candidates = [...popular.map((p) => p.book), ...featured].filter(
-    (b) => {
-      const title = normalize(b.title);
-      if (seen.has(title)) return false;
-      seen.add(title);
-      return true;
-    },
+  const seen = new Set(
+    popular.slice(0, HOME_POPULAR).map((p) => normalize(p.book.title)),
   );
+  const candidates = [
+    ...popular.slice(HOME_POPULAR).map((p) => p.book),
+    ...featured,
+  ].filter((b) => {
+    const title = normalize(b.title);
+    if (seen.has(title)) return false;
+    seen.add(title);
+    return true;
+  });
   const fresh = await dropOwned(userId, candidates, { status: { not: null } });
   return fresh.slice(0, PICKS);
 }
