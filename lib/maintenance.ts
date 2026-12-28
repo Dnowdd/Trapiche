@@ -1,6 +1,8 @@
 import { UnavailableError } from "./action-error";
-import { refreshBook } from "./books";
+import { openDataRow, refreshBook } from "./books";
+import { expireBooks } from "./cache-tags";
 import { db } from "./db";
+import { isbndbRetiredAt } from "./isbndb";
 import { SEARCH_MISS_DAYS } from "./search-misses";
 
 const DAY = 86_400_000;
@@ -9,6 +11,7 @@ const DELETE_BUDGET_MS = 10_000;
 const REFRESH_LIMIT = 100;
 const REFRESH_AT_ONCE = 5;
 const REFRESH_BUDGET_MS = 60_000;
+const REPLACE_LIMIT = 500;
 
 async function deleteInBatches(
   find: () => Promise<{ id: string }[]>,
@@ -117,4 +120,55 @@ export async function refreshGoogleBooks(budgetMs = REFRESH_BUDGET_MS) {
     });
   }
   return result;
+}
+
+const NO_OPEN_DATA = {
+  subtitle: null,
+  publisher: null,
+  publishedDate: null,
+  pageCount: null,
+  language: null,
+  categories: [],
+  description: null,
+  coverUrl: null,
+  dimensions: null,
+};
+
+async function replaceIsbndbBook(book: { id: string; curatedAt: Date | null }) {
+  const row = await openDataRow(book.id);
+  const { description = null, coverUrl = null } = row ?? {};
+  await db.book.update({
+    where: { id: book.id },
+    data: {
+      ...(book.curatedAt ? { description, coverUrl } : (row ?? NO_OPEN_DATA)),
+      syncedAt: new Date(),
+    },
+  });
+  return row != null;
+}
+
+export async function replaceIsbndbData(budgetMs = REFRESH_BUDGET_MS) {
+  const retiredAt = isbndbRetiredAt();
+  if (!retiredAt) return { active: false };
+  const deadline = Date.now() + budgetMs;
+  const where = { id: { startsWith: "IDB" }, syncedAt: { lt: retiredAt } };
+  const books = await db.book.findMany({
+    where,
+    orderBy: { syncedAt: "asc" },
+    take: REPLACE_LIMIT,
+    select: { id: true, curatedAt: true },
+  });
+  const result = { active: true, replaced: 0, emptied: 0, failed: 0 };
+  for (let i = 0; i < books.length; i += REFRESH_AT_ONCE) {
+    if (Date.now() >= deadline) break;
+    const batch = books.slice(i, i + REFRESH_AT_ONCE);
+    const outcomes = await Promise.allSettled(batch.map(replaceIsbndbBook));
+    for (const o of outcomes) {
+      if (o.status === "rejected") result.failed++;
+      else if (o.value) result.replaced++;
+      else result.emptied++;
+    }
+    await expireBooks(batch.map((b) => b.id));
+  }
+  return { ...result, left: await db.book.count({ where }) };
 }

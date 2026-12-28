@@ -5,6 +5,7 @@ import {
   deleteExpiredVerifications,
   deleteOldSearchMisses,
   refreshGoogleBooks,
+  replaceIsbndbData,
 } from "@/lib/maintenance";
 import { remindOverdueLoans } from "@/lib/queries/loans";
 import { sendMonthlyDigests, sendReadingReminders } from "@/lib/reminders";
@@ -36,5 +37,6 @@ export async function GET(req: NextRequest) {
     imports: await step("imports", () => cancelStaleImports()),
     searchMisses: await step("search misses", () => deleteOldSearchMisses()),
     books: await step("books", () => refreshGoogleBooks()),
+    isbndb: await step("isbndb", () => replaceIsbndbData()),
   });
 }
