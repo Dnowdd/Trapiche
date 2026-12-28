@@ -291,3 +291,62 @@ test("visitors are sent to login before registering a book", async ({
   await page.goto("/livro/novo?titulo=Teste");
   await expect(page).toHaveURL(/\/auth\?next=/);
 });
+
+test("the phone bar logs a session and opens the assistant", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const user = await signUp(page);
+  await page.goto(`/book/${BOOK}`);
+  await page.getByRole("button", { name: "Quero ler", exact: true }).click();
+  await expect(page.getByText("Suas tags")).toBeVisible();
+  await sql(
+    `with s as (
+       update "UserBook" set status = 'READING'
+       where "userId" = (select id from "User" where handle = $1)
+       returning "userId", "bookId"
+     )
+     insert into "Reading" (id, "userId", "bookId", number, status, "startedAt")
+     select 'r-' || $1, "userId", "bookId", 1, 'ACTIVE', now() from s`,
+    [user.handle],
+  );
+
+  await page.goto("/");
+  await page.addStyleTag({ content: "nextjs-portal { display: none }" });
+  const bar = page.getByRole("navigation", { name: "Navegação rápida" });
+  await bar.getByRole("button", { name: "Registrar" }).click();
+  const dialog = page.getByRole("dialog", { name: "Registrar leitura" });
+  await dialog.getByLabel("Parei na página").fill("12");
+  await dialog.getByLabel("Minutos").fill("20");
+  await dialog.getByRole("button", { name: "Registrar" }).click();
+  await expect(page.getByText("Leitura registrada no diário.")).toBeVisible();
+
+  await bar.getByRole("link", { name: "Estante" }).click();
+  await expect(page).toHaveURL(new RegExp(`/u/${user.handle}\\?tab=estante`));
+  await expect(bar.getByRole("link", { name: "Estante" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+
+  const pilot = bar.getByRole("button", { name: /Abrir o Prático/ });
+  await pilot.click();
+  await expect(page.getByRole("dialog", { name: /Prático/ })).toBeVisible();
+  await page.getByRole("button", { name: "Fechar" }).click();
+  await expect(pilot).toBeFocused();
+});
+
+test("favorites are picked from the shelf on the profile", async ({ page }) => {
+  const user = await signUp(page);
+  await page.goto(`/book/${BOOK}`);
+  await page.getByRole("button", { name: "Quero ler", exact: true }).click();
+  await expect(page.getByText("Suas tags")).toBeVisible();
+  await page.goto(`/u/${user.handle}`);
+  await page.getByRole("button", { name: "Escolher favoritos" }).click();
+  const dialog = page.getByRole("dialog", { name: "Seus 5 favoritos" });
+  await dialog
+    .getByRole("button", { name: /^Adicionar .* favoritos$/ })
+    .click();
+  await dialog.getByRole("button", { name: "Salvar" }).click();
+  await expect(page.getByText("Favoritos atualizados.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Editar →" })).toBeVisible();
+});

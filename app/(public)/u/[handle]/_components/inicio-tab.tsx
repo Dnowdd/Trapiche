@@ -383,21 +383,7 @@ export default function InicioTab({
             }
           >
             {data.favorites.length === 0 ? (
-              <div className="grid grid-cols-5 gap-3 sm:gap-5">
-                {Array.from({ length: 5 }, (_, i) => (
-                  <div
-                    key={i}
-                    className="aspect-2/3 rounded border border-dashed border-[rgba(var(--ink-rgb),0.18)] flex items-center justify-center font-mono text-[11px] text-(--ink-5)"
-                  >
-                    0{i + 1}
-                  </div>
-                ))}
-                <p className="col-span-5 m-0 text-[13px] text-(--ink-4)">
-                  {isOwner
-                    ? "Abra um livro e clique em “Adicionar aos favoritos”. Cabem 5 aqui."
-                    : "Nenhum favorito escolhido ainda."}
-                </p>
-              </div>
+              <FavoritesEditor favorites={[]} />
             ) : (
               <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 sm:gap-5">
                 {data.favorites.map((b, i) => (

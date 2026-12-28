@@ -3,10 +3,12 @@ import { createChallenge } from "@/lib/actions/challenges";
 import { lendBook, updateLoan } from "@/lib/actions/loans";
 import { reportContent } from "@/lib/actions/reports";
 import { saveReview } from "@/lib/actions/reviews";
-import { logReadingSession } from "@/lib/actions/sessions";
+import { loadReadingOptions, logReadingSession } from "@/lib/actions/sessions";
 import {
   abandonBook,
   finishBook,
+  saveFavorites,
+  searchMyShelf,
   setReadingFormat,
   setShelfStatus,
   switchEdition,
@@ -392,5 +394,30 @@ describe("the same request twice at once", () => {
     viewer.id = "visitor";
     await twice(() => reportContent({ reviewId: review.id, reason: "spam" }));
     expect(await testDb.report.count()).toBe(1);
+  });
+});
+
+describe("quick picks", () => {
+  it("only accepts favorites that are on the reader's own shelf", async () => {
+    await addBook("book-2");
+    await setShelfStatus(BOOK, "WANT");
+    expect(await saveFavorites([BOOK])).toMatchObject({ ok: true });
+    expect((await entry()).favoritePosition).toBe(1);
+    expect(await saveFavorites([BOOK, "book-2"])).toMatchObject({ ok: false });
+    expect((await entry()).favoritePosition).toBe(1);
+  });
+
+  it("searches the shelf and lists what is being read", async () => {
+    await addBook("book-2");
+    await setShelfStatus(BOOK, "WANT");
+    await setShelfStatus("book-2", "READING");
+    expect(await searchMyShelf("livro book-2")).toMatchObject({
+      ok: true,
+      data: [{ id: "book-2" }],
+    });
+    expect(await loadReadingOptions()).toMatchObject({
+      ok: true,
+      data: { books: [{ id: "book-2" }] },
+    });
   });
 });

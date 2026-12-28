@@ -13,6 +13,7 @@ import {
   today,
   type PartialDate,
 } from "../dates";
+import { getShelfPage } from "../queries/profile";
 import { fail, withUser } from "./result";
 import { parseReview, upsertReview, type ReviewInput } from "../reviews";
 import {
@@ -576,12 +577,11 @@ export async function saveFavorites(bookIds: string[]) {
     await db.$transaction(async (tx) => {
       await lockUser(tx, userId);
       const current = await tx.userBook.findMany({
-        where: { userId, favoritePosition: { not: null } },
+        where: { userId, bookId: { in: ids } },
         select: { bookId: true },
       });
-      const allowed = new Set(current.map((c) => c.bookId));
-      if (ids.some((id) => !allowed.has(id)))
-        fail("Só dá para reordenar livros que já são favoritos.");
+      if (current.length !== ids.length)
+        fail("Escolha livros que estão na sua estante.");
       await tx.userBook.updateMany({
         where: { userId, favoritePosition: { not: null } },
         data: { favoritePosition: null },
@@ -594,6 +594,15 @@ export async function saveFavorites(bookIds: string[]) {
       }
     });
     revalidate();
+  });
+}
+
+export async function searchMyShelf(search: string) {
+  return withUser(async (userId) => {
+    const { items } = await getShelfPage(userId, true, {
+      search: String(search).slice(0, 80),
+    });
+    return items.slice(0, 12).map((i) => i.book);
   });
 }
 
