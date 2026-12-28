@@ -58,7 +58,7 @@ export default async function Image({
         flexDirection: "column",
         position: "relative",
         background: C.cream,
-        fontFamily: "Inter",
+        fontFamily: "Franklin",
         padding: "56px 80px 50px",
       }}
     >
@@ -67,7 +67,7 @@ export default async function Image({
           position: "absolute",
           top: -40,
           left: 34,
-          fontFamily: "Fraunces",
+          fontFamily: "Bricolage",
           fontWeight: 800,
           fontSize: 340,
           lineHeight: 1,
@@ -98,8 +98,7 @@ export default async function Image({
       >
         <div
           style={{
-            fontFamily: "Fraunces",
-            fontStyle: "italic",
+            fontFamily: "Bricolage",
             fontWeight: 500,
             fontSize: textSize,
             lineHeight: 1.32,
@@ -131,7 +130,7 @@ export default async function Image({
           <div style={{ display: "flex", flexDirection: "column" }}>
             <div
               style={{
-                fontFamily: "Fraunces",
+                fontFamily: "Bricolage",
                 fontWeight: 600,
                 fontSize: 30,
                 color: C.ink,
@@ -143,7 +142,7 @@ export default async function Image({
             <Eyebrow color={C.ink4} style={{ fontSize: 16, marginTop: 6 }}>
               {[quote.book.author, quote.page ? `p. ${quote.page}` : null]
                 .filter(Boolean)
-                .join(" · ")}
+                .join(", ")}
             </Eyebrow>
           </div>
         </div>

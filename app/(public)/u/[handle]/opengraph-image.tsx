@@ -46,7 +46,7 @@ function Avatar({
         justifyContent: "center",
         overflow: "hidden",
         flexShrink: 0,
-        fontFamily: "Inter",
+        fontFamily: "Franklin",
         fontWeight: 800,
         fontSize: size * 0.36,
         color: C.ink2,
@@ -106,7 +106,7 @@ export default async function Image({
           alignItems: "center",
           justifyContent: "center",
           background: C.cream,
-          fontFamily: "Inter",
+          fontFamily: "Franklin",
           position: "relative",
         }}
       >
@@ -114,7 +114,7 @@ export default async function Image({
         <div
           style={{
             marginTop: 40,
-            fontFamily: "Fraunces",
+            fontFamily: "Bricolage",
             fontWeight: 600,
             fontSize: nameSize,
             color: C.ink,
@@ -125,7 +125,7 @@ export default async function Image({
           {user.name}
         </div>
         <Eyebrow style={{ marginTop: 14 }}>
-          @{user.handle} · perfil reservado
+          @{user.handle}, perfil reservado
         </Eyebrow>
         <div style={{ position: "absolute", bottom: 46, display: "flex" }}>
           <Wordmark color={C.ink} size={28} />
@@ -188,7 +188,7 @@ export default async function Image({
         position: "relative",
         backgroundColor: C.cream,
         backgroundImage: `linear-gradient(180deg, ${C.yellow} 0%, ${C.cream} 55%)`,
-        fontFamily: "Inter",
+        fontFamily: "Franklin",
       }}
     >
       <div
@@ -210,7 +210,7 @@ export default async function Image({
               <div
                 style={{
                   marginTop: 6,
-                  fontFamily: "Mono",
+                  fontFamily: "Franklin",
                   fontSize: 24,
                   color: C.ink2,
                   display: "flex",
@@ -223,7 +223,7 @@ export default async function Image({
           <div
             style={{
               marginTop: 30,
-              fontFamily: "Fraunces",
+              fontFamily: "Bricolage",
               fontWeight: 600,
               fontSize: nameSize,
               lineHeight: 1.02,
@@ -270,10 +270,8 @@ export default async function Image({
                 <div
                   style={{
                     marginTop: 6,
-                    fontFamily: "Mono",
+                    fontFamily: "Franklin",
                     fontSize: 15,
-                    letterSpacing: 1.6,
-                    textTransform: "uppercase",
                     color: C.ink4,
                   }}
                 >

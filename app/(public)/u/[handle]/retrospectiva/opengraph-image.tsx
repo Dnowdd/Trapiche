@@ -66,9 +66,7 @@ export default async function Image({
         display: "flex",
         position: "relative",
         backgroundColor: C.dark,
-        backgroundImage:
-          "radial-gradient(ellipse 800px 600px at 100% 0%, rgba(255,231,103,0.18), rgba(43,39,16,0) 70%)",
-        fontFamily: "Inter",
+        fontFamily: "Franklin",
       }}
     >
       <div
@@ -87,7 +85,7 @@ export default async function Image({
           <div
             style={{
               marginTop: 10,
-              fontFamily: "Fraunces",
+              fontFamily: "Bricolage",
               fontWeight: 800,
               fontSize: 132,
               lineHeight: 0.9,
@@ -101,7 +99,7 @@ export default async function Image({
           <div
             style={{
               marginTop: 14,
-              fontFamily: "Fraunces",
+              fontFamily: "Bricolage",
               fontWeight: 600,
               fontSize: 40,
               lineHeight: 1.1,
@@ -133,10 +131,8 @@ export default async function Image({
                 <div
                   style={{
                     marginTop: 8,
-                    fontFamily: "Mono",
+                    fontFamily: "Franklin",
                     fontSize: 15,
-                    letterSpacing: 1.6,
-                    textTransform: "uppercase",
                     color: C.creamDeep,
                     opacity: 0.7,
                   }}

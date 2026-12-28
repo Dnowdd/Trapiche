@@ -20,18 +20,17 @@ export const C = {
   ink2: "#433e12",
   ink3: "#66623d",
   ink4: "#7c7d58",
-  dark: "#2b2710",
-  darker: "#1f1c0b",
+  dark: "#0b4353",
+  darker: "#083440",
 };
 
 const FONT_FILES = [
-  ["Fraunces", "fraunces-latin-600-normal.ttf", 600, "normal"],
-  ["Fraunces", "fraunces-latin-800-normal.ttf", 800, "normal"],
-  ["Fraunces", "fraunces-latin-500-italic.ttf", 500, "italic"],
-  ["Inter", "inter-latin-400-normal.ttf", 400, "normal"],
-  ["Inter", "inter-latin-600-normal.ttf", 600, "normal"],
-  ["Inter", "inter-latin-800-normal.ttf", 800, "normal"],
-  ["Mono", "jetbrains-mono-latin-500-normal.ttf", 500, "normal"],
+  ["Bricolage", "bricolage-grotesque-latin-600-normal.ttf", 600, "normal"],
+  ["Bricolage", "bricolage-grotesque-latin-800-normal.ttf", 800, "normal"],
+  ["Bricolage", "bricolage-grotesque-latin-500-normal.ttf", 500, "normal"],
+  ["Franklin", "libre-franklin-latin-400-normal.ttf", 400, "normal"],
+  ["Franklin", "libre-franklin-latin-600-normal.ttf", 600, "normal"],
+  ["Franklin", "libre-franklin-latin-800-normal.ttf", 800, "normal"],
 ] as const;
 
 let loadedFonts:
@@ -39,7 +38,7 @@ let loadedFonts:
       name: string;
       data: Buffer;
       weight: 400 | 500 | 600 | 800;
-      style: "normal" | "italic";
+      style: "normal";
     }[]
   | null = null;
 
@@ -228,7 +227,7 @@ export function Wordmark({
   color?: string;
   size?: number;
 }) {
-  const svg = Buffer.from(mark.replace(C.dark, color)).toString("base64");
+  const svg = Buffer.from(mark.replace("#2b2710", color)).toString("base64");
   const side = Math.round(size * 1.25);
   return (
     <div style={{ display: "flex", alignItems: "center", gap: size * 0.3 }}>
@@ -241,7 +240,7 @@ export function Wordmark({
       <div
         style={{
           display: "flex",
-          fontFamily: "Inter",
+          fontFamily: "Bricolage",
           fontWeight: 800,
           fontSize: size,
           lineHeight: 1,
@@ -268,10 +267,8 @@ export function Eyebrow({
     <div
       style={{
         display: "flex",
-        fontFamily: "Mono",
-        fontSize: 19,
-        letterSpacing: 2.4,
-        textTransform: "uppercase",
+        fontFamily: "Franklin",
+        fontSize: 24,
         color,
         ...style,
       }}
@@ -350,7 +347,7 @@ export function Cover({
         >
           <div
             style={{
-              fontFamily: "Fraunces",
+              fontFamily: "Bricolage",
               fontWeight: 600,
               fontSize: Math.max(12, width * 0.13),
               lineHeight: 1.1,
@@ -362,10 +359,8 @@ export function Cover({
           {author && (
             <div
               style={{
-                fontFamily: "Mono",
+                fontFamily: "Franklin",
                 fontSize: Math.max(8, width * 0.055),
-                letterSpacing: 1,
-                textTransform: "uppercase",
                 opacity: 0.8,
                 display: "flex",
               }}

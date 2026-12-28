@@ -71,19 +71,15 @@ export async function GET(
         flexDirection: "column",
         alignItems: "center",
         backgroundColor: C.dark,
-        backgroundImage:
-          "radial-gradient(ellipse 1100px 900px at 50% 45%, rgba(255,231,103,0.22), rgba(43,39,16,0) 70%)",
-        fontFamily: "Inter",
+        fontFamily: "Franklin",
         padding: "150px 90px 150px",
       }}
     >
       <div
         style={{
           display: "flex",
-          fontFamily: "Mono",
+          fontFamily: "Franklin",
           fontSize: 34,
-          letterSpacing: 5,
-          textTransform: "uppercase",
           color: C.yellow,
         }}
       >
@@ -110,7 +106,7 @@ export async function GET(
           display: "flex",
           justifyContent: "center",
           textAlign: "center",
-          fontFamily: "Fraunces",
+          fontFamily: "Bricolage",
           fontWeight: 800,
           fontSize: fit(title, [
             [18, 104],
@@ -146,13 +142,13 @@ export async function GET(
           style={{
             marginTop: 40,
             display: "flex",
-            fontFamily: "Mono",
+            fontFamily: "Franklin",
             fontSize: 30,
             color: C.creamDeep,
             opacity: 0.85,
           }}
         >
-          {facts.join(" · ")}
+          {facts.join(", ")}
         </div>
       )}
       <div
@@ -168,7 +164,7 @@ export async function GET(
         <div
           style={{
             display: "flex",
-            fontFamily: "Mono",
+            fontFamily: "Franklin",
             fontSize: 30,
             color: C.creamDeep,
           }}

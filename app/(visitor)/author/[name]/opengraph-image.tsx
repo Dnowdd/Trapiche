@@ -54,7 +54,7 @@ export default async function Image({
         position: "relative",
         backgroundColor: C.cream,
         backgroundImage: `linear-gradient(115deg, ${C.cream} 0%, ${C.cream} 55%, ${C.yellowSoft} 100%)`,
-        fontFamily: "Inter",
+        fontFamily: "Franklin",
       }}
     >
       <div
@@ -99,12 +99,12 @@ export default async function Image({
           </div>
           <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
             <Eyebrow color={C.ink4}>
-              {life ? `Autor · ${life}` : "Autor"}
+              {life ? `Autor, ${life}` : "Autor"}
             </Eyebrow>
             <div
               style={{
                 marginTop: 12,
-                fontFamily: "Fraunces",
+                fontFamily: "Bricolage",
                 fontWeight: 600,
                 fontSize: nameSize,
                 lineHeight: 1.02,

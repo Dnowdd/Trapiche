@@ -70,7 +70,7 @@ export default async function Image({
   const year = book.publishedDate?.slice(0, 4);
   const meta = [year, book.pageCount ? `${book.pageCount} páginas` : null]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
   const rating =
     stats.count > 0
       ? {
@@ -97,9 +97,7 @@ export default async function Image({
         display: "flex",
         position: "relative",
         backgroundColor: C.dark,
-        backgroundImage:
-          "radial-gradient(ellipse 900px 700px at 18% 40%, rgba(255,231,103,0.26), rgba(255,231,103,0.06) 50%, rgba(43,39,16,0) 75%)",
-        fontFamily: "Inter",
+        fontFamily: "Franklin",
       }}
     >
       <div
@@ -133,12 +131,12 @@ export default async function Image({
       >
         <div style={{ display: "flex", flexDirection: "column" }}>
           <Eyebrow color={C.yellow} style={{ opacity: 0.85 }}>
-            {meta ? `Livro · ${meta}` : "Livro"}
+            {meta ? `${meta}` : "Livro"}
           </Eyebrow>
           <div
             style={{
               marginTop: 18,
-              fontFamily: "Fraunces",
+              fontFamily: "Bricolage",
               fontWeight: 600,
               fontSize: titleSize,
               lineHeight: 1.04,
@@ -175,7 +173,7 @@ export default async function Image({
                 <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
                   <div
                     style={{
-                      fontFamily: "Inter",
+                      fontFamily: "Franklin",
                       fontWeight: 800,
                       fontSize: 40,
                       color: C.yellow,
@@ -222,8 +220,7 @@ export default async function Image({
                 display: "flex",
                 borderLeft: `4px solid ${C.yellow}`,
                 paddingLeft: 20,
-                fontFamily: "Fraunces",
-                fontStyle: "italic",
+                fontFamily: "Bricolage",
                 fontWeight: 500,
                 fontSize: 23,
                 lineHeight: 1.4,

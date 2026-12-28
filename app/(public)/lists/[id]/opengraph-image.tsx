@@ -74,7 +74,7 @@ export default async function Image({
         display: "flex",
         position: "relative",
         background: C.yellow,
-        fontFamily: "Inter",
+        fontFamily: "Franklin",
         padding: 28,
       }}
     >
@@ -98,15 +98,13 @@ export default async function Image({
         >
           <div style={{ display: "flex", flexDirection: "column" }}>
             <Eyebrow color={C.ink4}>
-              Lista · {fmtNum(count)} {count === 1 ? "livro" : "livros"}
-              {list.followers > 0
-                ? ` · ${fmtNum(list.followers)} seguindo`
-                : ""}
+              Lista, {fmtNum(count)} {count === 1 ? "livro" : "livros"}
+              {list.followers > 0 ? `, ${fmtNum(list.followers)} seguindo` : ""}
             </Eyebrow>
             <div
               style={{
                 marginTop: 18,
-                fontFamily: "Fraunces",
+                fontFamily: "Bricolage",
                 fontWeight: 600,
                 fontSize: titleSize,
                 lineHeight: 1.04,
@@ -167,7 +165,7 @@ export default async function Image({
                 </div>
                 <div
                   style={{
-                    fontFamily: "Mono",
+                    fontFamily: "Franklin",
                     fontSize: 16,
                     color: C.ink4,
                     display: "flex",

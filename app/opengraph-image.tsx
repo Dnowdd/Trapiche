@@ -73,7 +73,7 @@ async function homeImage() {
         backgroundColor: C.yellow,
         backgroundImage:
           "radial-gradient(ellipse 700px 500px at 85% 110%, rgba(67,62,18,0.22), rgba(255,231,103,0) 70%)",
-        fontFamily: "Inter",
+        fontFamily: "Franklin",
       }}
     >
       <div
@@ -91,7 +91,7 @@ async function homeImage() {
           <div
             style={{
               marginTop: 18,
-              fontFamily: "Fraunces",
+              fontFamily: "Bricolage",
               fontWeight: 800,
               fontSize: 70,
               lineHeight: 1,

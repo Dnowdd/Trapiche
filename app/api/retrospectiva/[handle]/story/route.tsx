@@ -87,9 +87,7 @@ export async function GET(
         flexDirection: "column",
         position: "relative",
         backgroundColor: C.dark,
-        backgroundImage:
-          "radial-gradient(ellipse 1100px 900px at 50% 58%, rgba(255,231,103,0.20), rgba(43,39,16,0) 70%)",
-        fontFamily: "Inter",
+        fontFamily: "Franklin",
         padding: "110px 90px 100px",
       }}
     >
@@ -103,7 +101,7 @@ export async function GET(
         <Wordmark size={44} />
         <div
           style={{
-            fontFamily: "Mono",
+            fontFamily: "Franklin",
             fontSize: 26,
             color: C.creamDeep,
             opacity: 0.8,
@@ -117,10 +115,8 @@ export async function GET(
       <div style={{ marginTop: 90, display: "flex", flexDirection: "column" }}>
         <div
           style={{
-            fontFamily: "Mono",
+            fontFamily: "Franklin",
             fontSize: 28,
-            letterSpacing: 4,
-            textTransform: "uppercase",
             color: C.yellow,
             display: "flex",
           }}
@@ -130,7 +126,7 @@ export async function GET(
         <div
           style={{
             marginTop: 14,
-            fontFamily: "Fraunces",
+            fontFamily: "Bricolage",
             fontWeight: 800,
             fontSize: p.month ? 128 : 220,
             lineHeight: 0.9,
@@ -144,7 +140,7 @@ export async function GET(
         <div
           style={{
             marginTop: 16,
-            fontFamily: "Fraunces",
+            fontFamily: "Bricolage",
             fontWeight: 600,
             fontSize: 64,
             color: C.cream,
@@ -177,10 +173,8 @@ export async function GET(
             <div
               style={{
                 marginTop: 10,
-                fontFamily: "Mono",
+                fontFamily: "Franklin",
                 fontSize: 24,
-                letterSpacing: 2,
-                textTransform: "uppercase",
                 color: C.creamDeep,
                 opacity: 0.75,
               }}
@@ -232,10 +226,8 @@ export async function GET(
             <div style={{ display: "flex", flexDirection: "column" }}>
               <div
                 style={{
-                  fontFamily: "Mono",
+                  fontFamily: "Franklin",
                   fontSize: 22,
-                  letterSpacing: 2,
-                  textTransform: "uppercase",
                   color: C.creamDeep,
                   opacity: 0.7,
                   display: "flex",
@@ -246,7 +238,7 @@ export async function GET(
               <div
                 style={{
                   marginTop: 6,
-                  fontFamily: "Fraunces",
+                  fontFamily: "Bricolage",
                   fontWeight: 600,
                   fontSize: 44,
                   color: C.cream,

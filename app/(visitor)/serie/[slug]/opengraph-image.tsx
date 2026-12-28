@@ -42,21 +42,19 @@ export default async function Image({
         flexDirection: "column",
         position: "relative",
         backgroundColor: C.dark,
-        backgroundImage:
-          "radial-gradient(ellipse 900px 520px at 50% 115%, rgba(255,231,103,0.22), rgba(43,39,16,0) 70%)",
-        fontFamily: "Inter",
+        fontFamily: "Franklin",
         padding: "56px 72px 48px",
       }}
     >
       <div style={{ display: "flex", justifyContent: "space-between" }}>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <Eyebrow color={C.yellow} style={{ opacity: 0.85 }}>
-            {`Série · ${series?.total ?? 0} livros · em ordem`}
+            {`Série, ${series?.total ?? 0} livros, em ordem`}
           </Eyebrow>
           <div
             style={{
               marginTop: 14,
-              fontFamily: "Fraunces",
+              fontFamily: "Bricolage",
               fontWeight: 600,
               fontSize: fit(name, [
                 [18, 66],
