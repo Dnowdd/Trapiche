@@ -43,9 +43,13 @@ export default function LoginForm({
       noValidate
     >
       <div className="mb-7">
+        <div className="font-mono text-[11px] text-(--ink-4) tracking-[0.08em] uppercase flex items-center gap-2 mb-3.5">
+          <span className="w-1.25 h-1.25 rounded-full bg-(--ink-3)"></span>
+          Bem-vindo de volta
+        </div>
         <h1
           tabIndex={-1}
-          className="m-0 mb-2 outline-none text-[32px] font-extrabold tracking-tight leading-[1.05] text-(--ink) text-balance"
+          className="m-0 mb-2 outline-none text-[34px] font-extrabold tracking-tight leading-[1.05] text-(--ink) text-balance"
         >
           Atraque no porto.
         </h1>
@@ -82,7 +86,7 @@ export default function LoginForm({
           <div className="flex justify-end mt-1.75">
             <button
               type="button"
-              className="text-[13px] text-(--ink-3) cursor-pointer border-b border-transparent hover:text-(--ink-2) hover:border-(--ink-4)"
+              className="text-[12px] text-(--ink-3) cursor-pointer border-b border-transparent hover:text-(--ink-2) hover:border-(--ink-4)"
               onClick={() => go("forgot")}
             >
               Esqueci minha senha
@@ -102,7 +106,7 @@ export default function LoginForm({
 
       <SubmitButton loading={loading}>Entrar</SubmitButton>
 
-      <div className="mt-5.5 text-center text-[13px] text-(--ink-4) leading-normal">
+      <div className="mt-5.5 text-center text-[12px] text-(--ink-4) leading-normal">
         Ao entrar você concorda com os{" "}
         <Link
           prefetch={false}

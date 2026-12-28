@@ -23,7 +23,7 @@ export default function CheckField({
   const id = useId();
   return (
     <div className={className}>
-      <label className="relative flex items-start gap-2.5 text-[13px] text-(--ink-3) leading-normal cursor-pointer">
+      <label className="relative flex items-start gap-2.5 text-[12px] text-(--ink-3) leading-normal cursor-pointer">
         <input
           type="checkbox"
           name={name}
@@ -35,7 +35,7 @@ export default function CheckField({
         />
         <span
           className={cn(
-            "w-4.5 h-4.5 rounded-[8px] border-[1.5px] border-[rgba(var(--ink-rgb),0.3)] shrink-0 mt-px flex items-center justify-center transition-[background,border-color] duration-120 text-(--ink) peer-checked:bg-(--yellow) peer-checked:border-(--yellow-deep) [&_svg]:w-2.75 [&_svg]:h-2.75 [&_svg]:opacity-0 peer-checked:[&_svg]:opacity-100",
+            "w-4.5 h-4.5 rounded-[5px] border-[1.5px] border-[rgba(var(--ink-rgb),0.3)] shrink-0 mt-px flex items-center justify-center transition-[background,border-color] duration-120 text-(--ink) peer-checked:bg-(--yellow) peer-checked:border-(--yellow-deep) [&_svg]:w-2.75 [&_svg]:h-2.75 [&_svg]:opacity-0 peer-checked:[&_svg]:opacity-100",
             error && "border-(--danger)",
           )}
         >

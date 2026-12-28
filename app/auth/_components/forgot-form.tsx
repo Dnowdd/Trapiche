@@ -28,15 +28,19 @@ export default function ForgotForm({
     >
       <button
         type="button"
-        className="inline-flex items-center gap-1.75 text-[13px] text-(--ink-3) cursor-pointer mb-5.5 hover:text-(--ink-2) [&_svg]:w-3.25 [&_svg]:h-3.25"
+        className="inline-flex items-center gap-1.75 text-[12px] text-(--ink-3) cursor-pointer mb-5.5 hover:text-(--ink-2) [&_svg]:w-3.25 [&_svg]:h-3.25"
         onClick={() => go("login")}
       >
         <ArrowBack /> Voltar
       </button>
       <div className="mb-7">
+        <div className="font-mono text-[11px] text-(--ink-4) tracking-[0.08em] uppercase flex items-center gap-2 mb-3.5">
+          <span className="w-1.25 h-1.25 rounded-full bg-(--ink-3)"></span>
+          Recuperação
+        </div>
         <h1
           tabIndex={-1}
-          className="m-0 mb-2 outline-none text-[32px] font-extrabold tracking-tight leading-[1.05] text-(--ink) text-balance"
+          className="m-0 mb-2 outline-none text-[34px] font-extrabold tracking-tight leading-[1.05] text-(--ink) text-balance"
         >
           Esqueceu a senha?
         </h1>
@@ -60,7 +64,7 @@ export default function ForgotForm({
 
       <SubmitButton loading={loading}>Enviar link de recuperação</SubmitButton>
 
-      <div className="mt-5.5 text-center text-[13px] text-(--ink-4) leading-normal">
+      <div className="mt-5.5 text-center text-[12px] text-(--ink-4) leading-normal">
         Lembrou a senha?{" "}
         <button
           type="button"

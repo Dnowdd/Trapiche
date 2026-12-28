@@ -43,9 +43,13 @@ export default function ResetForm({
       noValidate
     >
       <div className="mb-7">
+        <div className="font-mono text-[11px] text-(--ink-4) tracking-[0.08em] uppercase flex items-center gap-2 mb-3.5">
+          <span className="w-1.25 h-1.25 rounded-full bg-(--ink-3)"></span>
+          Quase lá
+        </div>
         <h1
           tabIndex={-1}
-          className="m-0 mb-2 outline-none text-[32px] font-extrabold tracking-tight leading-[1.05] text-(--ink) text-balance"
+          className="m-0 mb-2 outline-none text-[34px] font-extrabold tracking-tight leading-[1.05] text-(--ink) text-balance"
         >
           Defina uma nova senha.
         </h1>
@@ -82,7 +86,7 @@ export default function ResetForm({
         autoComplete="new-password"
         foot={
           <div
-            className={`mt-1.75 min-h-4 text-[12px] ${mismatch ? "text-(--danger)" : "text-(--ink-2)"}`}
+            className={`mt-1.75 min-h-4 text-[11px] ${mismatch ? "text-(--danger)" : "text-(--ink-2)"}`}
           >
             {errors.confirm
               ? ""
