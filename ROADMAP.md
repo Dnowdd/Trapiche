@@ -13,7 +13,7 @@ _Atualizado em 14/11/2026._
 
 ### Livros e leitura
 
-- Busca (Open Library primeiro, Google Books como fallback, livros do autor antes dos livros sobre ele), página do livro agrupada por obra, edições, autor, editora.
+- Busca (Open Library primeiro, CBL para ISBN brasileiro, Google Books como fallback, livros do autor antes dos livros sobre ele), página do livro agrupada por obra, edições, autor, editora.
 - Estante com 5 status, sessões de leitura, progresso, releituras, abandonos, favoritos, curtidas, resenhas com nota e spoiler.
 - **Citações:** guardar trechos com página e nota, públicos ou só para você. Aparecem no livro, na aba “Citações” do perfil, em `/book/[id]/citacoes` e numa página própria `/citacao/[id]`, feita para compartilhar. Podem ser denunciadas.
 - **Tags:** prateleiras personalizadas com cor, públicas ou privadas. Marca na página do livro, filtra e gerencia na estante.
