@@ -1,6 +1,6 @@
 # Trapiche — estado atual e o que falta
 
-_Atualizado em 14/11/2026._
+_Atualizado em 28/12/2026._
 
 ## Pronto
 
@@ -53,6 +53,7 @@ _Atualizado em 14/11/2026._
 - Formatos de leitura: físico (páginas), e-book (%) e audiolivro (tempo ouvido de um total), com conversão automática ao trocar de formato e sessões no formato certo.
 - “Pra você ler depois” na home: leitores que leram o mesmo que você, autores que você lê, sempre com o motivo e sem repetir os livros da vitrine.
 - Busca e ordenação dentro da estante (título, autor, nota, data).
+- **Imagem de livro terminado** no formato de stories, com capa gerada, nota, páginas, dias e o @. Aparece ao concluir uma leitura e fica no menu “Lido” do livro.
 - Imagem da retrospectiva no formato de stories (1080×1920), com compartilhamento nativo no celular.
 - Exportação da estante em CSV no formato do Goodreads.
 - Modo escuro (sistema, claro ou escuro), sem piscar ao carregar, sem violações de acessibilidade.
@@ -78,6 +79,10 @@ _Atualizado em 14/11/2026._
 - Admins corrigem título, autores, editora, ano, páginas, idioma, sinopse e capa de edições do Open Library. A edição corrigida para de sincronizar até alguém liberar.
 - “Dados errados? Avise a gente” em cada livro abre um ticket de suporte já preenchido.
 - Autores de mentira (“[author not identified]”, “unknown”) são filtrados na entrada e na leitura.
+
+- “Mindset: a nova psicologia do sucesso” entra na mesma obra de “Mindset” quando algum registro traz esse subtítulo, ou quando o ISBN e o autor são os mesmos. Obras já separadas no banco continuam separadas.
+- `/admin/buscas`: o que foi buscado e não achado, sem guardar quem buscou. Some após 90 dias.
+- `/admin`: contas por semana, quantas puseram o 1º livro na estante e quantas voltaram após 7 dias.
 
 ### Livros cadastrados por leitores
 
@@ -115,6 +120,7 @@ _Atualizado em 14/11/2026._
 - [ ] Aplicar `20261111120000_assistant` no Neon.
 - [ ] Aplicar `20261114120000_manual_books` no Neon.
 - [ ] Aplicar `20261226120000_account_suspension_list_reports` no Neon.
+- [ ] Aplicar `20261228120000_search_misses` no Neon.
 - [ ] Vercel: ativar Web Analytics e Speed Insights no painel do projeto.
 - [x] [Símbolo](public/trapiche-mark.svg) em SVG ao lado do nome em texto, favicon e ícones do app.
 
