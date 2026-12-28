@@ -52,13 +52,9 @@ export default function RegisterForm({
       noValidate
     >
       <div className="mb-3.5">
-        <div className="font-mono text-[11px] text-(--ink-4) tracking-[0.08em] uppercase flex items-center gap-2 mb-3.5">
-          <span className="w-1.25 h-1.25 rounded-full bg-(--ink-3)"></span>É de
-          graça, sempre
-        </div>
         <h1
           tabIndex={-1}
-          className="m-0 mb-2 outline-none text-[34px] font-extrabold tracking-tight leading-[1.05] text-(--ink) text-balance"
+          className="m-0 mb-2 outline-none text-[32px] font-extrabold tracking-tight leading-[1.05] text-(--ink) text-balance"
         >
           Crie sua conta.
         </h1>

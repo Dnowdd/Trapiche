@@ -247,13 +247,13 @@ export default function AuthContent({
         tabIndex={-1}
         className="flex flex-col py-8 md:py-10 px-5 sm:px-10 md:px-14 relative min-h-screen outline-none"
       >
-        <div className="flex items-center justify-end gap-3 text-[13px] text-(--ink-3)">
+        <div className="flex items-center justify-end gap-3 text-[14px] text-(--ink-3)">
           <Link
             prefetch={false}
             href="/"
             className="mr-auto flex shrink-0 text-(--ink-2) min-[921px]:hidden"
           >
-            <Logo className="text-[21px]" />
+            <Logo className="text-[20px]" />
           </Link>
           {mode === "login" && (
             <>
@@ -297,7 +297,7 @@ export default function AuthContent({
           {errors.form && (
             <div
               role="alert"
-              className="mb-4 px-4 py-3 rounded-[10px] bg-red-50 border border-red-200 text-[13px] text-red-700"
+              className="mb-4 px-4 py-3 rounded-[14px] bg-red-50 border border-red-200 text-[14px] text-red-700"
             >
               {errors.form}
               {unverified && (
@@ -432,7 +432,7 @@ export default function AuthContent({
           )}
         </div>
 
-        <div className="flex items-center justify-between font-mono text-[10px] text-(--ink-4) tracking-[0.06em] uppercase">
+        <div className="flex items-center justify-between tabular-nums text-[12px] text-(--ink-4) ">
           <span>© {new Date().getFullYear()} Trapiche</span>
           <div className="flex gap-4.5">
             <Link

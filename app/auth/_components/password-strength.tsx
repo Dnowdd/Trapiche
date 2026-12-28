@@ -52,7 +52,7 @@ export default function PasswordStrength({
           ></span>
         ))}
       </div>
-      <div className="mt-1.5 font-mono text-[10px] tracking-[0.04em] text-(--ink-4) flex justify-between">
+      <div className="mt-1.5 tabular-nums text-[12px] text-(--ink-4) flex justify-between">
         <span>força da senha</span>
         <strong className="text-(--ink-2) font-semibold">
           {STRENGTH_LABELS[score]}
@@ -65,7 +65,7 @@ export default function PasswordStrength({
             return (
               <div
                 key={i}
-                className={`flex items-center gap-1.75 text-[11px] transition-[color] duration-[200ms] ${met ? "text-(--ink-2)" : "text-(--ink-4)"}`}
+                className={`flex items-center gap-1.75 text-[12px] transition-[color] duration-[200ms] ${met ? "text-(--ink-2)" : "text-(--ink-4)"}`}
               >
                 <span
                   className={`w-3.5 h-3.5 rounded-full border-[1.5px] flex items-center justify-center shrink-0 transition-[background,border-color] duration-[200ms] [&_svg]:w-2 [&_svg]:h-2 [&_svg]:text-(--ink) ${met ? "bg-(--yellow) border-(--yellow-deep) [&_svg]:opacity-100" : "border-[rgba(var(--ink-rgb),0.22)] [&_svg]:opacity-0"}`}
