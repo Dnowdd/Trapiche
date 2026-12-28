@@ -152,9 +152,9 @@ export default function PrivacyPage() {
           tentativas, ligados ao IP ou à conta, para impedir abuso.
         </li>
         <li>
-          <strong>Sentry:</strong> recebe relatórios de erro, que podem incluir
-          a página, o navegador e o identificador da conta. Não envia o conteúdo
-          das suas resenhas.
+          <strong>Sentry:</strong> recebe relatórios de erro e avisos do
+          servidor, que podem incluir a página, o navegador e o identificador da
+          conta. Não envia o conteúdo das suas resenhas.
         </li>
         <li>
           <strong>OpenAI:</strong> gera as respostas do Prático, só quando você
