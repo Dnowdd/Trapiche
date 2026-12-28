@@ -92,7 +92,7 @@ export default function SeriesView({
         ]}
       />
       <div className="pt-7 md:pt-10 px-4 sm:px-8 lg:px-18.75 pb-12 md:pb-15">
-        <nav className="hidden md:flex items-center gap-2 font-mono text-[11px] text-(--ink-4) tracking-[0.04em] mb-7 uppercase">
+        <nav className="hidden md:flex items-center gap-2 tabular-nums text-[12px] text-(--ink-4) mb-7 ">
           <Link prefetch={false} href="/" className="hover:text-(--ink-2)">
             Trapiche
           </Link>
@@ -121,29 +121,29 @@ function SeriesBody({
     <>
       <section className="pb-8 border-b border-(--rule) grid gap-8 md:grid-cols-[minmax(0,1fr)_280px] md:items-end">
         <div className="min-w-0">
-          <div className="font-mono text-[11px] text-(--ink-4) tracking-[0.06em] uppercase">
-            Série · {series.total} {series.total === 1 ? "livro" : "livros"}
+          <div className="tabular-nums text-[12px] text-(--ink-4) ">
+            Série, {series.total} {series.total === 1 ? "livro" : "livros"}
           </div>
-          <h1 className="m-0 mt-2 text-[34px] md:text-[48px] font-extrabold tracking-[-0.03em] leading-[1.02] text-(--ink)">
+          <h1 className="m-0 mt-2 text-[32px] md:text-[52px] font-extrabold tracking-[-0.03em] leading-[1.02] text-(--ink)">
             {series.name}
           </h1>
           {authors.length > 0 && (
-            <div className="mt-2 text-[15px] text-(--ink-3)">
+            <div className="mt-2 text-[16px] text-(--ink-3)">
               de {authors.join(", ")}
             </div>
           )}
           {series.description && (
-            <p className="m-0 mt-4 max-w-160 text-[15px] leading-[1.6] text-(--ink-3) whitespace-pre-line">
+            <p className="m-0 mt-4 max-w-160 text-[16px] leading-[1.6] text-(--ink-3) whitespace-pre-line">
               {series.description}
             </p>
           )}
         </div>
         {loggedIn && (
-          <div className="rounded-[16px] bg-(--ink-2) text-(--cream) p-5">
-            <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-(--yellow)">
+          <div className="rounded-[22px] bg-(--ink-2) text-(--cream) p-5">
+            <div className="tabular-nums text-[12px] text-(--yellow)">
               Seu progresso
             </div>
-            <div className="mt-1 text-[26px] font-extrabold tracking-[-0.02em]">
+            <div className="mt-1 text-[28px] font-extrabold tracking-[-0.02em]">
               {series.read} de {series.total}
             </div>
             <div className="mt-2 h-1.5 rounded-full bg-[rgba(255,248,213,0.14)] overflow-hidden">
@@ -156,18 +156,18 @@ function SeriesBody({
               <Link
                 prefetch={false}
                 href={`/book/${series.next.book.id}`}
-                className="mt-3 block text-[12.5px] hover:underline"
+                className="mt-3 block text-[13px] hover:underline"
               >
-                Próximo: <strong>{series.next.book.title}</strong> →
+                Próximo: <strong>{series.next.book.title}</strong>
               </Link>
             ) : (
               series.read === 0 && (
                 <Link
                   prefetch={false}
                   href={`/book/${series.items[0].book.id}`}
-                  className="mt-3 block text-[12.5px] hover:underline"
+                  className="mt-3 block text-[13px] hover:underline"
                 >
-                  Comece pelo livro {fmtPos(series.items[0].position)} →
+                  Comece pelo livro {fmtPos(series.items[0].position)}
                 </Link>
               )
             )}
@@ -205,16 +205,16 @@ function SeriesBody({
               <Link
                 prefetch={false}
                 href={`/book/${item.book.id}`}
-                className="text-[17px] sm:text-[19px] font-bold tracking-[-0.01em] text-(--ink) hover:underline leading-tight"
+                className="text-[18px] sm:text-[20px] font-bold tracking-[-0.01em] text-(--ink) hover:underline leading-tight"
               >
                 {item.book.title}
               </Link>
-              <div className="mt-1 text-[13px] text-(--ink-4)">
+              <div className="mt-1 text-[14px] text-(--ink-4)">
                 {item.book.author}
-                {item.book.pages ? ` · ${item.book.pages} páginas` : ""}
+                {item.book.pages ? `, ${item.book.pages} páginas` : ""}
               </div>
               {item.status && (
-                <span className="mt-2 inline-flex font-mono text-[10px] uppercase tracking-[0.06em] px-2 py-1 rounded-full bg-(--ink-2) text-(--yellow)">
+                <span className="mt-2 inline-flex tabular-nums text-[12px] px-2 py-1 rounded-full bg-(--ink-2) text-(--yellow)">
                   {SHELF_LABEL[item.status]}
                 </span>
               )}

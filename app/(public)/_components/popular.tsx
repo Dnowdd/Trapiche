@@ -1,6 +1,7 @@
 import { cacheLife } from "next/cache";
 import Link from "next/link";
 import BookCover from "@/components/shared/book-cover";
+import { OnShelf, ShelfGrid } from "@/components/shared/shelf";
 import { getHomePopular } from "@/lib/queries/home";
 
 const Popular = async () => {
@@ -17,39 +18,38 @@ const Popular = async () => {
       className="px-4 sm:px-8 lg:px-20 scroll-mt-6"
       data-screen-label="06 Populares"
     >
-      <div className="pb-4">
-        <div className="font-mono text-[11px] text-(--ink-4) tracking-[0.06em] uppercase mb-1.5">
-          {shelved ? "Nas estantes" : "Pra começar"}
-        </div>
-        <h2 className="m-0 text-[22px] font-bold text-(--ink-2) tracking-[-0.01em]">
+      <div className="pb-5">
+        <h2 className="m-0 text-[24px] md:text-[28px] font-bold text-(--ink)">
           {shelved ? "Livros populares no Trapiche" : "Clássicos pra descobrir"}
         </h2>
       </div>
 
-      <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-8 gap-4 gap-y-6">
+      <ShelfGrid className="lg:grid-cols-8">
         {items.map(({ book, readers }) => (
           <Link
             prefetch={false}
             href={`/book/${book.googleId ?? book.id}`}
-            className="flex flex-col gap-2 transition-transform duration-120 hover:-translate-y-0.5"
+            className="group flex flex-col min-w-0"
             key={book.id}
           >
-            <BookCover
-              book={book}
-              size="md"
-              style={{ width: "100%", aspectRatio: "2/3" }}
-            />
-            <div className="text-[13px] font-semibold text-(--ink-2) tracking-[-0.005em] leading-tight line-clamp-2">
+            <OnShelf>
+              <BookCover
+                book={book}
+                size="md"
+                style={{ width: "100%", aspectRatio: "2/3" }}
+              />
+            </OnShelf>
+            <div className="text-[14px] font-semibold text-(--ink-2) leading-tight line-clamp-2">
               {book.title}
             </div>
-            <div className="text-[11px] text-(--ink-4) -mt-1">
+            <div className="mt-0.5 text-[12px] text-(--ink-4) truncate">
               {readers > 0
                 ? `${readers.toLocaleString("pt-BR")} ${readers === 1 ? "leitor" : "leitores"}`
                 : book.author}
             </div>
           </Link>
         ))}
-      </div>
+      </ShelfGrid>
     </section>
   );
 };

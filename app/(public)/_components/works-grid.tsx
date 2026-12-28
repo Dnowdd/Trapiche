@@ -1,5 +1,7 @@
 import Link from "next/link";
 import BookCover from "@/components/shared/book-cover";
+import CoverMorph from "@/components/shared/cover-morph";
+import { OnShelf, ShelfGrid } from "@/components/shared/shelf";
 import type { PersonWork } from "@/lib/queries/people";
 
 export default function WorksGrid({
@@ -10,34 +12,38 @@ export default function WorksGrid({
   showAuthor?: boolean;
 }) {
   return (
-    <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4.5 gap-y-6 sm:gap-y-8">
+    <ShelfGrid>
       {works.map(({ cover, year, editions }) => (
         <Link
           prefetch={false}
           href={`/book/${cover.id}`}
           key={cover.id}
-          className="flex flex-col gap-2 transition-transform duration-120 hover:-translate-y-0.5"
+          className="group flex flex-col min-w-0"
         >
-          <BookCover
-            book={cover}
-            size="md"
-            sizes="(max-width: 640px) 33vw, 200px"
-            style={{ width: "100%", aspectRatio: "2/3" }}
-          />
-          <div className="text-[13px] font-semibold text-(--ink-2) tracking-[-0.005em] leading-tight line-clamp-2">
+          <OnShelf>
+            <CoverMorph id={cover.id}>
+              <BookCover
+                book={cover}
+                size="md"
+                sizes="(max-width: 640px) 33vw, 200px"
+                style={{ width: "100%", aspectRatio: "2/3" }}
+              />
+            </CoverMorph>
+          </OnShelf>
+          <div className="text-[14px] font-semibold text-(--ink-2) leading-tight line-clamp-2">
             {cover.title}
           </div>
-          <div className="text-[11px] text-(--ink-4) -mt-1 leading-snug">
+          <div className="mt-0.5 text-[12px] text-(--ink-4) leading-snug">
             {[showAuthor ? cover.author : null, year]
               .filter(Boolean)
-              .join(" · ")}
+              .join(", ")}
             {editions > 1 && (
               <span className="block text-(--ink-5)">{editions} edições</span>
             )}
           </div>
         </Link>
       ))}
-    </div>
+    </ShelfGrid>
   );
 }
 
@@ -53,9 +59,6 @@ export function GoogleWorks({
     <section className="mt-14 pt-10 border-t border-(--rule)">
       <div className="flex items-center justify-between gap-4 mb-5">
         <div>
-          <div className="font-mono text-[11px] text-(--ink-4) tracking-[0.06em] uppercase mb-1">
-            Google Books
-          </div>
           <h2 className="m-0 text-[20px] font-bold tracking-[-0.015em] text-(--ink)">
             Mais no Google Books
           </h2>

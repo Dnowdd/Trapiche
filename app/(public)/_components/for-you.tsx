@@ -15,10 +15,7 @@ export default async function ForYou({ userId }: { userId: string }) {
       data-screen-label="Pra você"
     >
       <div className="pb-4">
-        <div className="font-mono text-[11px] text-(--ink-4) tracking-[0.06em] uppercase mb-1.5">
-          A partir da sua estante
-        </div>
-        <h2 className="m-0 text-[22px] font-bold text-(--ink-2) tracking-[-0.01em]">
+        <h2 className="m-0 text-[24px] font-bold text-(--ink-2) tracking-[-0.01em]">
           Pra você ler depois
         </h2>
       </div>
@@ -35,10 +32,10 @@ export default async function ForYou({ userId }: { userId: string }) {
               size="md"
               style={{ width: "100%", aspectRatio: "2/3" }}
             />
-            <div className="text-[13px] font-semibold text-(--ink-2) tracking-[-0.005em] leading-tight line-clamp-2">
+            <div className="text-[14px] font-semibold text-(--ink-2) tracking-[-0.005em] leading-tight line-clamp-2">
               {book.title}
             </div>
-            <div className="text-[11px] text-(--ink-4) -mt-1 line-clamp-2">
+            <div className="text-[12px] text-(--ink-4) -mt-1 line-clamp-2">
               {reason}
             </div>
           </Link>
