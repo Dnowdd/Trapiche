@@ -3,6 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { testDb } from "./setup";
 
 const broken = vi.hoisted(() => new Set<string>());
+const checkIns = vi.hoisted(() => [] as string[]);
+
+vi.mock("@sentry/nextjs", () => ({
+  captureCheckIn: ({ status }: { status: string }) => {
+    checkIns.push(status);
+    return "check-in";
+  },
+  flush: async () => true,
+}));
 
 vi.mock("@/lib/emails/send", (importOriginal) => importOriginal());
 vi.mock("@/lib/queries/stats", async (importOriginal) => {
@@ -46,6 +55,7 @@ const asked = () => calls.filter((c) => c.host === "www.googleapis.com");
 
 beforeEach(() => {
   broken.clear();
+  checkIns.length = 0;
   calls.length = 0;
   logged.mockClear();
   resend = () => json(200, { id: "1" });
@@ -325,6 +335,7 @@ describe("daily cron", () => {
     expect((await run("undefined")).status).toBe(401);
     expect((await run("")).status).toBe(401);
     expect(calls).toEqual([]);
+    expect(checkIns).toEqual([]);
   });
 
   it("e-mails first, renews books last and reports each step", async () => {
@@ -378,6 +389,7 @@ describe("daily cron", () => {
     expect((await testDb.verification.findMany()).map((v) => v.id)).toEqual([
       "live",
     ]);
+    expect(checkIns).toEqual(["in_progress", "ok"]);
   });
 
   it("keeps going when one step breaks", async () => {
@@ -394,5 +406,6 @@ describe("daily cron", () => {
       sessions: { ok: true },
       books: { ok: false },
     });
+    expect(checkIns).toEqual(["in_progress", "error"]);
   });
 });
