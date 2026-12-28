@@ -8,6 +8,7 @@ import { bestCover } from "@/lib/cover-probe";
 import { smartSearch } from "@/lib/google-books";
 import { authorHref } from "@/lib/links";
 import { initialsOf } from "@/lib/queries/book";
+import { withTeamFixes } from "@/lib/queries/curated";
 import { searchManualBooks } from "@/lib/queries/manual-books";
 import { recordSearchMiss } from "@/lib/search-misses";
 import { clientIp } from "@/lib/rate-limit";
@@ -49,7 +50,7 @@ export default async function SearchPage({ searchParams }: Props) {
   const [result, manual] =
     query.length >= 2
       ? await Promise.all([
-          smartSearch(query, 40),
+          smartSearch(query, 40, { thorough: true }),
           searchManualBooks(query).catch(() => []),
         ])
       : [null, []];
@@ -72,9 +73,11 @@ export default async function SearchPage({ searchParams }: Props) {
     /^[\d\s-]{10,17}[xX]?$/.test(query) ? { isbn: query } : { titulo: query },
   )}`;
 
+  const mains = await withTeamFixes(result?.works.map((w) => w.main) ?? []);
   const works = result
     ? await Promise.all(
         result.works
+          .map(({ editions }, i) => ({ main: mains[i], editions }))
           .filter(
             ({ main }) =>
               !onlyPt ||

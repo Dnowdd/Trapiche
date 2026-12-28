@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sharpCover } from "@/lib/cover-url";
 import { smartSearch } from "@/lib/google-books";
+import { withTeamFixes } from "@/lib/queries/curated";
 import { searchManualBooks } from "@/lib/queries/manual-books";
 import { clientIp, rateLimited } from "@/lib/rate-limit";
 import type { GoogleBooksVolume, SearchResult } from "@/lib/types/book";
@@ -24,12 +25,14 @@ export async function GET(req: NextRequest) {
       smartSearch(q, Math.min(Math.max(max, 1), 40)),
       searchManualBooks(q, 6).catch(() => []),
     ]);
+    const mains = await withTeamFixes(works.map((w) => w.main));
     const toResult = (
       main: GoogleBooksVolume,
       editions: number,
     ): SearchResult => {
       const info = main.volumeInfo;
-      const thumb = info.imageLinks?.thumbnail;
+      const thumb =
+        info.imageLinks?.thumbnail ?? info.imageLinks?.smallThumbnail;
       return {
         id: main.id,
         title: info.title,
@@ -42,7 +45,7 @@ export async function GET(req: NextRequest) {
     };
     return NextResponse.json({
       degraded,
-      items: works.map((w) => toResult(w.main, w.editions.length)),
+      items: works.map((w, i) => toResult(mains[i], w.editions.length)),
       authors,
       google: google.map((v) => toResult(v, 1)),
       readers: manual.map((b): SearchResult => ({
