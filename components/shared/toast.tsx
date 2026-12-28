@@ -32,7 +32,7 @@ export function Toaster() {
   return (
     <div
       aria-live="polite"
-      className="fixed bottom-6 left-1/2 -translate-x-1/2 z-60 flex flex-col gap-2 items-center pointer-events-none"
+      className="fixed bottom-[calc(1.5rem+var(--bottom-nav,0px))] left-1/2 -translate-x-1/2 z-60 flex flex-col gap-2 items-center pointer-events-none"
     >
       {items.map((t) => (
         <div

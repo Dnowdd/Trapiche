@@ -1,7 +1,7 @@
 "use server";
 
 import { ensureBook } from "../books";
-import { periodEnd, type PartialDate } from "../dates";
+import { periodEnd, todayISO, type PartialDate } from "../dates";
 import { db } from "../db";
 import {
   pageFromFraction,
@@ -22,6 +22,7 @@ import {
   type SessionRow,
   type Tx,
 } from "../shelf";
+import { getReadingOptions } from "../queries/profile";
 import { fail, withUser } from "./result";
 
 export interface ReadingSessionInput {
@@ -294,4 +295,11 @@ export async function deleteReadingSession(sessionId: string) {
     });
     revalidate();
   });
+}
+
+export async function loadReadingOptions() {
+  return withUser(async (userId) => ({
+    books: await getReadingOptions(userId),
+    today: todayISO(),
+  }));
 }

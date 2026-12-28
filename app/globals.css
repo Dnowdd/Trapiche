@@ -446,6 +446,15 @@ body:has(.pratico-fab) footer {
   padding-bottom: 6rem;
 }
 
+@media (max-width: 639px) {
+  body:has(.bottom-nav) {
+    --bottom-nav: calc(3.75rem + env(safe-area-inset-bottom));
+  }
+  body:has(.bottom-nav) footer {
+    padding-bottom: calc(2rem + var(--bottom-nav));
+  }
+}
+
 .pratico-fab::before {
   content: "";
   position: absolute;

@@ -13,6 +13,7 @@ import {
   ShipWheel,
   UserRound,
 } from "lucide-react";
+import BottomNav from "./bottom-nav";
 import HeaderFrame from "./header-frame";
 import { toast } from "@/components/shared/toast";
 import AssistantLauncher from "@/components/assistant/assistant-launcher";
@@ -69,9 +70,14 @@ export default function Header({
   return (
     <HeaderFrame
       after={
-        assistant && (
-          <AssistantLauncher firstName={user.name.split(" ")[0] || user.name} />
-        )
+        <>
+          <BottomNav handle={user.handle} assistant={assistant} />
+          {assistant && (
+            <AssistantLauncher
+              firstName={user.name.split(" ")[0] || user.name}
+            />
+          )}
+        </>
       }
     >
       <NotificationBell />

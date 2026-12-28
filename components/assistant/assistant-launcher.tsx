@@ -8,7 +8,6 @@ import { Maximize2, ShipWheel, SquarePen, X } from "lucide-react";
 import { ASSISTANT_NAME } from "@/lib/assistant/config";
 import ChatView, { PilotMark, type ComposerHandle } from "./chat-view";
 import { useAssistantChat } from "./use-assistant-chat";
-import { cn } from "@/lib/utils";
 
 const KEY = "trapiche-assistant";
 
@@ -45,23 +44,6 @@ export function openPratico(prompt?: string) {
 }
 
 const NARROW = "(max-width: 639px)";
-
-function useTucked(active: boolean) {
-  const [tucked, setTucked] = useState(false);
-  useEffect(() => {
-    if (!active) return;
-    let last = window.scrollY;
-    const onScroll = () => {
-      const y = window.scrollY;
-      if (Math.abs(y - last) < 12) return;
-      setTucked(y > last && y > 80);
-      last = y;
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [active]);
-  return tucked;
-}
 
 function useInertBackground(
   open: boolean,
@@ -110,6 +92,7 @@ export default function AssistantLauncher({
   const [open, setOpen] = useState(false);
   const restored = useRef<string | null>(null);
   const launcher = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const composer = useRef<ComposerHandle>(null);
   const chat = useAssistantChat({ bookId });
@@ -122,7 +105,6 @@ export default function AssistantLauncher({
     reset,
     send,
   } = chat;
-  const tucked = useTucked(!open && !hidden);
   useInertBackground(open && !hidden, panel);
 
   useEffect(() => {
@@ -145,6 +127,10 @@ export default function AssistantLauncher({
 
   const show = useCallback(
     async (prompt?: string) => {
+      opener.current =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
       setOpen(true);
       void loadShareData();
       const pending = restored.current;
@@ -169,7 +155,10 @@ export default function AssistantLauncher({
 
   const hide = useCallback(() => {
     setOpen(false);
-    requestAnimationFrame(() => launcher.current?.focus());
+    requestAnimationFrame(() => {
+      const visible = launcher.current?.checkVisibility();
+      (visible ? launcher.current : opener.current)?.focus();
+    });
   }, []);
 
   useEffect(() => {
@@ -198,15 +187,12 @@ export default function AssistantLauncher({
         aria-controls="pratico-panel"
         aria-label={`Abrir o ${ASSISTANT_NAME}, assistente de leitura com IA`}
         title={ASSISTANT_NAME}
-        className={cn(
-          "pratico-fab group fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-40 size-12 sm:size-15 rounded-full flex items-center justify-center text-[#343600] cursor-pointer transition-[translate,opacity] duration-200 hover:-translate-y-0.5 focus-visible:translate-y-0 focus-visible:opacity-100 animate-[rise_0.4s_cubic-bezier(0.2,0.8,0.2,1)] [&[hidden]]:hidden",
-          tucked && "max-sm:translate-y-20 max-sm:opacity-0",
-        )}
+        className="pratico-fab group fixed bottom-5 right-5 z-40 size-15 rounded-full hidden sm:flex items-center justify-center text-[#343600] cursor-pointer transition-[translate] duration-200 hover:-translate-y-0.5 animate-[rise_0.4s_cubic-bezier(0.2,0.8,0.2,1)] [&[hidden]]:hidden"
       >
         <ShipWheel
           strokeWidth={1.8}
           aria-hidden
-          className="size-6 sm:size-7.5 transition-transform duration-700 ease-out group-hover:rotate-180"
+          className="size-7.5 transition-transform duration-700 ease-out group-hover:rotate-180"
         />
       </button>
 
