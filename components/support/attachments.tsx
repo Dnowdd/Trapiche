@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
+import SoftImage from "@/components/shared/soft-image";
 import { toast } from "@/components/shared/toast";
 import { resizeImage } from "@/lib/client-image";
 import { ATTACHMENT_MAX_BYTES, ATTACHMENTS_MAX } from "@/lib/support";
@@ -136,7 +136,7 @@ export function PendingList({
           key={i.key}
           className="relative w-16 h-16 rounded-lg overflow-hidden border border-[rgba(var(--ink-rgb),0.15)] bg-(--cream-deep)"
         >
-          <Image
+          <SoftImage
             src={i.preview}
             alt="Prévia do anexo"
             fill
@@ -184,16 +184,16 @@ export function MessageImages({
           href={a.url}
           target="_blank"
           rel="noopener"
-          className="block rounded-xl overflow-hidden border border-[rgba(var(--ink-rgb),0.12)] bg-(--cream-deep) hover:opacity-90"
+          className="relative block rounded-xl overflow-hidden border border-[rgba(var(--ink-rgb),0.12)] bg-(--cream-deep) hover:opacity-90"
           style={{ maxWidth: items.length === 1 ? 280 : 160 }}
         >
-          <Image
+          <SoftImage
             src={a.url}
             alt="Imagem anexada"
             width={a.width}
             height={a.height}
             unoptimized
-            className="block w-full h-auto max-h-72 object-cover"
+            className="relative block w-full h-auto max-h-72 object-cover"
           />
         </a>
       ))}

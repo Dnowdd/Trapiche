@@ -1,4 +1,4 @@
-import Image from "next/image";
+import SoftImage from "./soft-image";
 import { cn, initialsOf } from "@/lib/utils";
 
 export default function Avatar({
@@ -21,7 +21,7 @@ export default function Avatar({
       style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }}
     >
       {image ? (
-        <Image
+        <SoftImage
           src={image}
           alt={name}
           fill

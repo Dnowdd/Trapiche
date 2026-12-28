@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import SoftImage from "@/components/shared/soft-image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cacheLife } from "next/cache";
@@ -105,7 +105,7 @@ export default async function AuthorPage({ params }: Props) {
         <section className="flex flex-col sm:flex-row gap-6 sm:gap-8 sm:items-start pb-8 border-b border-(--rule)">
           <div className="w-28 h-28 sm:w-36 sm:h-36 shrink-0 rounded-full overflow-hidden bg-(--yellow) border-[1.5px] border-(--ink-2) flex items-center justify-center text-[40px] sm:text-[44px] font-extrabold text-(--ink-2) relative">
             {profile?.photoUrl ? (
-              <Image
+              <SoftImage
                 src={profile.photoUrl}
                 alt={`Foto de ${data.name}`}
                 fill

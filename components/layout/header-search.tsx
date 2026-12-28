@@ -3,7 +3,7 @@
 import IsbnScanner from "@/components/search/isbn-scanner";
 import { useCallback, useState, useEffect, useId, useRef } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
+import SoftImage from "@/components/shared/soft-image";
 import type { SearchResult } from "@/lib/types/book";
 import { authorHref } from "@/lib/links";
 import { initialsOf } from "@/lib/utils";
@@ -12,14 +12,14 @@ const DEBOUNCE_MS = 400;
 
 function CoverThumb({ url }: { url: string | null }) {
   return (
-    <div className="w-9 h-13.5 rounded-[3px] shrink-0 overflow-hidden bg-(--cream-deep) shadow-[0_1px_3px_rgba(var(--shadow-rgb),0.18)]">
+    <div className="relative w-9 h-13.5 rounded-[3px] shrink-0 overflow-hidden bg-(--cream-deep) shadow-[0_1px_3px_rgba(var(--shadow-rgb),0.18)]">
       {url && (
-        <Image
+        <SoftImage
           src={url}
           alt=""
           width={36}
           height={54}
-          className="object-cover w-full h-full"
+          className="relative object-cover w-full h-full"
           sizes="36px"
         />
       )}

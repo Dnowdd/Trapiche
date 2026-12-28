@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
+import SoftImage from "@/components/shared/soft-image";
 import Modal from "@/components/shared/modal";
 import { Button, FormError, TextInput } from "@/components/shared/form";
 import { useAction } from "@/components/reading/use-action";
@@ -47,14 +47,14 @@ function Result({
 }) {
   return (
     <li className="flex items-center gap-3 py-2.5 border-b border-(--rule) last:border-b-0">
-      <div className="w-9 h-13.5 rounded-[3px] shrink-0 overflow-hidden bg-(--cream-deep)">
+      <div className="relative w-9 h-13.5 rounded-[3px] shrink-0 overflow-hidden bg-(--cream-deep)">
         {book.coverUrl && (
-          <Image
+          <SoftImage
             src={book.coverUrl}
             alt=""
             width={36}
             height={54}
-            className="object-cover w-full h-full"
+            className="relative object-cover w-full h-full"
           />
         )}
       </div>

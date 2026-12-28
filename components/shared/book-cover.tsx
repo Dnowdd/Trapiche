@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
-import Image from "next/image";
+import SoftImage from "./soft-image";
 import { sharpCover } from "@/lib/cover-url";
 
 interface BookCoverProps {
@@ -34,10 +34,11 @@ const BookCover = ({ book, style, loading, sizes }: BookCoverProps) => {
   if (book.coverUrl && failed !== book.coverUrl) {
     return (
       <div
-        className={`rounded-[3px] relative overflow-hidden bg-[rgba(var(--ink-rgb),0.08)] shadow-[0_1px_2px_rgba(40,36,8,0.12),0_10px_24px_-14px_rgba(40,36,8,0.45)] ${shade}`}
+        className={`rounded-[3px] relative overflow-hidden shadow-[0_1px_2px_rgba(40,36,8,0.12),0_10px_24px_-14px_rgba(40,36,8,0.45)] ${shade} after:z-1`}
         style={style}
       >
-        <Image
+        <SoftImage
+          scene
           src={sharpCover(book.coverUrl)}
           alt={`Capa de ${book.title}`}
           fill
