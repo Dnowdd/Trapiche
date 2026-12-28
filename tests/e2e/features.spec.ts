@@ -350,3 +350,55 @@ test("favorites are picked from the shelf on the profile", async ({ page }) => {
   await expect(page.getByText("Favoritos atualizados.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Editar →" })).toBeVisible();
 });
+
+test("finishing a book offers an image to share", async ({ page }) => {
+  const user = await signUp(page);
+  await page.goto(`/book/${BOOK}`);
+  await page.getByRole("button", { name: "Quero ler", exact: true }).click();
+  await expect(page.getByText("Suas tags")).toBeVisible();
+  await sql(
+    `with s as (
+       update "UserBook" set status = 'READING'
+       where "userId" = (select id from "User" where handle = $1)
+       returning "userId", "bookId"
+     )
+     insert into "Reading" (id, "userId", "bookId", number, status, "startedAt")
+     select 'f-' || $1, "userId", "bookId", 1, 'ACTIVE', now() from s`,
+    [user.handle],
+  );
+  await page.reload();
+  await page.getByRole("button", { name: "Marcar como concluído" }).click();
+  await page.getByRole("button", { name: "Marcar como lido" }).click();
+
+  const dialog = page.getByRole("dialog", { name: "Conte que você terminou" });
+  await expect(
+    dialog.getByAltText(/^Imagem para compartilhar: terminei de ler/),
+  ).toBeVisible();
+  const download = page.waitForEvent("download");
+  await dialog.getByRole("button", { name: "Baixar imagem" }).click();
+  expect((await download).suggestedFilename()).toBe(
+    `trapiche-${user.handle}-${BOOK}.png`,
+  );
+  await dialog.getByRole("button", { name: "Fechar" }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole("button", { name: "Lido", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Imagem para stories" }).click();
+  await expect(dialog).toBeVisible();
+});
+
+test("admins see the searches that found nothing", async ({ page }) => {
+  const user = await signUp(page);
+  const term = `xqzw livro ${user.handle}`;
+  await page.goto(`/search?q=${encodeURIComponent(term)}`);
+  await expect(page.getByText(/^Nada encontrado/)).toBeVisible();
+  await sql(`update "User" set "isAdmin" = true where handle = $1`, [
+    user.handle,
+  ]);
+  await page.goto("/admin/buscas");
+  const row = page.getByRole("listitem").filter({ hasText: term });
+  await expect(row).toBeVisible();
+  await row.getByRole("button", { name: /^Tirar/ }).click();
+  await expect(page.getByText("Busca tirada da lista.")).toBeVisible();
+  await expect(row).toBeHidden();
+});

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Smartphone } from "lucide-react";
-import { shareLink } from "@/components/reading/share";
+import { shareImage, shareLink } from "@/components/reading/share";
 import { toast } from "@/components/shared/toast";
 
 export default function ShareButton({
@@ -39,22 +39,7 @@ export function StoryButton({
     try {
       const res = await fetch(src);
       if (!res.ok) throw new Error(String(res.status));
-      const blob = await res.blob();
-      const file = new File([blob], fileName, { type: "image/png" });
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title }).catch((err) => {
-          if (!(err instanceof DOMException && err.name === "AbortError"))
-            throw err;
-        });
-        return;
-      }
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = fileName;
-      a.click();
-      URL.revokeObjectURL(url);
-      toast("Imagem baixada. É só postar nos stories.");
+      await shareImage(await res.blob(), fileName, title);
     } catch {
       toast("Não deu pra gerar a imagem agora. Tente de novo.");
     } finally {

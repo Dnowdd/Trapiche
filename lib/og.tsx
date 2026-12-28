@@ -287,6 +287,7 @@ export function Cover({
   author,
   width,
   palette,
+  shadow = true,
   style,
 }: {
   src: string | null;
@@ -294,6 +295,7 @@ export function Cover({
   author?: string;
   width: number;
   palette?: { bg: string; fg: string };
+  shadow?: boolean;
   style?: CSSProperties;
 }) {
   const height = Math.round(width * 1.5);
@@ -311,7 +313,7 @@ export function Cover({
         ...style,
       }}
     >
-      {shadowSrc && (
+      {shadow && shadowSrc && (
         <img
           src={shadowSrc}
           alt=""

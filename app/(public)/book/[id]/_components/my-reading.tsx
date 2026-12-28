@@ -277,6 +277,7 @@ export default function MyReading({
           today={today}
           startedAt={r?.startedPartial}
           review={v.review}
+          wasReading
         />
       )}
       {r && modal === "progress" && (

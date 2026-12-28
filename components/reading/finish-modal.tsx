@@ -11,6 +11,7 @@ import {
 } from "@/components/shared/form";
 import { finishBook } from "@/lib/actions/shelf";
 import { toast } from "@/components/shared/toast";
+import { offerStory } from "./finished-story";
 import PartialDateInput from "./partial-date-input";
 import { StarPicker } from "./review-modal";
 import { useAction } from "./use-action";
@@ -23,6 +24,7 @@ interface FinishModalProps {
   today: string;
   startedAt?: string | null;
   review?: { rating: number; text: string; spoiler?: boolean } | null;
+  wasReading?: boolean;
   onFinished?: () => void;
 }
 
@@ -34,6 +36,7 @@ export default function FinishModal({
   today,
   startedAt,
   review,
+  wasReading = false,
   onFinished,
 }: FinishModalProps) {
   const [start, setStart] = useState<string | null>(startedAt ?? "");
@@ -71,6 +74,7 @@ export default function FinishModal({
         onOpenChange(false);
         if (sendReview)
           toast(review ? "Resenha atualizada." : "Resenha publicada.");
+        if (wasReading) offerStory({ bookId, title });
         onFinished?.();
       },
     );

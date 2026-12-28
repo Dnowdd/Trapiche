@@ -16,6 +16,7 @@ import {
 import BottomNav from "./bottom-nav";
 import HeaderFrame from "./header-frame";
 import { toast } from "@/components/shared/toast";
+import FinishedStory from "@/components/reading/finished-story";
 import AssistantLauncher from "@/components/assistant/assistant-launcher";
 import Avatar from "@/components/shared/avatar";
 import NotificationBell from "@/components/notifications/notification-bell";
@@ -72,6 +73,7 @@ export default function Header({
       after={
         <>
           <BottomNav handle={user.handle} assistant={assistant} />
+          <FinishedStory handle={user.handle} />
           {assistant && (
             <AssistantLauncher
               firstName={user.name.split(" ")[0] || user.name}

@@ -7,6 +7,7 @@ import {
   Check,
   ChevronDown,
   Heart,
+  ImageDown,
   ListPlus,
   RotateCcw,
   Share2,
@@ -17,6 +18,7 @@ import BookCover from "@/components/shared/book-cover";
 import { toast } from "@/components/shared/toast";
 import StartModal from "@/components/reading/start-modal";
 import FinishModal from "@/components/reading/finish-modal";
+import { offerStory } from "@/components/reading/finished-story";
 import AbandonModal from "@/components/reading/abandon-modal";
 import AddToListModal from "@/components/lists/add-to-list-modal";
 import { useAction } from "@/components/reading/use-action";
@@ -237,6 +239,9 @@ export default function BookHero({ data, today, children }: BookHeroProps) {
                 current={current.id}
                 onChoose={chooseStatus}
                 onReadAgain={() => setModal("finish")}
+                onStory={() =>
+                  offerStory({ bookId: book.id, title: book.title })
+                }
                 canReread={canReread}
                 allowRemove
               />
@@ -438,6 +443,7 @@ export default function BookHero({ data, today, children }: BookHeroProps) {
           today={today}
           startedAt={viewer.reading?.startedPartial}
           review={viewer.review}
+          wasReading={viewer.reading != null}
         />
       )}
       {viewer && modal === "abandon" && (
@@ -467,12 +473,14 @@ function StatusMenu({
   current,
   onChoose,
   onReadAgain,
+  onStory,
   allowRemove,
   canReread,
 }: {
   current?: Status;
   onChoose: (s: Status | null) => void;
   onReadAgain?: () => void;
+  onStory?: () => void;
   allowRemove?: boolean;
   canReread: boolean;
 }) {
@@ -486,6 +494,10 @@ function StatusMenu({
           <DropdownMenuItem className={menuItem} onClick={onReadAgain}>
             <RotateCcw className="w-3.5 h-3.5" />
             Li de novo
+          </DropdownMenuItem>
+          <DropdownMenuItem className={menuItem} onClick={onStory}>
+            <ImageDown className="w-3.5 h-3.5" />
+            Imagem para stories
           </DropdownMenuItem>
           <DropdownMenuSeparator className="bg-[rgba(var(--ink-rgb),0.08)] -mx-1.5 my-1" />
         </>
