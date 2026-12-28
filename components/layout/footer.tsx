@@ -25,8 +25,8 @@ const Footer = () => {
             <Logo className="text-[28px]" />
           </Link>
           <p className="m-0 mt-2 text-[14px] text-(--ink-3) max-w-80 leading-normal">
-            O porto seguro das suas leituras. Indie, brasileiro e construído com
-            carinho por leitoras e leitores.
+            Um diário para guardar cada livro que passa por você. Feito no
+            Brasil, por quem também perde a hora lendo.
           </p>
         </div>
         <nav className="flex flex-wrap gap-x-6 gap-y-3 text-[14px] font-medium text-(--ink-2)">
