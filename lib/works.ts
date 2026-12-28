@@ -1,6 +1,15 @@
 import { cache } from "react";
 import { db } from "./db";
-import { cleanAuthor, legacyWorkKeys, workKey } from "./editions";
+import {
+  authorSurname,
+  cleanAuthor,
+  isKnownSubtitle,
+  legacyWorkKeys,
+  sameTitle,
+  splitSubtitle,
+  titleTokens,
+  workKey,
+} from "./editions";
 import { PLACEHOLDER_AUTHOR } from "./open-library";
 
 async function storedWork(title: string, author: string, key: string) {
@@ -26,12 +35,71 @@ async function storedWork(title: string, author: string, key: string) {
   );
 }
 
-export async function linkWork(book: {
+interface LinkableBook {
   id: string;
   title: string;
+  subtitle?: string | null;
   authors: string[];
+  isbn13?: string | null;
   workId?: string | null;
-}) {
+}
+
+const linkedBook = {
+  title: true,
+  authors: true,
+  work: { select: { id: true, key: true } },
+} as const;
+
+async function workOfSameIsbn(book: LinkableBook, author: string) {
+  if (!book.isbn13) return null;
+  const twins = await db.book.findMany({
+    where: { isbn13: book.isbn13, id: { not: book.id }, workId: { not: null } },
+    select: linkedBook,
+  });
+  const numbers = (title: string) =>
+    [...titleTokens(title)].filter((t) => /^\d+$/.test(t)).join();
+  return (
+    twins.find(
+      (t) =>
+        authorSurname(t.authors[0]) === authorSurname(author) &&
+        sameTitle(t.title, book.title) &&
+        numbers(t.title) === numbers(book.title),
+    )?.work ?? null
+  );
+}
+
+async function workBySubtitle(book: LinkableBook, author: string) {
+  const split = splitSubtitle(book.title);
+  if (split) {
+    const work = await db.work.findUnique({
+      where: { key: workKey(split.main, author) },
+      select: { id: true, books: { select: { subtitle: true } } },
+    });
+    const recorded = work?.books.map((b) => b.subtitle) ?? [];
+    return isKnownSubtitle(split.subtitle, recorded) ? work : null;
+  }
+  if (book.subtitle)
+    return db.work.findUnique({
+      where: { key: workKey(`${book.title}: ${book.subtitle}`, author) },
+      select: { id: true },
+    });
+  const named = await db.book.findMany({
+    where: {
+      title: { equals: book.title, mode: "insensitive" },
+      subtitle: { not: null },
+      id: { not: book.id },
+      workId: { not: null },
+    },
+    select: { ...linkedBook, subtitle: true },
+  });
+  return (
+    named.find(
+      (b) => b.work?.key === workKey(`${b.title}: ${b.subtitle}`, author),
+    )?.work ?? null
+  );
+}
+
+export async function linkWork(book: LinkableBook) {
   if (book.workId) return book.workId;
   const name = book.authors.find(
     (a) => a.trim() && !PLACEHOLDER_AUTHOR.test(a),
@@ -42,6 +110,8 @@ export async function linkWork(book: {
   if (!key.split("|")[0]) return null;
   const work =
     (await storedWork(book.title, author, key)) ??
+    (await workOfSameIsbn(book, author)) ??
+    (await workBySubtitle(book, author)) ??
     (await db.work.upsert({
       where: { key },
       create: { key, title: book.title, author },

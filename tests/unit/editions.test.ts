@@ -4,6 +4,7 @@ import {
   editionScore,
   groupWorks,
   legacyWorkKeys,
+  sameBookTitle,
   sameTitle,
   workKey,
 } from "@/lib/editions";
@@ -78,6 +79,53 @@ describe("groupWorks", () => {
     expect(works).toHaveLength(1);
     expect(works[0].main.id).toBe("boitempo");
     expect(works[0].editions.map((e) => e.id)).toEqual(["boitempo", "self"]);
+  });
+});
+
+describe("subtitles inside the title", () => {
+  const book = (id: string, title: string, author: string, subtitle?: string) =>
+    vol(id, { title, subtitle, authors: [author], publisher: "Editora" });
+
+  it("joins them only when a record names the subtitle", () => {
+    const mindset = [
+      book("a", "Mindset: a nova psicologia do sucesso", "Carol S. Dweck"),
+      book("b", "Mindset", "Carol Dweck", "A nova psicologia do sucesso"),
+    ];
+    expect(groupWorks(mindset, "")).toHaveLength(1);
+    const dune = [
+      book("a", "Duna: a casa Atreides", "Brian Herbert"),
+      book("b", "Duna", "Frank Herbert"),
+    ];
+    expect(groupWorks(dune, "")).toHaveLength(2);
+  });
+
+  it("keeps the volumes of a series apart", () => {
+    const rings = [
+      book("a", "O Senhor dos Anéis: As duas torres", "J.R.R. Tolkien"),
+      book("b", "O Senhor dos Anéis", "J.R.R. Tolkien", "O retorno do rei"),
+    ];
+    expect(groupWorks(rings, "")).toHaveLength(2);
+    expect(
+      sameBookTitle(
+        { title: "Berserk: Vol. 2" },
+        { title: "Berserk", subtitle: "Vol. 2" },
+      ),
+    ).toBe(false);
+  });
+});
+
+describe("missTerm", async () => {
+  const { missTerm } = await import("@/lib/search-misses");
+  it("joins the same search written in different ways", () => {
+    expect(missTerm("  Tudo É  Rio ")).toBe(missTerm("tudo e rio"));
+    expect(missTerm("978-65-5587-178-4")).toBe("9786555871784");
+  });
+
+  it("never keeps what looks like personal data", () => {
+    expect(missTerm("leitora@example.com")).toBeNull();
+    expect(missTerm("(11) 98765-4321")).toBeNull();
+    expect(missTerm("123.456.789-00")).toBeNull();
+    expect(missTerm("ab")).toBeNull();
   });
 });
 

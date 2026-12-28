@@ -195,6 +195,29 @@ export function workKey(title: string, author?: string) {
   return joinKey(titleTokens(title), authorSurname(author));
 }
 
+const SUBTITLE_MARK = /:\s|\s[-–—]\s/;
+
+export function splitSubtitle(title: string) {
+  const at = SUBTITLE_MARK.exec(title);
+  if (!at) return null;
+  const main = title.slice(0, at.index).trim();
+  const subtitle = title.slice(at.index + at[0].length).trim();
+  if (!main || !subtitle || parsed(title).volume) return null;
+  return { main, subtitle };
+}
+
+const sameWords = (a: string, b: string) =>
+  joinKey(titleTokens(a), "") === joinKey(titleTokens(b), "");
+
+// "Duna: a casa Atreides" is another book, so a subtitle only counts when some record names it as one.
+export function isKnownSubtitle(
+  subtitle: string,
+  recorded: (string | null | undefined)[],
+) {
+  const named = recorded.filter((s): s is string => Boolean(s));
+  return named.length > 0 && named.every((s) => sameWords(s, subtitle));
+}
+
 const withJr = (tokens: string[]) =>
   tokens.includes("junior")
     ? [tokens, tokens.map((t) => (t === "junior" ? "jr" : t))]
@@ -275,8 +298,34 @@ export function sortEditions(volumes: GoogleBooksVolume[]) {
   return [...volumes].sort((a, b) => editionScore(b) - editionScore(a));
 }
 
-export function sameWork(v: GoogleBooksVolume, title: string, author?: string) {
-  return volumeKey(v) === workKey(title, author);
+interface Titled {
+  title: string;
+  subtitle?: string | null;
+}
+
+function namesSubtitleOf(long: Titled, short: Titled) {
+  const split = splitSubtitle(long.title);
+  return (
+    split != null &&
+    sameWords(split.main, short.title) &&
+    isKnownSubtitle(split.subtitle, [short.subtitle])
+  );
+}
+
+export function sameBookTitle(a: Titled, b: Titled) {
+  return (
+    sameWords(a.title, b.title) ||
+    namesSubtitleOf(a, b) ||
+    namesSubtitleOf(b, a)
+  );
+}
+
+export function sameWork(v: GoogleBooksVolume, book: Titled, author?: string) {
+  const info = v.volumeInfo;
+  return (
+    authorSurname(info.authors?.[0]) === authorSurname(author) &&
+    sameBookTitle(info, book)
+  );
 }
 
 export interface Work {
@@ -284,7 +333,25 @@ export interface Work {
   editions: GoogleBooksVolume[];
 }
 
+function keysBySubtitle(volumes: GoogleBooksVolume[]) {
+  const recorded = new Map<string, (string | undefined)[]>();
+  for (const v of volumes) {
+    const key = volumeKey(v);
+    recorded.set(key, [...(recorded.get(key) ?? []), v.volumeInfo.subtitle]);
+  }
+  return (v: GoogleBooksVolume) => {
+    const own = volumeKey(v);
+    const split = splitSubtitle(v.volumeInfo.title);
+    if (!split) return own;
+    const main = workKey(split.main, v.volumeInfo.authors?.[0]);
+    return isKnownSubtitle(split.subtitle, recorded.get(main) ?? [])
+      ? main
+      : own;
+  };
+}
+
 export function groupWorks(volumes: GoogleBooksVolume[], query: string) {
+  const keyOf = keysBySubtitle(volumes);
   const groups = new Map<
     string,
     { vols: GoogleBooksVolume[]; first: number }
@@ -293,7 +360,7 @@ export function groupWorks(volumes: GoogleBooksVolume[], query: string) {
   volumes.forEach((v, i) => {
     if (seen.has(v.id)) return;
     seen.add(v.id);
-    const key = volumeKey(v);
+    const key = keyOf(v);
     const g = groups.get(key);
     if (g) g.vols.push(v);
     else groups.set(key, { vols: [v], first: i });

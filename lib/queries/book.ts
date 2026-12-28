@@ -12,7 +12,13 @@ import {
 } from "../books";
 import { bestCover } from "../cover-probe";
 import { editionIds } from "../works";
-import { cleanAuthor, groupWorks, normalize, workKey } from "../editions";
+import {
+  authorSurname,
+  cleanAuthor,
+  groupWorks,
+  normalize,
+  sameBookTitle,
+} from "../editions";
 import {
   editionIdByIsbn,
   findOpenLibraryEditions,
@@ -202,8 +208,7 @@ export async function relatedBooks(
 }
 
 export async function byAuthor(
-  id: string,
-  title: string,
+  { id, title, subtitle }: Pick<BookData, "id" | "title" | "subtitle">,
   author: string | null,
 ) {
   if (!author) return { partial: false, block: null };
@@ -217,14 +222,13 @@ export async function byAuthor(
     ),
     optional(searchOpenLibraryPt(`author:"${author}"`, 40)),
   ]);
-  const current = workKey(title, author);
   const byThisAuthor = (v: GoogleBooksVolume) =>
     v.id !== id &&
     Boolean(v.volumeInfo.imageLinks) &&
     (v.volumeInfo.authors?.some((a) => normalize(cleanAuthor(a)) === key) ??
       false) &&
     normalize(v.volumeInfo.title) !== key &&
-    workKey(v.volumeInfo.title, author) !== current;
+    !sameBookTitle(v.volumeInfo, { title, subtitle });
   const fromOpen = groupWorks(openLibrary.filter(byThisAuthor), "")
     .map((w) => w.main)
     .slice(0, 10);
@@ -260,7 +264,7 @@ export async function editionsOf(book: BookData) {
   const { id, title } = book;
   const author = book.authors[0];
   const [vols, stored] = await Promise.all([
-    optional(findEditions(id, title, author)),
+    optional(findEditions(id, book, author)),
     author
       ? db.book.findMany({
           where: {
@@ -272,10 +276,10 @@ export async function editionsOf(book: BookData) {
         })
       : [],
   ]);
-  const key = workKey(title, author);
+  const surname = authorSurname(author);
   const googleRows: EditionRow[] = vols.map(volumeToRow);
   const storedRows: EditionRow[] = stored.filter(
-    (r) => workKey(r.title, r.authors[0]) === key,
+    (r) => authorSurname(r.authors[0]) === surname && sameBookTitle(r, book),
   );
   const rows = [...storedRows, ...googleRows];
 

@@ -205,9 +205,10 @@ export async function smartSearch(
 
 export async function findEditions(
   id: string,
-  title: string,
+  book: { title: string; subtitle?: string | null },
   author?: string,
 ): Promise<GoogleBooksVolume[]> {
+  const { title } = book;
   const surname = authorSurname(author);
   const results = await Promise.all([
     fetchVolumes(`${title} ${author ?? ""}`.trim(), 40),
@@ -221,7 +222,7 @@ export async function findEditions(
   return sortEditions(
     vols.filter((v) => {
       if (seen.has(v.id) || !v.volumeInfo.publisher) return false;
-      if (!sameWork(v, title, author)) return false;
+      if (!sameWork(v, book, author)) return false;
       seen.add(v.id);
       return true;
     }),

@@ -31,7 +31,7 @@ export async function MoreSlot({ book }: { book: Book }) {
   "use cache";
   const author = book.authors[0] ?? null;
   const [fromAuthor, related] = await Promise.all([
-    byAuthor(book.id, book.title, author),
+    byAuthor(book, author),
     relatedBooks(book.id, book.categories, author),
   ]);
   cacheLife(fromAuthor.partial || related.partial ? RETRY_LIFE : CATALOG_LIFE);

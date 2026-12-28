@@ -55,6 +55,49 @@ describe("works", () => {
     expect(await editionIds("book-1")).toEqual(["book-1"]);
   });
 
+  async function linked(
+    id: string,
+    title: string,
+    author: string,
+    more: { subtitle?: string; isbn13?: string } = {},
+  ) {
+    return linkWork(
+      await testDb.book.create({
+        data: { id, title, authors: [author], ...more },
+      }),
+    );
+  }
+
+  it("joins a subtitle written inside the title, in any order", async () => {
+    const long = "Mindset: a nova psicologia do sucesso";
+    const subtitle = "A nova psicologia do sucesso";
+    const first = await linked("m1", "Mindset", "Carol Dweck", { subtitle });
+    expect(await linked("m2", long, "Carol S. Dweck")).toBe(first);
+
+    const other = await linked("s1", "Sapiens: uma breve história", "Harari");
+    const named = { subtitle: "Uma breve história" };
+    expect(await linked("s2", "Sapiens", "Harari", named)).toBe(other);
+    expect(await linked("s3", "Sapiens", "Yuval Noah Harari")).toBe(other);
+  });
+
+  it("does not take a sequel for a subtitle", async () => {
+    const dune = await linked("d1", "Duna", "Frank Herbert");
+    expect(await linked("d2", "Duna: a casa Atreides", "B. Herbert")).not.toBe(
+      dune,
+    );
+  });
+
+  it("joins records with the same ISBN and author", async () => {
+    const isbn13 = "9788547000240";
+    const first = await linked("i1", "Mindset", "Carol Dweck", { isbn13 });
+    expect(
+      await linked("i2", "Mindset: a nova psicologia", "Dweck", { isbn13 }),
+    ).toBe(first);
+    expect(
+      await linked("i3", "Mindset, volume 2", "Dweck", { isbn13 }),
+    ).not.toBe(first);
+  });
+
   it("shows reviews from every edition with the edition label", async () => {
     await twoEditions();
     await secondUser();

@@ -336,6 +336,7 @@ interface OLSearchDoc {
     docs: {
       key: string;
       title?: string;
+      subtitle?: string;
       language?: string[];
       publisher?: string[];
       cover_i?: number;
@@ -356,7 +357,7 @@ export async function searchOpenLibrary(
     limit: String(limit),
     ...(sort && { sort }),
     fields:
-      "key,title,author_name,first_publish_year,edition_count,editions,editions.key,editions.title,editions.language,editions.publisher,editions.cover_i,editions.isbn,editions.publish_date",
+      "key,title,author_name,first_publish_year,edition_count,editions,editions.key,editions.title,editions.subtitle,editions.language,editions.publisher,editions.cover_i,editions.isbn,editions.publish_date",
   });
   const res = await olFetch<{ docs: OLSearchDoc[] }>(`/search.json?${params}`);
   return (res?.docs ?? []).flatMap((d) => {
@@ -370,6 +371,7 @@ export async function searchOpenLibrary(
         id: idOf(e.key),
         volumeInfo: {
           title: e.title ?? d.title,
+          subtitle: e.subtitle,
           authors,
           publisher: e.publisher?.[0],
           publishedDate:
