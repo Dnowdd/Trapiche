@@ -101,7 +101,7 @@ function dimensionsOf(v: GoogleBooksVolume) {
     w && `largura ${w} cm`,
     t && `espessura ${t} cm`,
   ].filter(Boolean);
-  return parts.length ? parts.join(" · ") : null;
+  return parts.length ? parts.join(", ") : null;
 }
 
 export function volumeToRow(v: GoogleBooksVolume) {

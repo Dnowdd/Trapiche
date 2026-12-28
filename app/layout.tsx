@@ -2,15 +2,24 @@ import { Suspense } from "react";
 import { cn } from "@/lib/utils";
 import type { Metadata, Viewport } from "next";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
-import { Inter } from "next/font/google";
+import { Bricolage_Grotesque, Libre_Franklin } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/shared/toast";
+import { CoverMemory } from "@/components/shared/clicked-cover";
 import SkipLink from "@/components/shared/skip-link";
 import NavigationProgress from "@/components/layout/navigation-progress";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
+const bricolage = Bricolage_Grotesque({
+  subsets: ["latin"],
+  axes: ["opsz"],
+  variable: "--font-title",
+});
+const franklin = Libre_Franklin({
+  subsets: ["latin"],
+  variable: "--font-sans",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(
@@ -79,17 +88,23 @@ export default function RootLayout({
     <html
       lang="pt-br"
       suppressHydrationWarning
-      className={cn("antialiased", "font-sans", inter.variable)}
+      className={cn(
+        "antialiased",
+        "font-sans",
+        bricolage.variable,
+        franklin.variable,
+      )}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body className="min-h-screen flex flex-col bg-(--yellow) text-(--ink-2) min-w-360 has-[[data-responsive]]:min-w-0 font-features-['ss01','cv11'] [text-rendering:optimizeLegibility]">
+      <body className="min-h-screen flex flex-col bg-(--yellow) text-(--ink-2) min-w-360 has-[[data-responsive]]:min-w-0 [text-rendering:optimizeLegibility]">
         <SkipLink />
         <Suspense>
           <NavigationProgress />
         </Suspense>
         {children}
+        <CoverMemory />
         <Toaster />
         <Analytics />
         <SpeedInsights />

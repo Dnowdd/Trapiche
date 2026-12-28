@@ -93,7 +93,7 @@ export function fmtDayShort(d: Date) {
 }
 
 export function fmtDayWeek(d: Date) {
-  return `${fmtDayShort(d)} · ${WEEKDAYS[d.getUTCDay()]}`;
+  return `${fmtDayShort(d)}, ${WEEKDAYS[d.getUTCDay()]}`;
 }
 
 export function fmtMonthYear(d: Date) {

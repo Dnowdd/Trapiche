@@ -36,11 +36,11 @@ export function useConfirm() {
       <AlertDialog.Portal>
         <AlertDialog.Backdrop forceRender className={backdropCls} />
         <AlertDialog.Popup className={popupCls} style={{ maxWidth: 420 }}>
-          <AlertDialog.Title className="m-0 text-[19px] font-bold tracking-[-0.015em] text-(--ink) leading-snug text-balance">
+          <AlertDialog.Title className="m-0 text-[20px] font-bold tracking-[-0.015em] text-(--ink) leading-snug text-balance">
             {question.title}
           </AlertDialog.Title>
           {question.description && (
-            <AlertDialog.Description className="mt-2 mb-0 text-[13.5px] text-(--ink-3) leading-[1.55]">
+            <AlertDialog.Description className="mt-2 mb-0 text-[14px] text-(--ink-3) leading-[1.55]">
               {question.description}
             </AlertDialog.Description>
           )}

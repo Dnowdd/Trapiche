@@ -13,7 +13,7 @@ export const backdropCls =
   "fixed inset-0 z-50 bg-[rgba(52,54,0,0.35)] backdrop-blur-[2px] transition-opacity duration-150 data-starting-style:opacity-0 data-ending-style:opacity-0";
 
 export const popupCls =
-  "fixed left-1/2 top-[calc(var(--area-top,0px)+var(--area-height,100dvh)/2)] z-50 -translate-x-1/2 -translate-y-1/2 max-h-[calc(var(--area-height,100dvh)-48px)] overflow-y-auto overscroll-contain w-[calc(100vw-32px)] rounded-[18px] bg-(--cream) border border-[rgba(var(--ink-rgb),0.10)] shadow-[0_30px_80px_-20px_rgba(var(--shadow-rgb),0.45)] py-7 px-6 sm:px-8 outline-none transition-[opacity,transform] duration-150 data-starting-style:opacity-0 data-starting-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:scale-[0.97]";
+  "fixed left-1/2 top-[calc(var(--area-top,0px)+var(--area-height,100dvh)/2)] z-50 -translate-x-1/2 -translate-y-1/2 max-h-[calc(var(--area-height,100dvh)-48px)] overflow-y-auto overscroll-contain w-[calc(100vw-32px)] rounded-[22px] bg-(--cream) border border-[rgba(var(--ink-rgb),0.10)] shadow-[0_30px_80px_-20px_rgba(var(--shadow-rgb),0.45)] py-7 px-6 sm:px-8 outline-none transition-[opacity,transform] duration-150 data-starting-style:opacity-0 data-starting-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:scale-[0.97]";
 
 const KEYBOARD_MIN_HEIGHT = 120;
 
@@ -55,8 +55,8 @@ const FIELD = "input:not([type=hidden]), select, textarea";
 interface ModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  eyebrow?: string;
   title: string;
+  detail?: string;
   description?: ReactNode;
   children: ReactNode;
   width?: number;
@@ -65,8 +65,8 @@ interface ModalProps {
 export default function Modal({
   open,
   onOpenChange,
-  eyebrow,
   title,
+  detail,
   description,
   children,
   width = 480,
@@ -96,16 +96,16 @@ export default function Modal({
             return el?.querySelector<HTMLElement>(FIELD) ?? true;
           }}
         >
-          {eyebrow && (
-            <div className="font-mono text-[10px] text-(--ink-4) tracking-[0.08em] uppercase mb-1.5">
-              {eyebrow}
-            </div>
-          )}
-          <Dialog.Title className="m-0 text-[22px] font-bold tracking-[-0.015em] text-(--ink) leading-tight">
+          <Dialog.Title className="m-0 text-[24px] font-bold tracking-[-0.015em] text-(--ink) leading-tight">
             {title}
           </Dialog.Title>
+          {detail && (
+            <p className="m-0 mt-1 text-[14px] font-medium text-(--ink-3)">
+              {detail}
+            </p>
+          )}
           {description && (
-            <Dialog.Description className="mt-1.5 mb-0 text-[13px] text-(--ink-3) leading-[1.55]">
+            <Dialog.Description className="mt-1.5 mb-0 text-[14px] text-(--ink-3) leading-[1.55]">
               {description}
             </Dialog.Description>
           )}

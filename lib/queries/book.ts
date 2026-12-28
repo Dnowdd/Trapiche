@@ -469,7 +469,7 @@ async function viewerState(
       status: o.status!,
       label: [o.book.publisher, o.book.publishedDate?.slice(0, 4)]
         .filter(Boolean)
-        .join(" · "),
+        .join(", "),
     })),
     review: review
       ? {

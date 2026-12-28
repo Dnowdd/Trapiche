@@ -25,7 +25,7 @@ export default function GlobalError({
           justifyContent: "center",
           background: "#ffe767",
           color: "#343600",
-          fontFamily: "Inter, system-ui, sans-serif",
+          fontFamily: "system-ui, sans-serif",
         }}
       >
         <div style={{ maxWidth: 420, padding: 24, textAlign: "center" }}>
@@ -39,7 +39,7 @@ export default function GlobalError({
             style={{
               height: 44,
               padding: "0 20px",
-              borderRadius: 10,
+              borderRadius: 999,
               border: "1px solid #343600",
               background: "#343600",
               color: "#ffe767",

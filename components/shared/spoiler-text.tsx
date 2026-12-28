@@ -23,8 +23,8 @@ export default function SpoilerText({
         onClick={() => setShown(true)}
         className="absolute inset-0 flex items-center justify-center cursor-pointer"
       >
-        <span className="bg-(--ink) text-(--cream) text-[12px] font-semibold rounded-full px-3.5 py-1.5 shadow-sm">
-          Contém spoiler · mostrar
+        <span className="bg-(--ink) text-(--cream) text-[13px] font-semibold rounded-full px-3.5 py-1.5 shadow-sm">
+          Contém spoiler, mostrar
         </span>
       </button>
     </div>

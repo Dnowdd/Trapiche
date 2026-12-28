@@ -27,7 +27,7 @@ export default function Switch({
           {label}
         </span>
         {description && (
-          <span className="block mt-0.5 text-[12.5px] text-(--ink-4) leading-normal">
+          <span className="block mt-0.5 text-[13px] text-(--ink-4) leading-normal">
             {description}
           </span>
         )}

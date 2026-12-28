@@ -14,17 +14,22 @@ export function starFill(value: number, index: number) {
 
 export function Star({
   fill,
+  lively,
   emptyClassName = "text-[rgba(var(--ink-rgb),0.18)]",
 }: {
   fill: number;
+  lively?: boolean;
   emptyClassName?: string;
 }) {
   return (
     <span aria-hidden className="relative inline-block">
       <span className={emptyClassName}>★</span>
-      {fill > 0 && (
+      {(fill > 0 || lively) && (
         <span
-          className="absolute inset-y-0 left-0 overflow-hidden"
+          className={cn(
+            "absolute inset-y-0 left-0 overflow-hidden",
+            lively && "transition-[width] duration-200 ease-out",
+          )}
           style={{ width: `${fill}%` }}
         >
           ★
