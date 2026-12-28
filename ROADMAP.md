@@ -13,13 +13,14 @@ _Atualizado em 14/11/2026._
 
 ### Livros e leitura
 
-- Busca (Open Library primeiro, Google Books como fallback), página do livro agrupada por obra, edições, autor, editora.
+- Busca (Open Library primeiro, Google Books como fallback, livros do autor antes dos livros sobre ele), página do livro agrupada por obra, edições, autor, editora.
 - Estante com 5 status, sessões de leitura, progresso, releituras, abandonos, favoritos, curtidas, resenhas com nota e spoiler.
 - **Citações:** guardar trechos com página e nota, públicos ou só para você. Aparecem no livro, na aba “Citações” do perfil, em `/book/[id]/citacoes` e numa página própria `/citacao/[id]`, feita para compartilhar. Podem ser denunciadas.
 - **Tags:** prateleiras personalizadas com cor, públicas ou privadas. Marca na página do livro, filtra e gerencia na estante.
 - **Séries:** obras ordenadas numa série, com “Livro 2 de 7”, progresso e próximo livro. Detectadas automaticamente pelo Open Library quando a edição informa; admins criam e editam na página do livro. Página `/serie/[slug]`.
 - **Leitor de código de barras:** botão na busca abre a câmera e vai direto ao livro pelo ISBN. Usa o `BarcodeDetector` nativo quando existe e cai para o ZXing (carregado sob demanda) no iPhone e nos outros navegadores.
 - **Importação:** `/importar` aceita export do Goodreads, planilha do Skoob ou qualquer CSV. Mostra prévia, processa em lotes com progresso ao vivo, traz status, datas, notas, resenhas e transforma prateleiras em tags. Lista o que não achou, com atalho para a busca. Continua até o fim mesmo com a cota do Google Books esgotada.
+- **Barra inferior no celular:** Início, Estante, Registrar, Prático e Perfil.
 - Diário, meta anual, retrospectiva anual e mensal, listas (públicas, privadas e compartilhadas), notificações, suporte com anexos.
 - **Moderação:** denúncia de resenhas, comentários, citações, listas e perfis. Admins ocultam conteúdo, limpam perfis e suspendem ou reativam contas.
 - **Home de visitante:** telas reais do app e chamada para importar do Skoob ou Goodreads.
