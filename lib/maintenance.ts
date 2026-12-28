@@ -1,6 +1,7 @@
 import { UnavailableError } from "./action-error";
 import { refreshBook } from "./books";
 import { db } from "./db";
+import { SEARCH_MISS_DAYS } from "./search-misses";
 
 const DAY = 86_400_000;
 const DELETE_BATCH = 1000;
@@ -44,6 +45,13 @@ export function deleteExpiredVerifications(now = new Date()) {
     (ids) =>
       db.verification.deleteMany({ where: { ...where, id: { in: ids } } }),
   );
+}
+
+export async function deleteOldSearchMisses(now = new Date()) {
+  const { count } = await db.searchMiss.deleteMany({
+    where: { lastAt: { lt: new Date(now.getTime() - SEARCH_MISS_DAYS * DAY) } },
+  });
+  return { deleted: count };
 }
 
 export async function cancelStaleImports(now = new Date()) {

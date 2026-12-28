@@ -1,5 +1,12 @@
 import { db } from "../db";
-import { addDays, fmtAgo, fmtJoined, startOfDay, today } from "../dates";
+import {
+  addDays,
+  fmtAgo,
+  fmtDayShort,
+  fmtJoined,
+  startOfDay,
+  today,
+} from "../dates";
 
 async function shelfCounts(userIds: string[]) {
   const rows = await db.userBook.groupBy({
@@ -52,6 +59,69 @@ export async function getAdminOverview() {
       ...u,
       joined: fmtAgo(u.createdAt),
       shelf: shelves.get(u.id) ?? 0,
+    })),
+  };
+}
+
+export const COHORT_WEEKS = 8;
+
+interface CohortRow {
+  week: Date;
+  joined: number;
+  shelved: number;
+  settled: number;
+  returned: number;
+}
+
+export async function getWeeklyCohorts(now = new Date()) {
+  const rows = await db.$queryRaw<CohortRow[]>`
+    WITH reader AS (
+      SELECT u."id", u."createdAt" AS joined,
+        date_trunc('week', u."createdAt" AT TIME ZONE 'UTC' AT TIME ZONE 'America/Sao_Paulo') AS week,
+        u."createdAt" + interval '7 days' AS due
+      FROM "User" u
+      WHERE NOT u."isAdmin" AND u."suspendedAt" IS NULL
+    )
+    SELECT r.week,
+      count(*)::int AS joined,
+      count(*) FILTER (WHERE EXISTS (
+        SELECT 1 FROM "UserBook" b WHERE b."userId" = r."id" AND b."status" IS NOT NULL
+      ))::int AS shelved,
+      count(*) FILTER (WHERE r.due <= ${now.toISOString()}::timestamp)::int AS settled,
+      count(*) FILTER (WHERE r.due <= ${now.toISOString()}::timestamp AND (
+        EXISTS (SELECT 1 FROM "Session" s WHERE s."userId" = r."id" AND s."updatedAt" >= r.due)
+        OR EXISTS (SELECT 1 FROM "Activity" a WHERE a."userId" = r."id" AND a."createdAt" >= r.due)
+        OR EXISTS (SELECT 1 FROM "ReadingSession" x WHERE x."userId" = r."id" AND x."createdAt" >= r.due)
+        OR EXISTS (SELECT 1 FROM "UserBook" b WHERE b."userId" = r."id" AND b."updatedAt" >= r.due)
+      ))::int AS returned
+    FROM reader r
+    GROUP BY r.week
+    ORDER BY r.week DESC
+    LIMIT ${COHORT_WEEKS}`;
+  return rows.map(({ week, ...counts }) => ({
+    ...counts,
+    week: fmtDayShort(week),
+  }));
+}
+
+export const MISSES_PAGE = 50;
+
+export async function getSearchMisses(page: number) {
+  const [items, total] = await Promise.all([
+    db.searchMiss.findMany({
+      orderBy: [{ count: "desc" }, { lastAt: "desc" }],
+      skip: page * MISSES_PAGE,
+      take: MISSES_PAGE,
+    }),
+    db.searchMiss.count(),
+  ]);
+  return {
+    total,
+    items: items.map((m) => ({
+      term: m.term,
+      label: m.label,
+      count: m.count,
+      last: fmtAgo(m.lastAt),
     })),
   };
 }

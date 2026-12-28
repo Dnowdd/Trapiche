@@ -82,6 +82,11 @@ export default function PrivacyPage() {
           guardamos o nome, o prefixo e um hash da chave, nunca a chave em si.
         </li>
         <li>
+          <strong>Buscas sem resultado:</strong> o que foi digitado, quantas
+          vezes e quando, para sabermos quais livros faltam. Não guardamos quem
+          buscou, e apagamos depois de 90 dias sem novas buscas iguais.
+        </li>
+        <li>
           <strong>Dados técnicos:</strong> um cookie de sessão que mantém você
           conectado, o endereço IP e o navegador da sessão. Não usamos cookies
           de publicidade nem rastreamento de terceiros.

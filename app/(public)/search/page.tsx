@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { headers } from "next/headers";
+import { after } from "next/server";
 import { toCover, volumeToRow } from "@/lib/books";
+import { isCblId } from "@/lib/cbl";
 import { bestCover } from "@/lib/cover-probe";
 import { smartSearch } from "@/lib/google-books";
 import { authorHref } from "@/lib/links";
 import { initialsOf } from "@/lib/queries/book";
 import { searchManualBooks } from "@/lib/queries/manual-books";
+import { recordSearchMiss } from "@/lib/search-misses";
+import { clientIp } from "@/lib/rate-limit";
 import type { GoogleBooksVolume } from "@/lib/types/book";
 import WorksGrid, { GoogleWorks } from "../_components/works-grid";
 
@@ -48,6 +53,16 @@ export default async function SearchPage({ searchParams }: Props) {
           searchManualBooks(query).catch(() => []),
         ])
       : [null, []];
+  if (
+    result &&
+    !result.degraded &&
+    !result.works.length &&
+    !result.google.length &&
+    !manual.length
+  ) {
+    const ip = clientIp(await headers());
+    after(() => recordSearchMiss(query, ip));
+  }
   const readers = manual.map((b) => ({
     cover: toCover(b),
     year: b.publishedDate?.slice(0, 4) ?? null,
@@ -61,7 +76,10 @@ export default async function SearchPage({ searchParams }: Props) {
     ? await Promise.all(
         result.works
           .filter(
-            ({ main }) => !onlyPt || main.volumeInfo.language?.startsWith("pt"),
+            ({ main }) =>
+              !onlyPt ||
+              main.volumeInfo.language?.startsWith("pt") ||
+              isCblId(main.id),
           )
           .map(({ main, editions }) => toWork(main, editions.length)),
       )

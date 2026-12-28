@@ -46,6 +46,14 @@ export async function setAdmin(targetId: string, admin: boolean) {
   });
 }
 
+export async function dismissSearchMiss(term: string) {
+  return withUser(async (userId) => {
+    await requireAdmin(userId);
+    await db.searchMiss.deleteMany({ where: { term: String(term) } });
+    revalidate();
+  });
+}
+
 export async function setSuspended(targetId: string, suspended: boolean) {
   return withUser(async (userId) => {
     await requireAdmin(userId);

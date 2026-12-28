@@ -1,7 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { smartSearch } from "@/lib/google-books";
 import { manualBookIdByIsbn } from "@/lib/queries/manual-books";
 import { clientIp, rateLimited } from "@/lib/rate-limit";
+import { recordSearchMiss } from "@/lib/search-misses";
 
 const validIsbn = (s: string) => {
   const d = s.replace(/[^0-9X]/gi, "").toUpperCase();
@@ -37,5 +38,6 @@ export async function GET(
       { error: "A busca está fora do ar. Tente de novo em alguns minutos." },
       { status: 503 },
     );
+  if (!id) after(() => recordSearchMiss(isbn, clientIp(req.headers)));
   return NextResponse.json({ isbn, id });
 }

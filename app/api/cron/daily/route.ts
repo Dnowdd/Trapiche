@@ -3,6 +3,7 @@ import {
   cancelStaleImports,
   deleteExpiredSessions,
   deleteExpiredVerifications,
+  deleteOldSearchMisses,
   refreshGoogleBooks,
 } from "@/lib/maintenance";
 import { remindOverdueLoans } from "@/lib/queries/loans";
@@ -33,6 +34,7 @@ export async function GET(req: NextRequest) {
       deleteExpiredVerifications(),
     ),
     imports: await step("imports", () => cancelStaleImports()),
+    searchMisses: await step("search misses", () => deleteOldSearchMisses()),
     books: await step("books", () => refreshGoogleBooks()),
   });
 }
