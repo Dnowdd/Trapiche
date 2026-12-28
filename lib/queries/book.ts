@@ -22,6 +22,7 @@ import {
   withoutOpenLibraryDuplicates,
 } from "../open-library";
 import { findEditions, searchBooks } from "../google-books";
+import { isGoogleBook } from "../book-source";
 import { isManualId } from "../manual-books";
 import {
   addDays,
@@ -307,7 +308,7 @@ export async function editionsOf(book: BookData) {
         year: row.publishedDate?.slice(0, 4) ?? null,
         pages: row.pageCount,
         language: languageLabel(row.language),
-        fromGoogle: !isOpenLibraryId(row.id) && !isManualId(row.id),
+        fromGoogle: isGoogleBook(row.id),
       })),
     ),
   };

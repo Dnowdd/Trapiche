@@ -91,10 +91,10 @@ export default function TermsPage() {
 
       <h2>Dados dos livros</h2>
       <p>
-        Capas, títulos e informações das edições vêm da Open Library e do Google
-        Books e podem ter erros. Use o link “Dados errados?” na página do livro
-        para avisar. Os direitos sobre capas, textos e marcas pertencem aos
-        autores e editoras.
+        Capas, títulos e informações das edições vêm da Open Library, da Câmara
+        Brasileira do Livro e do Google Books e podem ter erros. Use o link
+        “Dados errados?” na página do livro para avisar. Os direitos sobre
+        capas, textos e marcas pertencem aos autores e editoras.
       </p>
 
       <h2>Livros cadastrados por leitores</h2>
@@ -157,8 +157,8 @@ export default function TermsPage() {
         </li>
         <li>
           Respeite os limites de requisições, não revenda os dados e cite a
-          fonte dos livros (Open Library ou Google Books) e o Trapiche ao
-          exibi-los.
+          fonte dos livros (Open Library, Câmara Brasileira do Livro ou Google
+          Books) e o Trapiche ao exibi-los.
         </li>
         <li>
           Podemos revogar chaves usadas de forma abusiva ou que prejudiquem o

@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { publisherHref } from "@/lib/links";
 import { fmtPublished } from "@/lib/books";
-import { isManualId } from "@/lib/manual-books";
-import { isOpenLibraryId } from "@/lib/open-library";
+import { bookSource } from "@/lib/book-source";
 import type { BookPageData } from "@/lib/queries/book";
 import { SectionHeader } from "./section-header";
 
@@ -17,6 +16,7 @@ export default function TechDetails({
   updated: string;
   admin?: React.ReactNode;
 }) {
+  const source = bookSource(book.id);
   const rows = [
     {
       label: "Editora",
@@ -44,7 +44,7 @@ export default function TechDetails({
     </div>
   );
 
-  if (rows.length === 0 && !isManualId(book.id))
+  if (rows.length === 0 && source !== "reader")
     return (
       <section data-screen-label="Ficha técnica">
         <SectionHeader eyebrow="Ficha técnica" title="Esta edição" small />
@@ -85,13 +85,17 @@ export default function TechDetails({
           ))}
         </dl>
       )}
-      {isManualId(book.id) ? (
+      {source === "reader" ? (
         <div className="mt-2 text-[11px] text-(--ink-5)">
           {book.curatedAt
             ? "Cadastrado por um leitor e conferido pela equipe"
             : "Cadastrado por um leitor. Os dados ainda não foram conferidos pela equipe."}
         </div>
-      ) : isOpenLibraryId(book.id) ? (
+      ) : source === "cbl" ? (
+        <div className="mt-2 text-[11px] text-(--ink-5)">
+          Via Câmara Brasileira do Livro · atualizado em {updated}
+        </div>
+      ) : source === "open_library" ? (
         <div className="mt-2 text-[11px] text-(--ink-5)">
           Via{" "}
           <a

@@ -168,6 +168,11 @@ export default function PrivacyPage() {
           buscas saem do nosso servidor, sem seus dados pessoais.
         </li>
         <li>
+          <strong>BrasilAPI:</strong> consulta, pelo ISBN, os dados de livros
+          registrados na Câmara Brasileira do Livro. Só o ISBN é enviado, pelo
+          nosso servidor.
+        </li>
+        <li>
           <strong>Lojas (Amazon, Estante Virtual, Google Play):</strong> os
           links de “Onde encontrar” só levam você até a busca da loja. Não
           enviamos seus dados a elas; o que acontece lá segue a política de cada

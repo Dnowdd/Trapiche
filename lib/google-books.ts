@@ -6,6 +6,7 @@ import type {
 } from "./types/book";
 import { UnavailableError } from "./action-error";
 import { cachedJson, GOOGLE_TTL } from "./api-cache";
+import { findCblBook } from "./cbl";
 import { sharpCover } from "./cover-url";
 import {
   searchOpenLibrary,
@@ -177,7 +178,13 @@ export async function smartSearch(
     groupWorks(openLibrary.items, isbn ? "" : q),
     byAuthor?.items ?? [],
   );
-  const works = ranked.works.slice(0, maxResults);
+  const cbl =
+    isbn && !ranked.works.length
+      ? await attempt(findCblBook(isbn).then((v) => (v ? [v] : [])))
+      : null;
+  const works = cbl?.items.length
+    ? groupWorks(cbl.items, "")
+    : ranked.works.slice(0, maxResults);
   const strong = isbn
     ? works.length > 0
     : ranked.isAuthor || works.some(({ main }) => queryMatch(main, q) >= 4);
@@ -192,7 +199,7 @@ export async function smartSearch(
     degraded:
       !works.length &&
       !extras.length &&
-      (openLibrary.failed || Boolean(google?.failed)),
+      (openLibrary.failed || Boolean(cbl?.failed || google?.failed)),
   };
 }
 

@@ -1,5 +1,6 @@
 "use server";
 
+import { isGoogleBook } from "../book-source";
 import { ensureBook } from "../books";
 import { db } from "../db";
 import { cleanAuthor, legacyWorkKeys, workKey } from "../editions";
@@ -11,7 +12,7 @@ import {
   parseIsbn,
   textField,
 } from "../manual-books";
-import { editionIdByIsbn, isOpenLibraryId } from "../open-library";
+import { editionIdByIsbn } from "../open-library";
 import { canEditManualBook } from "../queries/manual-books";
 import { isAdmin } from "../queries/reports";
 import { revalidate } from "../revalidate";
@@ -54,7 +55,7 @@ async function relinkWork(bookId: string) {
 export async function updateBookData(bookId: string, input: BookEdit) {
   return withUser(async (userId) => {
     if (!(await isAdmin(userId))) fail("Sem permissão.", "forbidden");
-    if (!isOpenLibraryId(bookId) && !isManualId(bookId))
+    if (isGoogleBook(bookId))
       fail(
         "Livros do Google Books não podem ser editados. Troque para a edição do Open Library.",
       );

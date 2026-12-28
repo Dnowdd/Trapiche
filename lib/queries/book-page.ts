@@ -5,7 +5,7 @@ import { bookTag, listTag, readerTag, tagWith, workTag } from "../cache-tags";
 import { PAGE_LIFE, RETRY_LIFE } from "../cache-life";
 import { db } from "../db";
 import { dayOf, fmtDay, todayISO } from "../dates";
-import { isOpenLibraryId } from "../open-library";
+import { isGoogleBook } from "../book-source";
 import { PLACEHOLDER } from "./listed";
 import { isManualId } from "../manual-books";
 import { getViewerId } from "../session";
@@ -58,9 +58,9 @@ export type BookBundle = Awaited<ReturnType<typeof bundleFor>>;
 
 function lifeOf(id: string, bundle: BookBundle) {
   if (!bundle) return RETRY_LIFE;
-  return isOpenLibraryId(id) || isManualId(id)
-    ? PAGE_LIFE
-    : { ...PAGE_LIFE, revalidate: 43_200, expire: 86_400 };
+  return isGoogleBook(id)
+    ? { ...PAGE_LIFE, revalidate: 43_200, expire: 86_400 }
+    : PAGE_LIFE;
 }
 
 export async function getPublicBook(id: string) {

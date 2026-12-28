@@ -7,6 +7,7 @@ const catalog = {
   down: new Set<string>(),
   isbn: new Map<string, string>(),
   openLibrary: [] as GoogleBooksVolume[],
+  cbl: null as GoogleBooksVolume | null,
   google: [] as GoogleBooksVolume[],
 };
 
@@ -23,6 +24,13 @@ vi.mock("@/lib/open-library", async (importOriginal) => ({
   searchOpenLibrary: async () => {
     guard("open-library");
     return catalog.openLibrary;
+  },
+}));
+vi.mock("@/lib/cbl", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/cbl")>()),
+  findCblBook: async () => {
+    guard("cbl");
+    return catalog.cbl;
   },
 }));
 vi.mock("@/lib/rate-limit", async (importOriginal) => ({
@@ -55,6 +63,7 @@ beforeEach(() => {
   catalog.down.clear();
   catalog.isbn = new Map([["9788535908770", "book-1"]]);
   catalog.openLibrary = [];
+  catalog.cbl = null;
   catalog.google = [];
 });
 
@@ -379,6 +388,21 @@ describe("matchBook", () => {
         title: "Sapiens: uma breve história da humanidade",
       }),
     ).toBe("g1");
+  });
+
+  it("uses the CBL for the ISBN and survives when it is down", async () => {
+    const row = {
+      title: "Torto arado",
+      author: "Itamar Vieira Junior",
+      isbn: "9786580309313",
+    };
+    const authors = ["Itamar Vieira Junior"];
+    catalog.cbl = volume("CBL9786580309313", "Torto arado", authors);
+    catalog.google = [volume("g1", "Torto arado", authors)];
+    expect(await matchBook(row)).toBe("CBL9786580309313");
+    expect(await matchBook({ ...row, title: "Outro livro" })).toBeNull();
+    catalog.down.add("cbl");
+    expect(await matchBook(row)).toBe("g1");
   });
 
   it("finds titles made only of stopwords", async () => {

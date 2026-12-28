@@ -98,6 +98,61 @@ describe("book search", () => {
     ).toBe(false);
   });
 
+  function brazilian(record: unknown, status = 200) {
+    fetchMock.mockImplementation(async (url) => {
+      const { hostname } = new URL(String(url));
+      if (hostname === "brasilapi.com.br") return reply(status, record);
+      return hostname === "openlibrary.org"
+        ? reply(200, { docs: [] })
+        : reply(200, {
+            items: [{ id: "googlegoogle", volumeInfo: { title: "Do Google" } }],
+          });
+    });
+  }
+  const asked = (host: string) =>
+    fetchMock.mock.calls.filter(([url]) => String(url).includes(host)).length;
+
+  it("asks the CBL for a Brazilian ISBN before Google", async () => {
+    brazilian({
+      title: "Livro brasileiro",
+      authors: ["Autora Teste", "Tradutora Teste"],
+      publisher: "Editora Teste*",
+      year: 2021,
+      page_count: 1,
+      dimensions: { width: 14, height: 21, unit: "CENTIMETER" },
+    });
+    const found = await smartSearch("978-65-5532-026-8");
+    expect(found.works.map((w) => w.main)).toMatchObject([
+      {
+        id: "CBL9786555320268",
+        volumeInfo: { authors: ["Autora Teste"], publisher: "Editora Teste" },
+      },
+    ]);
+    expect(found.works[0].main.volumeInfo.pageCount).toBeUndefined();
+    expect(asked("googleapis")).toBe(0);
+  });
+
+  it("goes on to Google when the CBL has no author or is down", async () => {
+    brazilian({ title: "Sem autor", authors: [] });
+    expect(await smartSearch("9788532530783")).toMatchObject({
+      works: [],
+      google: [{ id: "googlegoogle" }],
+      degraded: false,
+    });
+    brazilian({}, 503);
+    expect(await smartSearch("9786559210572")).toMatchObject({
+      works: [],
+      google: [{ id: "googlegoogle" }],
+    });
+  });
+
+  it("never asks the CBL for a foreign ISBN", async () => {
+    brazilian({ title: "Livro", authors: ["Alguém"] });
+    await smartSearch("9780141036144");
+    expect(asked("brasilapi")).toBe(0);
+    expect(asked("googleapis")).toBe(1);
+  });
+
   it("says when the sources are down instead of finding nothing", async () => {
     fetchMock.mockImplementation(async () => reply(503));
     expect(await smartSearch("um livro qualquer")).toMatchObject({

@@ -88,3 +88,30 @@ describe("syncing a book from Open Library", () => {
     expect(await testDb.work.count()).toBe(0);
   });
 });
+
+describe("syncing a book from the CBL", () => {
+  it("saves the book found by its ISBN", async () => {
+    openLibrary({
+      "/api/isbn/v1/9786559210572": () =>
+        reply(200, {
+          title: "Grande sertão: veredas",
+          authors: ["João Guimarães Rosa"],
+          publisher: "Companhia das Letras",
+          year: 2021,
+          page_count: 584,
+          dimensions: { width: 12.5, height: 18, unit: "CENTIMETER" },
+        }),
+    });
+    await loadBook("CBL9786559210572");
+    expect(
+      await testDb.book.findUnique({ where: { id: "CBL9786559210572" } }),
+    ).toMatchObject({
+      isbn13: "9786559210572",
+      pageCount: 584,
+      publishedDate: "2021",
+      dimensions: "12,5 × 18 cm",
+      coverUrl: null,
+      workId: expect.any(String),
+    });
+  });
+});

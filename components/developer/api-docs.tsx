@@ -176,9 +176,12 @@ export default function ApiDocs() {
       <h2 className={h2}>Dados dos livros</h2>
       <p className={p}>
         Cada livro diz de onde veio em <code className={inline}>source</code>.
-        Livros da Open Library trazem editora, data e capa. Livros que vieram do
-        Google Books trazem só título, autores, ISBN e páginas, por precaução
-        com os termos de uso do Google. Livros cadastrados por leitores vêm com{" "}
+        Livros da Open Library trazem editora, data e capa. Livros da Câmara
+        Brasileira do Livro (
+        <code className={inline}>source: &quot;cbl&quot;</code>) trazem editora
+        e data, sem capa. Livros que vieram do Google Books trazem só título,
+        autores, ISBN e páginas, por precaução com os termos de uso do Google.
+        Livros cadastrados por leitores vêm com{" "}
         <code className={inline}>source: &quot;reader&quot;</code>, trazem
         editora e data e nunca têm capa. Ao exibir, cite a fonte e o Trapiche.
       </p>

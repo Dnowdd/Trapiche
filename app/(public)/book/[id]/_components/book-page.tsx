@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { BookBundle } from "@/lib/queries/book-page";
 import { authorHref } from "@/lib/links";
-import { isOpenLibraryId } from "@/lib/open-library";
+import { isGoogleBook } from "@/lib/book-source";
 import { isManualId } from "@/lib/manual-books";
 import ManualBookEditor from "@/components/books/manual-book-editor";
 import BookHero from "./book-hero";
@@ -194,9 +194,7 @@ export default function BookView({ bundle: b }: { bundle: BookBundle }) {
               language={b.data.languageLabel}
               updated={b.synced}
               admin={
-                b.admin &&
-                (isOpenLibraryId(b.data.book.id) ||
-                  isManualId(b.data.book.id)) ? (
+                b.admin && !isGoogleBook(b.data.book.id) ? (
                   <BookEditor book={b.data.book} />
                 ) : b.ownEdit ? (
                   <ManualBookEditor

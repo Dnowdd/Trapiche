@@ -1,6 +1,7 @@
 import { db } from "../db";
 import { ActionError, UnavailableError } from "../action-error";
 import { ensureBook } from "../books";
+import { findCblBook } from "../cbl";
 import { authorSurname, sameTitle, titleTokens } from "../editions";
 import { editionIdByIsbn, searchOpenLibrary, toIsbn13 } from "../open-library";
 import { fetchVolumes } from "../google-books";
@@ -97,7 +98,7 @@ export async function matchBook(row: Wanted) {
   const noteOutage = (err: unknown) => {
     if (err instanceof UnavailableError) outage = err;
   };
-  // Google Books is only a fallback with a small daily quota: its failures must not hold the queue.
+  // The CBL and Google Books are only fallbacks: their failures must not hold the queue.
   if (row.isbn) {
     const id = await editionIdByIsbn(row.isbn, row.title).catch(noteOutage);
     if (id) return id;
@@ -106,6 +107,9 @@ export async function matchBook(row: Wanted) {
   const open = await searchOpenLibrary(query, 10).catch(noteOutage);
   const hit = bestMatch(open ?? [], row);
   if (hit) return hit;
+  const cbl = row.isbn && (await findCblBook(row.isbn).catch(() => null));
+  const brazilian = cbl && bestMatch([cbl], row);
+  if (brazilian) return brazilian;
   const google = await fetchVolumes(
     row.isbn ? `isbn:${row.isbn}` : query,
     10,

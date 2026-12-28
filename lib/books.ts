@@ -5,12 +5,10 @@ import { bestCover } from "./cover-probe";
 import { linkWork } from "./works";
 import { autoLinkSeries } from "./series";
 import { isManualId } from "./manual-books";
+import { bookSource, isGoogleBook } from "./book-source";
+import { getCblBook } from "./cbl";
 import { coverUrl, getVolume } from "./google-books";
-import {
-  getOpenLibraryBook,
-  isOpenLibraryId,
-  PLACEHOLDER_AUTHOR,
-} from "./open-library";
+import { getOpenLibraryBook, PLACEHOLDER_AUTHOR } from "./open-library";
 import type { Book as BookRow } from "./generated/prisma/client";
 import type { Book as CoverBook, GoogleBooksVolume } from "./types/book";
 
@@ -142,13 +140,14 @@ const OPEN_DATA_STALE_MS = 30 * 86_400_000;
 const GOOGLE_STALE_MS = 86_400_000;
 
 async function fetchRow(id: string) {
-  if (isOpenLibraryId(id)) return getOpenLibraryBook(id);
-  const volume = await getVolume(id);
+  const source = bookSource(id);
+  if (source === "open_library") return getOpenLibraryBook(id);
+  const volume = await (source === "cbl" ? getCblBook(id) : getVolume(id));
   return volume && volumeToRow(volume);
 }
 
 async function syncBook(id: string, persist: boolean) {
-  const openData = isOpenLibraryId(id);
+  const openData = !isGoogleBook(id);
   const staleMs = openData ? OPEN_DATA_STALE_MS : GOOGLE_STALE_MS;
   const cached = await db.book.findUnique({ where: { id } });
   if (!cached && isManualId(id)) return { cached, fresh: null };

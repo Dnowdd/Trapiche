@@ -60,7 +60,7 @@ export default function BookEditor({ book }: { book: BookPageData["book"] }) {
           description={
             manual
               ? "Livro cadastrado por um leitor. Depois de salvar, ele aparece como conferido pela equipe e entra nos buscadores."
-              : "Depois de salvar, o Trapiche para de atualizar esta edição pelo Open Library."
+              : "Depois de salvar, o Trapiche para de atualizar esta edição pela fonte original."
           }
           width={620}
         >
@@ -139,7 +139,7 @@ export default function BookEditor({ book }: { book: BookPageData["book"] }) {
                       () => releaseBookCuration(book.id),
                       () => {
                         setOpen(false);
-                        toast("Voltou a sincronizar com o Open Library.");
+                        toast("Voltou a sincronizar com a fonte original.");
                       },
                     )
                   }

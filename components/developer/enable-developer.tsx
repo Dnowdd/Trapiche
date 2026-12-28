@@ -29,8 +29,8 @@ export default function EnableDeveloper() {
         </li>
         <li>Respeite os limites de requisições e não revenda os dados.</li>
         <li>
-          Ao exibir livros, cite a fonte (Open Library ou Google Books) e o
-          Trapiche.
+          Ao exibir livros, cite a fonte (Open Library, Câmara Brasileira do
+          Livro ou Google Books) e o Trapiche.
         </li>
       </ul>
       <FormError message={error} />
