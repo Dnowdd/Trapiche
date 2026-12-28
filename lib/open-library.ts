@@ -210,6 +210,33 @@ interface OLAuthor {
   photos?: number[];
 }
 
+interface OLAuthorDoc {
+  key: string;
+  name: string;
+  alternate_names?: string[];
+  work_count?: number;
+}
+
+export interface OpenLibraryAuthor {
+  name: string;
+  works: number;
+  keys: string[];
+  aliases: string[];
+}
+
+const namesOf = (d: OLAuthorDoc) =>
+  [d.name, ...(d.alternate_names ?? [])].map(normalize);
+
+function knownAs(d: OLAuthorDoc, query: string) {
+  if (normalize(d.name) === query) return d.name;
+  const alternates = (d.alternate_names ?? []).filter(
+    (n) => normalize(n) === query,
+  );
+  return (
+    alternates.find((n) => /\p{Lu}/u.test(n) && /\p{Ll}/u.test(n)) ?? d.name
+  );
+}
+
 const PT_HINTS =
   /\b(foi|nasceu|escritora?|brasileir[oa]|romances?|obras?|autora?)\b/gi;
 
@@ -237,10 +264,10 @@ function pickBio(raw: string | null) {
 export async function getAuthorProfile(name: string) {
   const params = new URLSearchParams({ q: name, limit: "10" });
   const res = await olFetch<{
-    docs: { key: string; name: string; work_count?: number }[];
+    docs: OLAuthorDoc[];
   }>(`/search/authors.json?${params}`);
   const match = res?.docs
-    .filter((d) => normalize(d.name) === normalize(name))
+    .filter((d) => namesOf(d).includes(normalize(name)))
     .sort((a, b) => (b.work_count ?? 0) - (a.work_count ?? 0))[0];
   if (!match) return null;
   const author = await olFetch<OLAuthor>(`/authors/${match.key}.json`);
@@ -321,11 +348,13 @@ interface OLSearchDoc {
 export async function searchOpenLibrary(
   query: string,
   limit = 20,
+  sort?: "editions",
 ): Promise<GoogleBooksVolume[]> {
   const params = new URLSearchParams({
     q: query,
     lang: "por",
     limit: String(limit),
+    ...(sort && { sort }),
     fields:
       "key,title,author_name,first_publish_year,edition_count,editions,editions.key,editions.title,editions.language,editions.publisher,editions.cover_i,editions.isbn,editions.publish_date",
   });
@@ -360,6 +389,38 @@ export async function searchOpenLibrary(
       } as GoogleBooksVolume,
     ];
   });
+}
+
+export const authorQuery = (author: OpenLibraryAuthor) =>
+  `author_key:(${author.keys.join(" OR ")})`;
+
+export function underOneName(
+  volumes: GoogleBooksVolume[],
+  author: OpenLibraryAuthor,
+): GoogleBooksVolume[] {
+  return volumes.map((v) => ({
+    ...v,
+    volumeInfo: {
+      ...v.volumeInfo,
+      authors: v.volumeInfo.authors?.map((a) =>
+        author.aliases.includes(normalize(a)) ? author.name : a,
+      ),
+    },
+  }));
+}
+
+export async function searchOpenLibraryByAuthor(
+  author: OpenLibraryAuthor,
+  limit = 20,
+) {
+  return underOneName(
+    await searchOpenLibrary(
+      `${authorQuery(author)} language:por`,
+      limit,
+      "editions",
+    ),
+    author,
+  );
 }
 
 export async function searchOpenLibraryPt(query: string, limit = 40) {
@@ -400,19 +461,27 @@ export async function searchOpenLibraryAuthors(query: string, limit = 3) {
     .filter((t) => t.length > 1);
   if (!tokens.length) return [];
   const params = new URLSearchParams({ q: query, limit: "10" });
-  const res = await olFetch<{
-    docs: { name: string; work_count?: number }[];
-  }>(`/search/authors.json?${params}`);
-  const best = new Map<string, { name: string; works: number }>();
-  for (const d of res?.docs ?? []) {
-    const n = normalize(d.name);
-    const works = d.work_count ?? 0;
-    if (works < 2) continue;
-    if (!tokens.every((t) => n.split(" ").some((w) => w.startsWith(t))))
+  const res = await olFetch<{ docs: OLAuthorDoc[] }>(
+    `/search/authors.json?${params}`,
+  );
+  const docs = [...(res?.docs ?? [])].sort(
+    (a, b) => (b.work_count ?? 0) - (a.work_count ?? 0),
+  );
+  const found: OpenLibraryAuthor[] = [];
+  for (const d of docs) {
+    const same = found.find((f) => f.aliases.includes(normalize(d.name)));
+    if (same) {
+      same.keys.push(d.key);
       continue;
-    if ((best.get(n)?.works ?? 0) < works) best.set(n, { name: d.name, works });
+    }
+    const works = d.work_count ?? 0;
+    const name = knownAs(d, normalize(query));
+    const words = normalize(name).split(" ");
+    if (works < 2) continue;
+    if (!tokens.every((t) => words.some((w) => w.startsWith(t)))) continue;
+    found.push({ name, works, keys: [d.key], aliases: namesOf(d) });
   }
-  return [...best.values()].sort((a, b) => b.works - a.works).slice(0, limit);
+  return found.slice(0, limit);
 }
 
 export async function editionIdByIsbn(isbn: string, title: string) {

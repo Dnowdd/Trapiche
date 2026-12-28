@@ -10,6 +10,7 @@ import { sharpCover } from "./cover-url";
 import {
   searchOpenLibrary,
   searchOpenLibraryAuthors,
+  searchOpenLibraryByAuthor,
   searchOpenLibraryPt,
   toIsbn13,
 } from "./open-library";
@@ -19,6 +20,7 @@ import {
   queryMatch,
   sameWork,
   sortEditions,
+  workKey,
   type Work,
 } from "./editions";
 
@@ -140,32 +142,52 @@ export interface SearchOutcome {
   degraded: boolean;
 }
 
+const mostEditions = (works: Work[]) =>
+  Math.max(0, ...works.map((w) => w.main.volumeInfo.workEditions ?? 1));
+
+function putAuthorFirst(works: Work[], byAuthor: GoogleBooksVolume[]) {
+  const own = groupWorks(byAuthor, "");
+  if (!own.length) return { works, isAuthor: false };
+  const keyOf = (w: Work) =>
+    workKey(w.main.volumeInfo.title, w.main.volumeInfo.authors?.[0]);
+  const ownKeys = new Set(own.map(keyOf));
+  const others = works.filter((w) => !ownKeys.has(keyOf(w)));
+  return mostEditions(own) >= mostEditions(others)
+    ? { works: [...own, ...others], isAuthor: true }
+    : { works, isAuthor: false };
+}
+
 export async function smartSearch(
   query: string,
   maxResults = 10,
 ): Promise<SearchOutcome> {
   const q = query.trim();
   const isbn = asIsbn(q);
-  const [openLibrary, authors] = await Promise.all([
+  const authorSearch = isbn ? null : attempt(searchOpenLibraryAuthors(q));
+  const [openLibrary, authors, byAuthor] = await Promise.all([
     attempt(
       isbn ? searchOpenLibrary(`isbn:${isbn}`, 5) : searchOpenLibraryPt(q, 20),
     ),
-    isbn ? null : attempt(searchOpenLibraryAuthors(q)),
+    authorSearch,
+    authorSearch?.then(({ items: [author] }) =>
+      author ? attempt(searchOpenLibraryByAuthor(author)) : null,
+    ),
   ]);
-  const works = groupWorks(openLibrary.items, isbn ? "" : q).slice(
-    0,
-    maxResults,
+  const ranked = putAuthorFirst(
+    groupWorks(openLibrary.items, isbn ? "" : q),
+    byAuthor?.items ?? [],
   );
+  const works = ranked.works.slice(0, maxResults);
   const strong = isbn
     ? works.length > 0
-    : works.some(({ main }) => queryMatch(main, q) >= 4);
+    : ranked.isAuthor || works.some(({ main }) => queryMatch(main, q) >= 4);
   const google = strong
     ? null
     : await attempt(fetchVolumes(isbn ? `isbn:${isbn}` : q, GOOGLE_RESULTS));
   const extras = google?.items.slice(0, GOOGLE_RESULTS) ?? [];
   return {
     works,
-    authors: authors?.items ?? [],
+    authors: (authors?.items ?? []).map(({ name, works }) => ({ name, works })),
     google: extras,
     degraded:
       !works.length &&

@@ -111,4 +111,79 @@ describe("book search", () => {
       degraded: false,
     });
   });
+
+  const doc = (n: number, title: string, author: string, editions: number) => ({
+    key: `/works/OL${n}W`,
+    title,
+    author_name: [author],
+    edition_count: editions,
+    editions: {
+      docs: [{ key: `/books/OL${n}M`, title, isbn: ["9788576573135"] }],
+    },
+  });
+
+  function openLibrary(
+    byAuthor: unknown[],
+    byTitle: unknown[],
+    authors: unknown[] = [],
+  ) {
+    fetchMock.mockImplementation(async (url) => {
+      const u = new URL(String(url));
+      if (u.pathname === "/search/authors.json")
+        return reply(200, { docs: authors });
+      return u.searchParams.get("q")?.startsWith("author_key:")
+        ? reply(200, { docs: byAuthor })
+        : reply(200, { docs: byTitle });
+    });
+  }
+
+  it("puts the books an author wrote before the books about them", async () => {
+    openLibrary(
+      [doc(11, "Mar morto", "Clara Teste", 7)],
+      [doc(12, "Clara Teste", "Outra Pessoa", 1)],
+      [{ key: "OL7A", name: "Clara Teste", work_count: 9 }],
+    );
+    const found = await smartSearch("clara teste");
+    expect(found.works.map((w) => w.main.volumeInfo.title)).toEqual([
+      "Mar morto",
+      "Clara Teste",
+    ]);
+    expect(
+      fetchMock.mock.calls.some(([url]) => String(url).includes("googleapis")),
+    ).toBe(false);
+  });
+
+  it("keeps a famous title ahead of an author with the same name", async () => {
+    openLibrary(
+      [doc(21, "Manual de jardinagem", "Bruxo Famoso", 1)],
+      [doc(22, "Bruxo Famoso", "Escritora Conhecida", 90)],
+      [{ key: "OL8A", name: "Bruxo Famoso", work_count: 9 }],
+    );
+    const found = await smartSearch("bruxo famoso");
+    expect(found.works[0].main.volumeInfo.title).toBe("Bruxo Famoso");
+  });
+
+  it("joins the records of an author known by another name", async () => {
+    openLibrary(
+      [doc(31, "Porto", "Jonas Leal Prado de Faria", 40)],
+      [],
+      [
+        {
+          key: "OL1A",
+          name: "Jonas Leal Prado de Faria",
+          alternate_names: ["JONAS PRADO", "Jonas Prado"],
+          work_count: 351,
+        },
+        { key: "OL2A", name: "Jonas Prado", work_count: 7 },
+      ],
+    );
+    const found = await smartSearch("jonas prado");
+    expect(found.authors).toEqual([{ name: "Jonas Prado", works: 351 }]);
+    expect(found.works[0].main.volumeInfo.authors).toEqual(["Jonas Prado"]);
+    expect(
+      fetchMock.mock.calls.some(([url]) =>
+        String(url).includes("author_key%3A%28OL1A+OR+OL2A%29"),
+      ),
+    ).toBe(true);
+  });
 });

@@ -3,10 +3,13 @@ import { bestCover } from "../cover-probe";
 import { cleanAuthor, groupWorks, normalize, workKey } from "../editions";
 import { searchPages } from "../google-books";
 import {
+  authorQuery,
   findPublisherWorks,
   getAuthorProfile,
   publisherCore,
+  searchOpenLibraryAuthors,
   searchOpenLibraryPt,
+  underOneName,
   withoutOpenLibraryDuplicates,
 } from "../open-library";
 import type { GoogleBooksVolume } from "../types/book";
@@ -85,16 +88,28 @@ export async function getAuthorPage(name: string) {
   const key = squash(name);
   const byName = (v: GoogleBooksVolume) =>
     v.volumeInfo.authors?.some((a) => squash(a) === key) ?? false;
-  const [google, openLibrary] = await Promise.all([
-    optional(
-      searchPages(`inauthor:"${name}"`).then((vols) =>
-        vols.length ? vols : searchPages(name),
-      ),
-      [],
-    ),
-    optional(searchOpenLibraryPt(`author:"${name}"`, 100), []),
-  ]);
+  const known = (await optional(searchOpenLibraryAuthors(name), [])).find(
+    (a) => squash(a.name) === key,
+  );
+  const openLibrary = await optional(
+    known
+      ? searchOpenLibraryPt(authorQuery(known), 100).then((vols) =>
+          underOneName(vols, known),
+        )
+      : searchOpenLibraryPt(`author:"${name}"`, 100),
+    [],
+  );
   const ownOpen = openLibrary.filter(byName);
+  const works = await toWorks(ownOpen);
+  const google =
+    works.length >= GOOGLE_FILL_BELOW
+      ? []
+      : await optional(
+          searchPages(`inauthor:"${name}"`, 1).then((vols) =>
+            vols.length ? vols : searchPages(name, 1),
+          ),
+          [],
+        );
   const ownGoogle = withoutOpenLibraryDuplicates(
     ownOpen,
     google.filter(byName),
@@ -107,7 +122,6 @@ export async function getAuthorPage(name: string) {
       (a) => squash(a) === key,
     ) ?? name,
   );
-  const works = await toWorks(ownOpen);
   const [googleWorks, profile] = await Promise.all([
     googleExtras(ownGoogle, works, canonical),
     optional(getAuthorProfile(canonical), null),
