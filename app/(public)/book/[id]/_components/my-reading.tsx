@@ -12,6 +12,7 @@ import { setReadingFormat } from "@/lib/actions/shelf";
 import { FORMAT_LABEL, type ReadingFormat } from "@/lib/progress";
 import type { EditableSession } from "@/lib/reading-sessions";
 import { cn } from "@/lib/utils";
+import Voyage from "@/components/shared/voyage";
 
 const FORMATS: ReadingFormat[] = ["PRINT", "EBOOK", "AUDIO"];
 
@@ -27,7 +28,7 @@ function FormatSwitch({
     <div
       role="radiogroup"
       aria-label="Formato da leitura"
-      className="inline-flex p-0.75 rounded-[9px] bg-[rgba(255,248,213,0.08)] border border-[rgba(255,248,213,0.12)]"
+      className="inline-flex p-0.75 rounded-full bg-white/10"
     >
       {FORMATS.map((f) => (
         <button
@@ -45,7 +46,7 @@ function FormatSwitch({
             )
           }
           className={cn(
-            "h-7 px-2.5 rounded-[7px] text-[11.5px] font-semibold cursor-pointer transition-colors duration-120 disabled:cursor-wait",
+            "h-7 px-3 rounded-full text-[12px] font-semibold cursor-pointer transition-colors duration-120 disabled:cursor-wait",
             value === f
               ? "bg-(--yellow) text-(--ink)"
               : "text-(--cream-deep) hover:text-(--cream)",
@@ -59,7 +60,7 @@ function FormatSwitch({
 }
 
 const ghost =
-  "text-[12px] font-medium py-2.25 px-3.5 rounded-[7px] bg-transparent border border-[rgba(255,248,213,0.3)] text-(--cream) cursor-pointer transition-[transform,background] duration-100 hover:bg-[rgba(255,248,213,0.05)] hover:-translate-y-px";
+  "text-[14px] font-medium h-11 px-4 rounded-full border border-white/30 text-(--cream) cursor-pointer transition-colors duration-150 hover:bg-white/10";
 
 export default function MyReading({
   data,
@@ -82,40 +83,30 @@ export default function MyReading({
     <>
       {showCard && (
         <section className="mt-10 md:mt-12" data-screen-label="02 Sua leitura">
-          <div className="bg-(--ink-2) text-(--cream) rounded-[18px] p-6 md:py-7 md:px-8 grid gap-8 lg:gap-12 lg:grid-cols-[minmax(0,1fr)_380px]">
-            <div>
+          <div className="deep text-(--cream) rounded-[30px] p-6 md:py-8 md:px-9 grid gap-8 lg:gap-12 lg:grid-cols-[minmax(0,1fr)_340px]">
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="font-mono text-[11px] text-(--cream-deep) tracking-[0.06em] uppercase">
+                <h2 className="m-0 text-[20px] md:text-[24px] font-bold text-(--cream) tracking-[-0.01em]">
                   {v.status === "REREADING" ? "Sua releitura" : "Sua leitura"}
-                </div>
+                </h2>
                 <FormatSwitch
                   bookId={book.id}
                   value={r.format as ReadingFormat}
                 />
               </div>
-              <h3 className="mt-1.5 mb-4 text-[24px] font-bold text-(--yellow) tracking-[-0.015em]">
-                Você está aqui agora
-              </h3>
 
-              <div className="text-[56px] font-extrabold text-(--yellow) leading-none tracking-[-0.03em]">
-                {r.known ? (
-                  <>
-                    {r.progress}
-                    <span className="text-[28px] ml-1 text-(--cream-deep)">
-                      %
-                    </span>
-                  </>
-                ) : (
-                  r.big
-                )}
-              </div>
-              <div className="mt-1.5 font-mono text-[12px] text-(--cream-deep) tracking-[0.04em] flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span>{r.label}</span>
+              <div className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span className="font-display text-[64px] font-extrabold text-(--yellow) leading-none tracking-[-0.03em]">
+                  {r.known ? `${r.progress}%` : r.big}
+                </span>
+                <span className="tabular-nums text-[14px] text-(--cream-deep)">
+                  {r.label}
+                </span>
                 {!r.known && (
                   <button
                     type="button"
                     onClick={() => setModal("progress")}
-                    className="font-sans text-[12px] text-(--yellow) underline underline-offset-2 cursor-pointer hover:text-(--cream)"
+                    className="text-[14px] text-(--yellow) underline underline-offset-2 cursor-pointer hover:text-(--cream)"
                   >
                     {r.format === "AUDIO"
                       ? "Informar duração do audiolivro"
@@ -124,20 +115,55 @@ export default function MyReading({
                 )}
               </div>
               {r.known && (
-                <div className="mt-4 h-2 bg-[rgba(255,231,103,0.15)] rounded-sm overflow-hidden">
-                  <div
-                    className="h-full bg-(--yellow) rounded-sm transition-[width] duration-300"
-                    style={{ width: r.progress + "%" }}
+                <div className="mt-2">
+                  <Voyage
+                    percent={r.progress}
+                    label={`Progresso de ${book.title}`}
+                    tone="deep"
+                    size="lg"
                   />
                 </div>
               )}
 
-              <div className="mt-5.5 flex gap-2 flex-wrap">
+              <p className="m-0 mt-5 text-[14px] leading-normal text-(--cream-deep) [&_strong]:text-(--cream) [&_strong]:font-semibold">
+                {r.started ? (
+                  <>
+                    Desde <strong>{r.started}</strong>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setModal("progress")}
+                    className="underline decoration-dotted underline-offset-4 cursor-pointer hover:text-(--yellow)"
+                  >
+                    Informar quando começou
+                  </button>
+                )}
+                {r.streakDays > 1 && (
+                  <>
+                    , <strong>{r.streakDays} dias seguidos</strong>
+                  </>
+                )}
+                {r.number > 1 && (
+                  <>
+                    , <strong>{r.number}ª vez</strong>
+                  </>
+                )}
+                .
+                {r.expectedDone && (
+                  <>
+                    {" "}
+                    Previsão de terminar: <strong>{r.expectedDone}</strong>.
+                  </>
+                )}
+              </p>
+
+              <div className="mt-6 flex gap-2 flex-wrap">
                 <button
-                  className="text-[13px] font-semibold py-2.25 px-4 rounded-[7px] bg-(--yellow) text-(--ink) cursor-pointer transition-transform duration-100 hover:-translate-y-px"
+                  className="text-[14px] font-semibold h-11 px-5 rounded-full bg-(--yellow) text-(--ink) cursor-pointer transition-transform duration-100 active:scale-[0.97]"
                   onClick={() => setModal("log")}
                 >
-                  + Registrar leitura
+                  Registrar leitura
                 </button>
                 <button className={ghost} onClick={() => setModal("finish")}>
                   Marcar como concluído
@@ -146,59 +172,24 @@ export default function MyReading({
                   Editar progresso
                 </button>
               </div>
-
-              <div className="mt-6 flex gap-x-9 gap-y-4 flex-wrap">
-                {[
-                  {
-                    value: r.started ?? (
-                      <button
-                        type="button"
-                        onClick={() => setModal("progress")}
-                        className="text-(--cream-deep) underline decoration-dotted underline-offset-4 cursor-pointer hover:text-(--yellow)"
-                      >
-                        Não informado
-                      </button>
-                    ),
-                    label: "Começou em",
-                  },
-                  { value: r.expectedDone ?? "—", label: "Previsão" },
-                  {
-                    value: `${r.streakDays} ${r.streakDays === 1 ? "dia" : "dias"}`,
-                    label: "Sequência",
-                  },
-                  ...(r.number > 1
-                    ? [{ value: `${r.number}ª vez`, label: "Releitura" }]
-                    : []),
-                ].map((s) => (
-                  <div className="flex flex-col gap-0.5" key={s.label}>
-                    <span className="text-[18px] font-bold text-(--cream) tracking-[-0.01em]">
-                      {s.value}
-                    </span>
-                    <span className="font-mono text-[10px] text-(--cream-deep) tracking-[0.06em] uppercase">
-                      {s.label}
-                    </span>
-                  </div>
-                ))}
-              </div>
             </div>
 
-            <div className="bg-[rgba(255,248,213,0.06)] border border-[rgba(255,248,213,0.1)] rounded-[10px] py-4 px-4.5 self-start">
-              <div className="font-mono text-[11px] text-(--cream-deep) tracking-[0.06em] uppercase mb-2.5 flex justify-between">
-                <span>Últimas sessões</span>
-                <span>{r.sessionsCount}</span>
-              </div>
+            <div className="self-start min-w-0 max-lg:border-t lg:border-l border-white/15 max-lg:pt-6 lg:pl-9">
+              <h3 className="m-0 mb-2.5 text-[16px] font-semibold text-(--cream)">
+                Últimas sessões
+              </h3>
               {r.sessions.length === 0 ? (
-                <p className="m-0 py-2 text-[12px] text-(--cream-deep) leading-normal">
+                <p className="m-0 py-2 text-[13px] text-(--cream-deep) leading-normal">
                   Nenhuma sessão ainda. Registre sua primeira leitura para ver o
                   ritmo, a previsão e a sequência.
                 </p>
               ) : (
                 r.sessions.map((s) => (
                   <div
-                    className="grid grid-cols-[84px_1fr_auto_auto] gap-2.5 text-[12px] items-center py-1 border-b border-[rgba(255,248,213,0.08)] last:border-b-0"
+                    className="grid grid-cols-[82px_1fr_auto_auto] gap-2 text-[13px] items-center py-1 max-lg:nth-[n+5]:hidden"
                     key={s.id}
                   >
-                    <span className="font-mono text-[10px] text-(--cream-deep) tracking-[0.04em] uppercase">
+                    <span className="tabular-nums text-[12px] text-(--cream-deep) ">
                       {s.date}
                     </span>
                     <span className="text-(--cream) font-medium [&_strong]:text-(--yellow) [&_strong]:font-bold">
@@ -206,11 +197,11 @@ export default function MyReading({
                         s.reached
                       ) : (
                         <>
-                          <strong>{s.pages} pgs</strong> · {s.reached}
+                          <strong>{s.pages} pgs</strong>, {s.reached}
                         </>
                       )}
                     </span>
-                    <span className="text-(--cream-deep) font-mono text-[11px]">
+                    <span className="text-(--cream-deep) tabular-nums text-[12px]">
                       {s.minutes}min
                     </span>
                     <button

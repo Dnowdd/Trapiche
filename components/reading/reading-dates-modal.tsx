@@ -62,7 +62,6 @@ export default function ReadingDatesModal(props: Props) {
     <Modal
       open={open}
       onOpenChange={onOpenChange}
-      eyebrow={editing ? `${props.number}ª leitura` : "Leitura anterior"}
       title={
         editing ? `Datas da leitura de ${title}` : `Quando você leu ${title}?`
       }

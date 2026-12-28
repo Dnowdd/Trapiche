@@ -28,7 +28,7 @@ const LENGTHS: { id: Length; label: string; test: (p: number) => boolean }[] = [
 ];
 
 const select =
-  "h-10 w-full appearance-none rounded-[10px] border-[1.5px] border-[rgba(var(--ink-rgb),0.14)] bg-(--cream-card) px-3 text-[13px] text-(--ink-2) outline-none focus:border-(--ink-3) cursor-pointer";
+  "h-10 w-full appearance-none rounded-[14px] border-[1.5px] border-[rgba(var(--ink-rgb),0.14)] bg-(--cream-card) px-3 text-[14px] text-(--ink-2) outline-none focus:border-(--ink-3) cursor-pointer";
 
 export default function PilePicker({
   items,
@@ -80,7 +80,7 @@ export default function PilePicker({
           setOpen(true);
           setPick(null);
         }}
-        className="inline-flex items-center gap-2 h-9 px-3.5 rounded-[10px] bg-(--ink-2) text-(--yellow) text-[12.5px] font-semibold cursor-pointer hover:bg-(--ink)"
+        className="inline-flex items-center gap-2 h-9 px-3.5 rounded-full bg-(--ink-2) text-(--yellow) text-[13px] font-semibold cursor-pointer hover:bg-(--ink)"
       >
         <Dices size={15} aria-hidden />
         Não sei o que ler
@@ -89,7 +89,6 @@ export default function PilePicker({
         <Modal
           open
           onOpenChange={setOpen}
-          eyebrow={`Sua pilha · ${items.length} ${items.length === 1 ? "livro" : "livros"}`}
           title="Sortear o próximo livro"
           width={520}
         >
@@ -147,7 +146,7 @@ export default function PilePicker({
             </label>
           </div>
 
-          <div className="mt-5 min-h-64 rounded-[16px] border border-dashed border-[rgba(var(--ink-rgb),0.2)] flex items-center justify-center p-5">
+          <div className="mt-5 min-h-64 rounded-[22px] border border-dashed border-[rgba(var(--ink-rgb),0.2)] flex items-center justify-center p-5">
             {pick ? (
               <div
                 key={spin}
@@ -163,15 +162,15 @@ export default function PilePicker({
                 <div className="mt-3 text-[16px] font-bold text-(--ink) leading-tight max-w-80">
                   {pick.book.title}
                 </div>
-                <div className="mt-0.5 text-[12.5px] text-(--ink-4)">
+                <div className="mt-0.5 text-[13px] text-(--ink-4)">
                   {pick.book.author}
-                  {pick.book.pages ? ` · ${pick.book.pages} páginas` : ""}
+                  {pick.book.pages ? `, ${pick.book.pages} páginas` : ""}
                 </div>
               </div>
             ) : (
               <p
                 aria-live="polite"
-                className="m-0 text-[13.5px] text-(--ink-4) text-center max-w-70"
+                className="m-0 text-[14px] text-(--ink-4) text-center max-w-70"
               >
                 {pool.length
                   ? `${pool.length} ${pool.length === 1 ? "livro entra" : "livros entram"} no sorteio.`

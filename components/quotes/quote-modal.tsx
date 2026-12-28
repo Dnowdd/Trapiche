@@ -69,7 +69,7 @@ export default function QuoteModal({
     <Modal
       open={open}
       onOpenChange={onOpenChange}
-      eyebrow={bookTitle}
+      detail={bookTitle}
       title={editing ? "Editar citação" : "Guardar uma citação"}
       description="Aquele trecho que você sublinharia. Copie do jeito que está no livro."
       width={560}
@@ -98,7 +98,7 @@ export default function QuoteModal({
           </FormField>
           <FormField
             label="Sua nota"
-            hint={`Opcional · ${note.length}/${QUOTE_NOTE_MAX}`}
+            hint={`Opcional, ${note.length}/${QUOTE_NOTE_MAX}`}
           >
             <TextInput
               value={note}

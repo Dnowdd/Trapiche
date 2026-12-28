@@ -45,7 +45,6 @@ function SeriesEditor({
     <Modal
       open={open}
       onOpenChange={onOpenChange}
-      eyebrow="Moderação"
       title={filled ? "Editar série" : "Adicionar a uma série"}
       description="Vale para todas as edições desta obra. Se a série já existir com esse nome, o livro entra nela."
     >
@@ -128,7 +127,7 @@ export default function SeriesCard({ series }: { series: BookSeries }) {
         <button
           type="button"
           onClick={() => setEditing(true)}
-          className="w-full h-10 rounded-[12px] border border-dashed border-[rgba(var(--ink-rgb),0.25)] text-[12.5px] text-(--ink-3) hover:bg-(--yellow-soft) cursor-pointer"
+          className="w-full h-10 rounded-[14px] border border-dashed border-[rgba(var(--ink-rgb),0.25)] text-[13px] text-(--ink-3) hover:bg-(--yellow-soft) cursor-pointer"
         >
           + Adicionar a uma série
         </button>
@@ -141,25 +140,25 @@ export default function SeriesCard({ series }: { series: BookSeries }) {
   const progress = series.total ? (series.read / series.total) * 100 : 0;
 
   return (
-    <section className="rounded-[18px] bg-(--ink-2) text-(--cream) p-5 overflow-hidden relative">
+    <section className="rounded-[22px] bg-(--ink-2) text-(--cream) p-5 overflow-hidden relative">
       <div
         aria-hidden
         className="absolute -right-8 -top-10 size-36 rounded-full bg-(--yellow) opacity-[0.08]"
       />
       <div className="relative flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-(--yellow)">
+          <div className="tabular-nums text-[12px] text-(--yellow)">
             {series.current
               ? series.current.position <= series.total &&
                 Number.isInteger(series.current.position)
                 ? `Livro ${fmtPos(series.current.position)} de ${series.total}`
                 : `Livro ${fmtPos(series.current.position)} da série`
-              : `Série · ${series.total} ${series.total === 1 ? "livro" : "livros"}`}
+              : `Série, ${series.total} ${series.total === 1 ? "livro" : "livros"}`}
           </div>
           <Link
             prefetch={false}
             href={`/serie/${series.slug}`}
-            className="mt-1 block text-[17px] font-bold tracking-[-0.01em] leading-tight hover:underline"
+            className="mt-1 block text-[18px] font-bold tracking-[-0.01em] leading-tight hover:underline"
           >
             {series.name}
           </Link>
@@ -168,7 +167,7 @@ export default function SeriesCard({ series }: { series: BookSeries }) {
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="shrink-0 h-7 px-2.5 rounded-lg text-[11px] text-(--cream-deep) hover:bg-[rgba(255,248,213,0.1)] cursor-pointer"
+            className="shrink-0 h-7 px-2.5 rounded-lg text-[12px] text-(--cream-deep) hover:bg-[rgba(255,248,213,0.1)] cursor-pointer"
           >
             Editar
           </button>
@@ -194,7 +193,7 @@ export default function SeriesCard({ series }: { series: BookSeries }) {
               size="sm"
               style={{ width: 44, height: 66 }}
             />
-            <span className="absolute -top-1.5 -left-1.5 min-w-5 h-5 px-1 rounded-full bg-(--cream) text-(--ink) text-[10px] font-bold flex items-center justify-center tabular-nums">
+            <span className="absolute -top-1.5 -left-1.5 min-w-5 h-5 px-1 rounded-full bg-(--cream) text-(--ink) text-[12px] font-bold flex items-center justify-center tabular-nums">
               {fmtPos(item.position)}
             </span>
             {item.status === "READ" && (
@@ -220,11 +219,11 @@ export default function SeriesCard({ series }: { series: BookSeries }) {
 
       {series.read > 0 && (
         <div className="relative mt-4">
-          <div className="flex items-baseline justify-between text-[12px]">
+          <div className="flex items-baseline justify-between text-[13px]">
             <span className="text-(--cream-deep)">
               Você leu {series.read} de {series.total}
             </span>
-            <span className="font-mono text-[10px] text-(--yellow)">
+            <span className="tabular-nums text-[12px] text-(--yellow)">
               {Math.round(progress)}%
             </span>
           </div>
@@ -238,10 +237,10 @@ export default function SeriesCard({ series }: { series: BookSeries }) {
             <Link
               prefetch={false}
               href={`/book/${series.next.book.id}`}
-              className="mt-3 flex items-center gap-2 text-[12.5px] text-(--cream) hover:underline"
+              className="mt-3 flex items-center gap-2 text-[13px] text-(--cream) hover:underline"
             >
               Próximo:{" "}
-              <strong className="truncate">{series.next.book.title}</strong> →
+              <strong className="truncate">{series.next.book.title}</strong>
             </Link>
           )}
         </div>

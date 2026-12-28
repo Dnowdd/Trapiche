@@ -27,7 +27,6 @@ export default function StartModal({
     <Modal
       open
       onOpenChange={(o) => !o && onCancel()}
-      eyebrow={rereading ? "Releitura" : "Lendo agora"}
       title={rereading ? `Voltou a ${title}?` : `Começou a ler ${title}?`}
       description="Quando você começou? É opcional: pode ser só o ano, o mês ou o dia certinho. Deixe em branco se não lembrar."
       width={440}

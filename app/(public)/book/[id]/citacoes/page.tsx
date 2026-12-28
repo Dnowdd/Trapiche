@@ -45,7 +45,7 @@ export default async function QuotesPage({ params, searchParams }: Props) {
       className="bg-(--cream) rounded-[22px] md:rounded-[30px] border-8 md:border-15 border-(--yellow) mx-2 md:mx-3.75 overflow-hidden"
     >
       <div className="pt-7 md:pt-12.5 px-4 sm:px-8 lg:px-18.75 pb-12 md:pb-15 max-w-240">
-        <div className="flex items-center gap-2 font-mono text-[11px] text-(--ink-4) tracking-[0.04em] mb-7 uppercase">
+        <div className="flex items-center gap-2 tabular-nums text-[12px] text-(--ink-4) mb-7 ">
           <Link prefetch={false} href="/" className="hover:text-(--ink-2)">
             Trapiche
           </Link>
@@ -60,10 +60,7 @@ export default async function QuotesPage({ params, searchParams }: Props) {
           <span className="text-(--ink-5)">/</span>
           <span className="text-(--ink-2)">Citações</span>
         </div>
-        <div className="font-mono text-[11px] text-(--ink-4) tracking-[0.06em] uppercase mb-1">
-          Trechos que ficaram
-        </div>
-        <h1 className="m-0 mb-7 text-[34px] font-extrabold tracking-[-0.02em] text-(--ink)">
+        <h1 className="m-0 mb-7 text-[32px] font-extrabold tracking-[-0.02em] text-(--ink)">
           {quotes.total.toLocaleString("pt-BR")}{" "}
           {quotes.total === 1 ? "citação" : "citações"} de {book.title}
         </h1>
@@ -92,7 +89,7 @@ export default async function QuotesPage({ params, searchParams }: Props) {
           </div>
         )}
         {quotes.pages > 1 && (
-          <div className="mt-8 flex items-center justify-between font-mono text-[11px] text-(--ink-3) tracking-[0.04em]">
+          <div className="mt-8 flex items-center justify-between tabular-nums text-[12px] text-(--ink-3) ">
             {page > 1 ? (
               <Link
                 prefetch={false}

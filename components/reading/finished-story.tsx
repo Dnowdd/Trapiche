@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { Download, Share2 } from "lucide-react";
 import Modal from "@/components/shared/modal";
 import { Button, FormActions } from "@/components/shared/form";
 import { toast } from "@/components/shared/toast";
 import { canShareImages, downloadImage, shareImage } from "./share";
+
+const Arrival = dynamic(() => import("./arrival"), { ssr: false });
 
 interface FinishedBook {
   bookId: string;
@@ -28,6 +31,7 @@ function StoryDialog({
   onClose: () => void;
 }) {
   const [image, setImage] = useState<{ blob: Blob; url: string } | null>(null);
+  const [landed, setLanded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const fileName = `trapiche-${handle}-${book.bookId}.png`;
@@ -61,21 +65,20 @@ function StoryDialog({
     <Modal
       open
       onOpenChange={(open) => !open && onClose()}
-      eyebrow="Mais um pra conta"
       title="Conte que você terminou"
       description="A imagem já vem no tamanho dos stories, com a sua nota e o seu @."
       width={420}
     >
-      <div className="mx-auto w-52 sm:w-60 aspect-9/16 rounded-[14px] overflow-hidden bg-[#2b2710] flex items-center justify-center">
-        {image ? (
+      <div className="mx-auto w-52 sm:w-60 aspect-9/16 rounded-[22px] overflow-hidden bg-[#2b2710] flex items-center justify-center">
+        {image && landed ? (
           // eslint-disable-next-line @next/next/no-img-element -- The preview is a local blob, which next/image cannot load.
           <img
             src={image.url}
             alt={`Imagem para compartilhar: terminei de ler ${book.title}`}
-            className="w-full h-full object-cover"
+            className="w-full h-full object-cover animate-[rise_0.45s_ease-out]"
           />
-        ) : failed ? (
-          <div className="px-5 text-center text-[13px] text-[#fff8d5]">
+        ) : failed && landed ? (
+          <div className="px-5 text-center text-[14px] text-[#fff8d5]">
             <p className="m-0">Não deu pra gerar a imagem agora.</p>
             <button
               type="button"
@@ -89,11 +92,9 @@ function StoryDialog({
             </button>
           </div>
         ) : (
-          <span
-            role="status"
-            aria-label="Gerando imagem"
-            className="size-6 rounded-full border-2 border-[#ffe767] border-t-transparent animate-spin"
-          />
+          <div role="status" aria-label="Gerando imagem" className="size-full">
+            <Arrival onLanded={() => setLanded(true)} />
+          </div>
         )}
       </div>
       <FormActions>

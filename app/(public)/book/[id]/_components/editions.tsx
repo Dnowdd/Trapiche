@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import BookCover from "@/components/shared/book-cover";
 import type { BookPageData, EditionItem } from "@/lib/queries/book";
-import { SectionHeader } from "./section-header";
+import Fold from "@/components/shared/fold";
 
 const PREVIEW = 6;
 
@@ -17,7 +17,7 @@ function EditionCard({
 }) {
   const meta = [edition.year, edition.pages ? `${edition.pages} pág.` : null]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
   const body = (
     <>
       <div className="relative">
@@ -27,15 +27,15 @@ function EditionCard({
           style={{ width: "100%", aspectRatio: "2/3" }}
         />
         {current && (
-          <span className="absolute top-1.5 left-1.5 font-mono text-[8px] tracking-[0.06em] uppercase bg-(--yellow) text-(--ink) px-1 py-0.5 rounded-[3px]">
+          <span className="absolute top-1.5 left-1.5 tabular-nums text-[12px] bg-(--yellow) text-(--ink) px-1 py-0.5 rounded-[3px]">
             Esta edição
           </span>
         )}
       </div>
-      <div className="text-[12px] font-semibold text-(--ink-2) leading-tight line-clamp-2">
+      <div className="text-[13px] font-semibold text-(--ink-2) leading-tight line-clamp-2">
         {edition.publisher}
       </div>
-      {meta && <div className="text-[10px] text-(--ink-4) -mt-1">{meta}</div>}
+      {meta && <div className="text-[12px] text-(--ink-4) -mt-1">{meta}</div>}
     </>
   );
 
@@ -75,29 +75,24 @@ export default function Editions({
   const all = [current, ...editions];
 
   return (
-    <section
+    <Fold
       id="edicoes"
-      className="min-w-0 scroll-mt-6"
-      data-screen-label="Edições"
+      title={`${all.length} edições`}
+      small
+      action={
+        all.length > PREVIEW ? (
+          <button
+            type="button"
+            className="text-[13px] max-lg:hidden text-(--ink-3) border-b border-(--ink-4) cursor-pointer hover:text-(--ink)"
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? "Ver menos" : `Ver todas (${all.length})`}
+          </button>
+        ) : null
+      }
     >
-      <SectionHeader
-        eyebrow="Edições"
-        title={`${all.length} edições`}
-        small
-        action={
-          all.length > PREVIEW ? (
-            <button
-              type="button"
-              className="hidden lg:inline text-[12px] text-(--ink-3) border-b border-(--ink-4) cursor-pointer hover:text-(--ink)"
-              onClick={() => setExpanded(!expanded)}
-            >
-              {expanded ? "Ver menos" : `Ver todas (${all.length})`}
-            </button>
-          ) : null
-        }
-      />
       {editions.some((e) => e.fromGoogle) && (
-        <div className="-mt-2 mb-3 flex items-center gap-2 text-[11px] text-(--ink-4)">
+        <div className="-mt-2 mb-3 flex items-center gap-2 text-[12px] text-(--ink-4)">
           Algumas edições via
           {/* eslint-disable-next-line @next/next/no-img-element -- Google's branding rules require the unaltered official badge. */}
           <img
@@ -122,6 +117,6 @@ export default function Editions({
           </div>
         ))}
       </div>
-    </section>
+    </Fold>
   );
 }

@@ -137,7 +137,7 @@ export default function LogSessionModal({
     <Modal
       open={open}
       onOpenChange={onOpenChange}
-      eyebrow={session ? book?.title : "Diário"}
+      detail={session ? book?.title : undefined}
       title={session ? "Editar registro" : "Registrar leitura"}
       description={
         session
@@ -160,7 +160,7 @@ export default function LogSessionModal({
               <select
                 value={book?.id}
                 onChange={(e) => setBookId(e.target.value)}
-                className="w-full h-11 rounded-[10px] border-[1.5px] border-[rgba(var(--ink-rgb),0.14)] bg-(--cream-card) px-3 text-[14px] text-(--ink-2) outline-none focus:border-(--ink-3)"
+                className="w-full h-11 rounded-[14px] border-[1.5px] border-[rgba(var(--ink-rgb),0.14)] bg-(--cream-card) px-3 text-[14px] text-(--ink-2) outline-none focus:border-(--ink-3)"
               >
                 {books.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -205,7 +205,7 @@ export default function LogSessionModal({
                 label="Parei na página"
                 hint={
                   book?.pageCount
-                    ? `de ${book.pageCount}${pagesRead ? ` · +${pagesRead} pgs` : ""}`
+                    ? `de ${book.pageCount}${pagesRead ? `, +${pagesRead} pgs` : ""}`
                     : pagesRead
                       ? `+${pagesRead} pgs`
                       : undefined

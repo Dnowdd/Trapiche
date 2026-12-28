@@ -79,8 +79,8 @@ export default function ReviewCard({
     comment.run(() => deleteReviewComment(id), load, toast);
 
   return (
-    <article className="bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.07)] rounded-[18px] py-5.5 px-6.5">
-      <div className="flex items-center gap-3.5 mb-3">
+    <article className="pt-4 pb-5 border-b border-[rgba(var(--ink-rgb),0.12)] last:border-b-0">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-3">
         <Link prefetch={false} href={`/u/${r.handle}`} className="shrink-0">
           <Avatar
             name={r.user}
@@ -97,25 +97,25 @@ export default function ReviewCard({
           >
             {r.user}
           </Link>
-          <div className="text-[11px] text-(--ink-4) font-mono tracking-[0.04em]">
+          <div className="text-[12px] text-(--ink-4) tabular-nums ">
             @{r.handle}
           </div>
         </div>
         <div className="text-[16px] text-(--ink-2) tracking-[-1px]">
           <Stars value={r.stars} />
         </div>
-        <div className="font-mono text-[10px] text-(--ink-4) tracking-[0.04em] uppercase">
+        <div className="tabular-nums text-[12px] text-(--ink-4) ">
           {r.date}
-          {r.edition && ` · sobre a edição ${r.edition}`}
+          {r.edition && `, sobre a edição ${r.edition}`}
         </div>
       </div>
       <SpoilerText
         spoiler={r.spoiler}
-        className="text-[14px] leading-[1.6] text-(--ink-3) text-pretty m-0 mb-3.5 whitespace-pre-line"
+        className="max-w-[68ch] text-[16px] leading-[1.6] text-(--ink-2) text-pretty m-0 mb-3.5 whitespace-pre-line"
       >
         {r.text}
       </SpoilerText>
-      <div className="pt-3 border-t border-(--rule) flex items-center gap-4.5 font-mono text-[11px] text-(--ink-4) tracking-[0.04em] [&_strong]:text-(--ink-2) [&_strong]:font-['Inter',sans-serif]">
+      <div className="flex items-center gap-4.5 tabular-nums text-[12px] text-(--ink-4) [&_strong]:text-(--ink-2)">
         <button
           type="button"
           aria-pressed={liked.on}
@@ -137,10 +137,10 @@ export default function ReviewCard({
           className="inline-flex items-center gap-1 cursor-pointer hover:text-(--ink-2) aria-pressed:text-(--ink) disabled:cursor-default"
         >
           <Heart
-            className="w-3.5 h-3.5"
+            className="w-4 h-4 in-aria-pressed:animate-[pop_0.35s_ease-out]"
             fill={liked.on ? "currentColor" : "none"}
           />{" "}
-          <strong>{liked.count}</strong>
+          {liked.count > 0 && <strong>{liked.count}</strong>}
         </button>
         <button
           type="button"
@@ -149,8 +149,8 @@ export default function ReviewCard({
           onClick={toggleComments}
           className="inline-flex items-center gap-1 cursor-pointer hover:text-(--ink-2)"
         >
-          <MessageCircle className="w-3.5 h-3.5" />{" "}
-          <strong>{r.comments}</strong>
+          <MessageCircle className="w-4 h-4" />{" "}
+          {r.comments > 0 && <strong>{r.comments}</strong>}
         </button>
         {r.days != null && (
           <span className="ml-auto">
@@ -173,9 +173,9 @@ export default function ReviewCard({
       {open && (
         <div className="mt-4 pt-4 border-t border-(--rule)">
           {comments === null ? (
-            <div className="text-[12px] text-(--ink-4)">Carregando…</div>
+            <div className="text-[13px] text-(--ink-4)">Carregando…</div>
           ) : comments.length === 0 ? (
-            <div className="text-[12px] text-(--ink-4) mb-3">
+            <div className="text-[13px] text-(--ink-4) mb-3">
               Nenhum comentário ainda.
             </div>
           ) : (
@@ -195,15 +195,15 @@ export default function ReviewCard({
                     />
                   </Link>
                   <div className="flex-1 min-w-0">
-                    <div className="text-[12px] text-(--ink-4)">
+                    <div className="text-[13px] text-(--ink-4)">
                       <Link
                         prefetch={false}
                         href={`/u/${c.handle}`}
                         className="font-semibold text-(--ink-2) hover:underline"
                       >
                         {c.user}
-                      </Link>{" "}
-                      · {c.date}
+                      </Link>
+                      , {c.date}
                       {c.canDelete && (
                         <button
                           type="button"
@@ -224,7 +224,7 @@ export default function ReviewCard({
                         </button>
                       )}
                     </div>
-                    <p className="m-0 mt-0.5 text-[13px] text-(--ink-3) leading-normal whitespace-pre-line">
+                    <p className="m-0 mt-0.5 text-[14px] text-(--ink-3) leading-normal whitespace-pre-line">
                       {c.text}
                     </p>
                   </div>
@@ -235,13 +235,13 @@ export default function ReviewCard({
           {loggedIn ? (
             <form onSubmit={submit} className="flex flex-col gap-2">
               {comment.error && (
-                <div className="text-[12px] text-red-700">{comment.error}</div>
+                <div className="text-[13px] text-red-700">{comment.error}</div>
               )}
               <TextArea
                 value={text}
                 maxLength={1000}
                 placeholder="Escreva um comentário…"
-                className="min-h-16 text-[13px]"
+                className="min-h-16 text-[14px]"
                 onChange={(e) => setText(e.target.value)}
               />
               <div className="flex justify-end">
@@ -259,7 +259,7 @@ export default function ReviewCard({
             <Link
               prefetch={false}
               href={loginHref(pathname)}
-              className="text-[12px] text-(--ink-3) border-b border-(--ink-4)"
+              className="text-[13px] text-(--ink-3) border-b border-(--ink-4)"
             >
               Entre para comentar
             </Link>

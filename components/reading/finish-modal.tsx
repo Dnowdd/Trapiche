@@ -84,7 +84,6 @@ export default function FinishModal({
     <Modal
       open={open}
       onOpenChange={onOpenChange}
-      eyebrow="Leitura concluída"
       title={`Terminou ${title}?`}
       description="Tudo aqui é opcional. Nas datas, preencha só o que lembrar: o ano, o mês ou o dia certinho."
       width={560}
@@ -106,7 +105,7 @@ export default function FinishModal({
           />
         </div>
         <div className="mb-4">
-          <span className="block font-mono text-[10px] text-(--ink-3) tracking-[0.06em] uppercase mb-1.5">
+          <span className="block tabular-nums text-[12px] text-(--ink-3) mb-1.5">
             Sua nota
           </span>
           <StarPicker
@@ -130,7 +129,7 @@ export default function FinishModal({
           />
         </FormField>
         {text.trim() && (
-          <label className="flex items-center gap-2 -mt-1 mb-4 text-[13px] text-(--ink-2) cursor-pointer select-none">
+          <label className="flex items-center gap-2 -mt-1 mb-4 text-[14px] text-(--ink-2) cursor-pointer select-none">
             <input
               type="checkbox"
               checked={spoiler}

@@ -70,7 +70,7 @@ function TagRow({ tag }: { tag: Tag }) {
           onChange={(e) => setName(e.target.value)}
           className="h-10 flex-1"
         />
-        <span className="font-mono text-[10px] text-(--ink-4) w-14 text-right shrink-0">
+        <span className="tabular-nums text-[12px] text-(--ink-4) w-14 text-right shrink-0">
           {tag.count} {tag.count === 1 ? "livro" : "livros"}
         </span>
         <button
@@ -96,7 +96,7 @@ function TagRow({ tag }: { tag: Tag }) {
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <ColorPicker value={color} onChange={setColor} />
-        <label className="flex items-center gap-2 text-[12.5px] text-(--ink-3) cursor-pointer">
+        <label className="flex items-center gap-2 text-[13px] text-(--ink-3) cursor-pointer">
           <input
             type="checkbox"
             checked={isPrivate}
@@ -109,7 +109,7 @@ function TagRow({ tag }: { tag: Tag }) {
           <Button
             type="button"
             loading={pending}
-            className="h-8 text-[12px]"
+            className="h-8 text-[13px]"
             onClick={() =>
               run(
                 () => updateTag(tag.id, { name, color, private: isPrivate }),
@@ -138,7 +138,7 @@ export default function ManageTags({ tags }: { tags: Tag[] }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[12px] text-(--ink-3) hover:bg-(--yellow-soft) hover:text-(--ink-2) cursor-pointer"
+        className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[13px] text-(--ink-3) hover:bg-(--yellow-soft) hover:text-(--ink-2) cursor-pointer"
       >
         <Settings2 size={13} />
         {tags.length ? "Gerenciar" : "Criar tags"}
@@ -147,7 +147,6 @@ export default function ManageTags({ tags }: { tags: Tag[] }) {
         <Modal
           open
           onOpenChange={setOpen}
-          eyebrow="Estante"
           title="Suas tags"
           description="Prateleiras do seu jeito. Marque um livro com uma tag na página dele."
           width={560}
@@ -163,7 +162,7 @@ export default function ManageTags({ tags }: { tags: Tag[] }) {
                 },
               );
             }}
-            className="rounded-[14px] bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.1)] p-4"
+            className="rounded-[22px] bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.1)] p-4"
           >
             <FormError message={error} />
             <div className="flex gap-2.5">

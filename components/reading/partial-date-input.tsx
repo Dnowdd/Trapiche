@@ -123,13 +123,13 @@ export default function PartialDateInput({
       <div className="flex items-center justify-between mb-1">
         <label
           htmlFor={id}
-          className="font-mono text-[10px] text-(--ink-3) tracking-[0.06em] uppercase"
+          className="tabular-nums text-[12px] text-(--ink-3) "
         >
           {label}
         </label>
         <button
           type="button"
-          className="text-[11px] text-(--ink-3) hover:text-(--ink) cursor-pointer"
+          className="text-[12px] text-(--ink-3) hover:text-(--ink) cursor-pointer"
           onClick={() => set(digitsFromValue(today))}
         >
           Hoje
@@ -168,7 +168,7 @@ export default function PartialDateInput({
       <div
         id={`${id}-hint`}
         className={cn(
-          "mt-1.5 text-[11px] leading-normal",
+          "mt-1.5 text-[12px] leading-normal",
           invalid || future ? "text-(--danger)" : "text-(--ink-4)",
         )}
       >

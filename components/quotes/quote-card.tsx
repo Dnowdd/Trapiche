@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import QuoteModal from "./quote-modal";
 
 const iconBtn =
-  "h-8 px-2.5 rounded-lg inline-flex items-center gap-1.5 text-[12px] text-(--ink-4) hover:text-(--ink-2) hover:bg-[rgba(var(--ink-rgb),0.06)] cursor-pointer";
+  "h-8 px-2.5 rounded-lg inline-flex items-center gap-1.5 text-[13px] text-(--ink-4) hover:text-(--ink-2) hover:bg-[rgba(var(--ink-rgb),0.06)] cursor-pointer";
 
 export default function QuoteCard({
   quote,
@@ -47,7 +47,7 @@ export default function QuoteCard({
       className={cn(
         "relative m-0 flex gap-4",
         tone === "card" &&
-          "rounded-[16px] border border-[rgba(var(--ink-rgb),0.09)] bg-(--cream-card) px-5 sm:px-6 pt-6 pb-4",
+          "rounded-[22px] border border-[rgba(var(--ink-rgb),0.09)] bg-(--cream-card) px-5 sm:px-6 pt-6 pb-4",
       )}
     >
       {book && (
@@ -60,17 +60,9 @@ export default function QuoteCard({
         </Link>
       )}
       <div className="min-w-0 flex-1">
-        {!book && (
-          <span
-            aria-hidden
-            className="absolute -top-1 left-4 font-serif text-[64px] leading-none text-(--yellow-deep) select-none pointer-events-none"
-          >
-            “
-          </span>
-        )}
         <blockquote
           className={cn(
-            "relative m-0 font-serif italic text-[16.5px] sm:text-[17.5px] leading-[1.6] text-(--ink-2) whitespace-pre-line",
+            "relative m-0 font-display font-medium text-[18px] sm:text-[20px] leading-[1.5] text-(--ink-2) whitespace-pre-line",
             !expanded && "line-clamp-6",
           )}
         >
@@ -80,13 +72,13 @@ export default function QuoteCard({
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className="mt-1 text-[12px] text-(--ink-3) border-b border-(--ink-4) pb-px cursor-pointer hover:text-(--ink)"
+            className="mt-1 text-[13px] text-(--ink-3) border-b border-(--ink-4) pb-px cursor-pointer hover:text-(--ink)"
           >
             {expanded ? "Mostrar menos" : "Ler tudo"}
           </button>
         )}
         {quote.note && (
-          <p className="m-0 mt-3 text-[13px] text-(--ink-3) leading-normal border-l-2 border-(--yellow-deep) pl-3">
+          <p className="m-0 mt-3 text-[14px] text-(--ink-3) leading-normal border-l-2 border-(--yellow-deep) pl-3">
             {quote.note}
           </p>
         )}
@@ -102,7 +94,7 @@ export default function QuoteCard({
                 image={quote.user.image}
                 size={24}
               />
-              <span className="text-[12.5px] font-semibold text-(--ink-2) group-hover:underline truncate">
+              <span className="text-[13px] font-semibold text-(--ink-2) group-hover:underline truncate">
                 {quote.user.name}
               </span>
             </Link>
@@ -111,22 +103,22 @@ export default function QuoteCard({
             <Link
               prefetch={false}
               href={`/book/${book.id}`}
-              className="text-[12.5px] font-semibold text-(--ink-2) hover:underline truncate"
+              className="text-[13px] font-semibold text-(--ink-2) hover:underline truncate"
             >
               {book.title}
             </Link>
           )}
-          <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-(--ink-4)">
-            {quote.page ? `p. ${quote.page} · ` : ""}
+          <span className="tabular-nums text-[12px] text-(--ink-4)">
+            {quote.page ? `p. ${quote.page}, ` : ""}
             {quote.when}
           </span>
           {quote.private && (
-            <span className="font-mono text-[9.5px] uppercase tracking-[0.06em] px-1.5 py-0.5 rounded bg-[rgba(var(--ink-rgb),0.07)] text-(--ink-3)">
+            <span className="tabular-nums text-[12px] px-1.5 py-0.5 rounded bg-[rgba(var(--ink-rgb),0.07)] text-(--ink-3)">
               Só para mim
             </span>
           )}
           {quote.hidden && (
-            <span className="font-mono text-[9.5px] uppercase tracking-[0.06em] px-1.5 py-0.5 rounded bg-[rgba(154,74,42,0.1)] text-(--danger)">
+            <span className="tabular-nums text-[12px] px-1.5 py-0.5 rounded bg-[rgba(154,74,42,0.1)] text-(--danger)">
               Oculta pela moderação
             </span>
           )}

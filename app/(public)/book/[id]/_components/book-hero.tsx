@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import BookCover from "@/components/shared/book-cover";
+import CoverMorph from "@/components/shared/cover-morph";
 import { toast } from "@/components/shared/toast";
 import StartModal from "@/components/reading/start-modal";
 import FinishModal from "@/components/reading/finish-modal";
@@ -59,10 +60,10 @@ const STATUSES: { id: Status; label: string }[] = [
 ];
 
 const menuItem =
-  "gap-2.5 cursor-pointer px-3 py-2 text-[13px] text-(--ink-2) rounded-[8px] focus:bg-[rgba(var(--ink-rgb),0.06)] focus:text-(--ink-2)";
+  "gap-2.5 cursor-pointer px-3 py-2 text-[14px] text-(--ink-2) rounded-[8px] focus:bg-[rgba(var(--ink-rgb),0.06)] focus:text-(--ink-2)";
 
 const iconButton =
-  "w-10 h-10 rounded-[10px] border flex items-center justify-center cursor-pointer transition-[background,color,border-color] duration-120 disabled:cursor-wait";
+  "w-10 h-10 rounded-full border flex items-center justify-center cursor-pointer transition-[background,color,border-color] duration-120 disabled:cursor-wait";
 
 function iconButtonState(active: boolean) {
   return active
@@ -156,32 +157,34 @@ export default function BookHero({ data, today, children }: BookHeroProps) {
       data-screen-label="01 Book hero"
     >
       <div className="w-50 mx-auto md:w-full">
-        <BookCover
-          book={book.cover}
-          size="lg"
-          loading="eager"
-          sizes="(max-width: 768px) 200px, 280px"
-          style={{
-            width: "100%",
-            aspectRatio: "2/3",
-            borderRadius: 6,
-            boxShadow:
-              "0 30px 50px -28px rgba(var(--shadow-rgb),0.55), 0 8px 16px -8px rgba(var(--shadow-rgb),0.25)",
-            padding: "24px 20px",
-          }}
-        />
+        <CoverMorph id={book.id}>
+          <BookCover
+            book={book.cover}
+            size="lg"
+            loading="eager"
+            sizes="(max-width: 768px) 200px, 280px"
+            style={{
+              width: "100%",
+              aspectRatio: "2/3",
+              borderRadius: 6,
+              boxShadow:
+                "0 30px 50px -28px rgba(var(--shadow-rgb),0.55), 0 8px 16px -8px rgba(var(--shadow-rgb),0.25)",
+              padding: "24px 20px",
+            }}
+          />
+        </CoverMorph>
       </div>
 
       <div className="flex flex-col min-w-0">
-        <h1 className="m-0 text-[34px] md:text-[42px] lg:text-[50px] font-extrabold tracking-[-0.025em] leading-[1.02] text-(--ink) text-balance">
+        <h1 className="m-0 text-[32px] md:text-[40px] lg:text-[52px] font-extrabold tracking-[-0.025em] leading-[1.02] text-(--ink) text-balance">
           {book.title}
         </h1>
         {book.subtitle && (
-          <p className="m-0 mt-2 text-[17px] text-(--ink-3) leading-snug">
+          <p className="m-0 mt-2 text-[18px] text-(--ink-3) leading-snug">
             {book.subtitle}
           </p>
         )}
-        <div className="mt-3 text-[17px] text-(--ink-3)">
+        <div className="mt-3 text-[18px] text-(--ink-3)">
           por{" "}
           {book.authors.length ? (
             book.authors.map((a, i) => (
@@ -208,11 +211,11 @@ export default function BookHero({ data, today, children }: BookHeroProps) {
             href="#avaliacoes"
             className="mt-4 self-start flex items-center gap-2.5 group"
           >
-            <span className="text-[22px] font-extrabold text-(--ink) tracking-[-0.02em] leading-none">
+            <span className="font-display text-[24px] font-extrabold text-(--ink) tracking-normal leading-none">
               {average.toFixed(1).replace(".", ",")}
             </span>
             <Stars value={average} className="text-[16px]" />
-            <span className="text-[12px] text-(--ink-4) group-hover:text-(--ink-2)">
+            <span className="text-[13px] text-(--ink-4) group-hover:text-(--ink-2)">
               {showGoogle
                 ? `${(book.googleRatingsCount ?? 0).toLocaleString("pt-BR")} no Google Books`
                 : `${rating.count.toLocaleString("pt-BR")} ${rating.count === 1 ? "avaliação" : "avaliações"}`}
@@ -225,7 +228,7 @@ export default function BookHero({ data, today, children }: BookHeroProps) {
             <DropdownMenu>
               <DropdownMenuTrigger
                 disabled={pending}
-                className="h-10 pl-3.5 pr-3 rounded-[10px] bg-(--ink-2) text-(--yellow) text-[13px] font-semibold inline-flex items-center gap-2 cursor-pointer outline-none disabled:cursor-wait"
+                className="h-10 pl-3.5 pr-3 rounded-full bg-(--ink-2) text-(--yellow) text-[14px] font-semibold inline-flex items-center gap-2 cursor-pointer outline-none disabled:cursor-wait"
               >
                 {pending ? (
                   <span className="w-3.5 h-3.5 rounded-full border-2 border-current border-t-transparent animate-spin" />
@@ -247,11 +250,11 @@ export default function BookHero({ data, today, children }: BookHeroProps) {
               />
             </DropdownMenu>
           ) : (
-            <div className="inline-flex h-10 rounded-[10px] bg-(--yellow) border border-(--yellow-deep) text-(--ink) overflow-hidden">
+            <div className="inline-flex h-10 rounded-[14px] bg-(--yellow) border border-(--yellow-deep) text-(--ink) overflow-hidden">
               <button
                 type="button"
                 disabled={pending}
-                className="pl-4 pr-3.5 text-[13px] font-semibold cursor-pointer hover:bg-(--yellow-deep) disabled:cursor-wait inline-flex items-center gap-2"
+                className="pl-4 pr-3.5 text-[14px] font-semibold cursor-pointer hover:bg-(--yellow-deep) disabled:cursor-wait inline-flex items-center gap-2"
                 onClick={() => chooseStatus("WANT")}
               >
                 {pending && (
@@ -295,7 +298,7 @@ export default function BookHero({ data, today, children }: BookHeroProps) {
             )}
           >
             <Heart
-              className="w-4 h-4"
+              className="w-4 h-4 in-aria-pressed:animate-[pop_0.35s_ease-out]"
               fill={opt.liked ? "currentColor" : "none"}
             />
           </button>
@@ -320,7 +323,7 @@ export default function BookHero({ data, today, children }: BookHeroProps) {
             )}
           >
             <Star
-              className="w-4 h-4"
+              className="w-4 h-4 in-aria-pressed:animate-[pop_0.35s_ease-out]"
               fill={opt.favorite ? "currentColor" : "none"}
             />
           </button>
@@ -345,7 +348,7 @@ export default function BookHero({ data, today, children }: BookHeroProps) {
         </div>
 
         {viewer && viewer.otherEditions.length > 0 && (
-          <div className="mt-4 text-[13px] text-(--ink-3) bg-(--yellow-soft) border border-(--yellow-deep) rounded-[10px] py-2.5 px-3.5 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 justify-between">
+          <div className="mt-4 text-[14px] text-(--ink-3) bg-(--yellow-soft) border border-(--yellow-deep) rounded-[14px] py-2.5 px-3.5 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 justify-between">
             <span>
               Você tem outra edição deste livro na estante:{" "}
               {viewer.otherEditions.map((o, i) => (
@@ -358,7 +361,7 @@ export default function BookHero({ data, today, children }: BookHeroProps) {
                   >
                     {STATUSES.find((x) => x.id === o.status)?.label ??
                       "Na estante"}
-                    {o.label ? ` · ${o.label}` : ""}
+                    {o.label ? `, ${o.label}` : ""}
                   </Link>
                 </span>
               ))}
@@ -367,7 +370,7 @@ export default function BookHero({ data, today, children }: BookHeroProps) {
               <button
                 type="button"
                 disabled={pending}
-                className="shrink-0 self-start sm:self-auto h-8 px-3 rounded-lg bg-(--ink-2) text-(--yellow) text-[12px] font-semibold cursor-pointer disabled:cursor-wait"
+                className="shrink-0 self-start sm:self-auto h-8 px-3 rounded-full bg-(--ink-2) text-(--yellow) text-[13px] font-semibold cursor-pointer disabled:cursor-wait"
                 onClick={() => {
                   if (
                     !window.confirm(
@@ -389,17 +392,14 @@ export default function BookHero({ data, today, children }: BookHeroProps) {
         )}
 
         {(facts.length > 0 || categories.length > 0) && (
-          <div className="mt-6 flex flex-wrap items-center gap-x-2.5 gap-y-2 text-[13px] text-(--ink-3)">
+          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[14px] text-(--ink-3)">
             {facts.map((f, i) => (
-              <span key={i} className="flex items-center gap-2.5">
-                {i > 0 && <span className="text-(--ink-5)">·</span>}
-                {f}
-              </span>
+              <span key={i}>{f}</span>
             ))}
             {categories.map((c) => (
               <span
                 key={c}
-                className="text-[11px] font-medium bg-(--yellow-soft) text-(--ink-2) border border-(--yellow-deep) py-0.5 px-2 rounded-md"
+                className="text-[12px] font-medium bg-(--yellow-soft) text-(--ink-2) border border-(--yellow-deep) py-0.5 px-2 rounded-md"
               >
                 {c}
               </span>
@@ -487,7 +487,7 @@ function StatusMenu({
   return (
     <DropdownMenuContent
       align="start"
-      className="w-auto min-w-48 p-1.5 rounded-[12px] bg-(--cream) border border-[rgba(var(--ink-rgb),0.10)] shadow-[0_16px_40px_-8px_rgba(var(--shadow-rgb),0.22),0_2px_8px_-2px_rgba(var(--shadow-rgb),0.10)]"
+      className="w-auto min-w-48 p-1.5 rounded-[14px] bg-(--cream) border border-[rgba(var(--ink-rgb),0.10)] shadow-[0_16px_40px_-8px_rgba(var(--shadow-rgb),0.22),0_2px_8px_-2px_rgba(var(--shadow-rgb),0.10)]"
     >
       {current === "READ" && onReadAgain && (
         <>

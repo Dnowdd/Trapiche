@@ -3,7 +3,7 @@ import { publisherHref } from "@/lib/links";
 import { fmtPublished } from "@/lib/books";
 import { bookSource } from "@/lib/book-source";
 import type { BookPageData } from "@/lib/queries/book";
-import { SectionHeader } from "./section-header";
+import Fold from "@/components/shared/fold";
 
 export default function TechDetails({
   book,
@@ -36,7 +36,7 @@ export default function TechDetails({
       <Link
         prefetch={false}
         href={`/suporte/novo?livro=${encodeURIComponent(book.id)}`}
-        className="text-[12px] text-(--ink-3) border-b border-(--ink-4) pb-px hover:text-(--ink)"
+        className="text-[13px] text-(--ink-3) border-b border-(--ink-4) pb-px hover:text-(--ink)"
       >
         Dados errados? Avise a gente
       </Link>
@@ -46,27 +46,25 @@ export default function TechDetails({
 
   if (rows.length === 0 && source !== "reader")
     return (
-      <section data-screen-label="Ficha técnica">
-        <SectionHeader eyebrow="Ficha técnica" title="Esta edição" small />
+      <Fold title="Esta edição" small>
         {report}
-      </section>
+      </Fold>
     );
 
   return (
-    <section data-screen-label="Ficha técnica">
-      <SectionHeader eyebrow="Ficha técnica" title="Esta edição" small />
+    <Fold title="Esta edição" small>
       {rows.length > 0 && (
-        <dl className="m-0 bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.07)] rounded-[14px] px-5 py-1 grid sm:grid-cols-2 sm:gap-x-10">
+        <dl className="m-0 grid">
           {rows.map((r) => (
             <div
               key={r.label}
-              className="flex justify-between gap-4 py-2.5 border-b border-(--rule) last:border-b-0 sm:[&:nth-last-child(2):nth-child(odd)]:border-b-0"
+              className="flex justify-between gap-4 py-2.5 border-b border-(--rule) last:border-b-0"
             >
-              <dt className="text-[12px] text-(--ink-4) shrink-0">{r.label}</dt>
+              <dt className="text-[13px] text-(--ink-4) shrink-0">{r.label}</dt>
               <dd
                 className={[
                   "m-0 text-right text-(--ink-2) font-medium min-w-0 break-words",
-                  r.mono ? "font-mono text-[12px]" : "text-[13px]",
+                  r.mono ? "tabular-nums text-[13px]" : "text-[14px]",
                 ].join(" ")}
               >
                 {"href" in r && r.href ? (
@@ -86,17 +84,17 @@ export default function TechDetails({
         </dl>
       )}
       {source === "reader" ? (
-        <div className="mt-2 text-[11px] text-(--ink-5)">
+        <div className="mt-2 text-[12px] text-(--ink-5)">
           {book.curatedAt
             ? "Cadastrado por um leitor e conferido pela equipe"
             : "Cadastrado por um leitor. Os dados ainda não foram conferidos pela equipe."}
         </div>
       ) : source === "cbl" ? (
-        <div className="mt-2 text-[11px] text-(--ink-5)">
-          Via Câmara Brasileira do Livro · atualizado em {updated}
+        <div className="mt-2 text-[12px] text-(--ink-5)">
+          Via Câmara Brasileira do Livro, atualizado em {updated}
         </div>
       ) : source === "open_library" ? (
-        <div className="mt-2 text-[11px] text-(--ink-5)">
+        <div className="mt-2 text-[12px] text-(--ink-5)">
           Via{" "}
           <a
             href={`https://openlibrary.org/books/${book.id}`}
@@ -105,11 +103,11 @@ export default function TechDetails({
             className="underline underline-offset-2 hover:text-(--ink-3)"
           >
             Open Library
-          </a>{" "}
-          · atualizado em {updated}
+          </a>
+          , atualizado em {updated}
         </div>
       ) : (
-        <div className="mt-2 flex items-center gap-3 text-[11px] text-(--ink-5)">
+        <div className="mt-2 flex items-center gap-3 text-[12px] text-(--ink-5)">
           {/* eslint-disable-next-line @next/next/no-img-element -- Google's branding rules require the unaltered official badge. */}
           <img
             src="/powered-by-google.png"
@@ -129,6 +127,6 @@ export default function TechDetails({
         </div>
       )}
       {report}
-    </section>
+    </Fold>
   );
 }

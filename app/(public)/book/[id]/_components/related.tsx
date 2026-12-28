@@ -16,13 +16,12 @@ export default function Related({ books }: { books: Book[] }) {
   return (
     <section data-screen-label="08 Relacionados">
       <SectionHeader
-        eyebrow="Leituras vizinhas"
         title="Quem leu esse, leu também"
         action={
           books.length > PREVIEW ? (
             <button
               type="button"
-              className="text-[12px] text-(--ink-3) border-b border-(--ink-4) cursor-pointer hover:text-(--ink)"
+              className="text-[13px] text-(--ink-3) border-b border-(--ink-4) cursor-pointer hover:text-(--ink)"
               onClick={() => setExpanded(!expanded)}
             >
               {expanded ? "Ver menos" : "Ver mais"}
@@ -43,10 +42,10 @@ export default function Related({ books }: { books: Book[] }) {
               size="md"
               style={{ width: "100%", aspectRatio: "2/3" }}
             />
-            <div className="text-[13px] font-semibold text-(--ink-2) tracking-[-0.005em] leading-tight">
+            <div className="text-[14px] font-semibold text-(--ink-2) tracking-[-0.005em] leading-tight">
               {b.title}
             </div>
-            <div className="text-[11px] text-(--ink-4)">{b.author}</div>
+            <div className="text-[12px] text-(--ink-4)">{b.author}</div>
           </Link>
         ))}
       </div>

@@ -42,12 +42,12 @@ export default function BookEditor({ book }: { book: BookPageData["book"] }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="text-[12px] font-semibold text-(--ink-2) border-b border-(--ink-4) pb-px cursor-pointer hover:text-(--ink)"
+        className="text-[13px] font-semibold text-(--ink-2) border-b border-(--ink-4) pb-px cursor-pointer hover:text-(--ink)"
       >
         Corrigir dados (admin)
       </button>
       {book.curatedAt && (
-        <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-(--ink-4)">
+        <span className="tabular-nums text-[12px] text-(--ink-4)">
           Editado pela equipe
         </span>
       )}
@@ -55,7 +55,6 @@ export default function BookEditor({ book }: { book: BookPageData["book"] }) {
         <Modal
           open
           onOpenChange={setOpen}
-          eyebrow="Moderação"
           title="Corrigir dados do livro"
           description={
             manual

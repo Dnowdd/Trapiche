@@ -18,7 +18,7 @@ function period(r: Reading) {
   if (!r.started && !r.ended) return "Sem datas";
   if (r.status === "ABANDONED")
     return r.started ? `Começou em ${r.started}` : `Parou em ${r.ended}`;
-  if (r.started && r.ended) return `${r.started} → ${r.ended}`;
+  if (r.started && r.ended) return `${r.started} até ${r.ended}`;
   return r.ended ? `Terminou em ${r.ended}` : `Começou em ${r.started}`;
 }
 
@@ -55,7 +55,6 @@ export default function MyReadings({
   return (
     <section data-screen-label="Suas leituras">
       <SectionHeader
-        eyebrow="Seu histórico"
         title={
           v.readings.length === 1
             ? finished
@@ -66,7 +65,7 @@ export default function MyReadings({
         action={
           <button
             type="button"
-            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[10px] border border-[rgba(var(--ink-rgb),0.18)] text-[12px] font-medium text-(--ink-2) cursor-pointer hover:bg-(--yellow-soft)"
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-[rgba(var(--ink-rgb),0.18)] text-[13px] font-medium text-(--ink-2) cursor-pointer hover:bg-(--yellow-soft)"
             onClick={() => setModal("add")}
           >
             <Plus className="w-3.5 h-3.5" />
@@ -76,24 +75,24 @@ export default function MyReadings({
       />
 
       {v.readings.length === 0 ? (
-        <p className="m-0 text-[13px] text-(--ink-4)">
+        <p className="m-0 text-[14px] text-(--ink-4)">
           Nenhuma leitura registrada ainda.
         </p>
       ) : (
-        <ol className="m-0 p-0 list-none bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.07)] rounded-[14px] px-4">
+        <ol className="m-0 p-0 list-none border-y border-[rgba(var(--ink-rgb),0.12)]">
           {v.readings.map((r) => (
             <li
               key={r.id}
               className="flex items-center gap-3 py-3 border-b border-(--rule) last:border-b-0"
             >
-              <span className="w-9 shrink-0 font-mono text-[11px] text-(--ink-4)">
+              <span className="w-9 shrink-0 tabular-nums text-[12px] text-(--ink-4)">
                 {r.number}ª
               </span>
               <div className="flex-1 min-w-0">
                 <div className="text-[14px] font-medium text-(--ink-2) truncate">
                   {period(r)}
                 </div>
-                <div className="text-[12px] text-(--ink-4)">
+                <div className="text-[13px] text-(--ink-4)">
                   {r.status === "ABANDONED"
                     ? "Abandonada"
                     : r.days

@@ -47,7 +47,6 @@ export default function ByAuthor({ data }: { data: ByAuthorData }) {
       data-screen-label="Mais do autor"
     >
       <SectionHeader
-        eyebrow="Mesmo autor"
         title={`Mais de ${data.author}`}
         action={
           <div className="flex items-center gap-4">
@@ -64,7 +63,7 @@ export default function ByAuthor({ data }: { data: ByAuthorData }) {
             <Link
               prefetch={false}
               href={authorHref(data.author)}
-              className="text-[12px] text-(--ink-3) border-b border-(--ink-4) hover:text-(--ink) whitespace-nowrap"
+              className="text-[13px] text-(--ink-3) border-b border-(--ink-4) hover:text-(--ink) whitespace-nowrap"
             >
               Ver todos
             </Link>
@@ -113,11 +112,11 @@ export default function ByAuthor({ data }: { data: ByAuthorData }) {
               sizes="(max-width: 640px) 128px, 180px"
               style={{ width: "100%", aspectRatio: "2/3" }}
             />
-            <div className="text-[13px] font-semibold text-(--ink-2) tracking-[-0.005em] leading-tight line-clamp-2">
+            <div className="text-[14px] font-semibold text-(--ink-2) tracking-[-0.005em] leading-tight line-clamp-2">
               {cover.title}
             </div>
             {year && (
-              <div className="text-[11px] text-(--ink-4) -mt-1">{year}</div>
+              <div className="text-[12px] text-(--ink-4) -mt-1">{year}</div>
             )}
           </Link>
         ))}

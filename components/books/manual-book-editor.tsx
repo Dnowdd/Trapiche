@@ -19,7 +19,7 @@ export default function ManualBookEditor({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="text-[12px] font-semibold text-(--ink-2) border-b border-(--ink-4) pb-px cursor-pointer hover:text-(--ink)"
+        className="text-[13px] font-semibold text-(--ink-2) border-b border-(--ink-4) pb-px cursor-pointer hover:text-(--ink)"
       >
         Editar dados
       </button>
@@ -27,7 +27,6 @@ export default function ManualBookEditor({
         <Modal
           open
           onOpenChange={setOpen}
-          eyebrow="Seu cadastro"
           title="Editar dados do livro"
           description="Você pode editar enquanto só você usa este livro."
           width={560}

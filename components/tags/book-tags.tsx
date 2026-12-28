@@ -92,7 +92,7 @@ export default function BookTags({ data }: { data: BookTagsData }) {
 
   return (
     <div className="flex flex-wrap items-center gap-2" ref={ref}>
-      <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-(--ink-4) mr-1">
+      <span className="tabular-nums text-[12px] text-(--ink-4) mr-1">
         Suas tags
       </span>
       {chosen.map((t) => (
@@ -113,13 +113,13 @@ export default function BookTags({ data }: { data: BookTagsData }) {
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="inline-flex items-center gap-1 h-7 px-2.5 rounded-full border border-dashed border-[rgba(var(--ink-rgb),0.3)] text-[12px] text-(--ink-3) hover:bg-(--yellow-soft) hover:text-(--ink-2) cursor-pointer"
+          className="inline-flex items-center gap-1 h-7 px-2.5 rounded-full border border-dashed border-[rgba(var(--ink-rgb),0.3)] text-[13px] text-(--ink-3) hover:bg-(--yellow-soft) hover:text-(--ink-2) cursor-pointer"
         >
           <Plus size={13} strokeWidth={2.4} />
           {chosen.length ? "Tag" : "Adicionar tag"}
         </button>
         {open && (
-          <div className="absolute left-0 top-9 z-30 w-68 rounded-[14px] bg-(--cream) border border-[rgba(var(--ink-rgb),0.12)] shadow-[0_24px_60px_-20px_rgba(var(--shadow-rgb),0.5)] p-2">
+          <div className="absolute left-0 top-9 z-30 w-68 rounded-[22px] bg-(--cream) border border-[rgba(var(--ink-rgb),0.12)] shadow-[0_24px_60px_-20px_rgba(var(--shadow-rgb),0.5)] p-2">
             <input
               autoFocus
               value={query}
@@ -133,7 +133,7 @@ export default function BookTags({ data }: { data: BookTagsData }) {
                 if (term && !exact) create();
                 else if (filtered[0]) toggle(filtered[0].id);
               }}
-              className="w-full h-9 rounded-[9px] bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.14)] px-3 text-[13px] text-(--ink-2) outline-none focus:border-(--ink-3)"
+              className="w-full h-9 rounded-[14px] bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.14)] px-3 text-[14px] text-(--ink-2) outline-none focus:border-(--ink-3)"
             />
             <div className="mt-1.5 max-h-60 overflow-y-auto flex flex-col">
               {filtered.map((t) => {
@@ -143,7 +143,7 @@ export default function BookTags({ data }: { data: BookTagsData }) {
                     key={t.id}
                     type="button"
                     onClick={() => toggle(t.id)}
-                    className="flex items-center gap-2.5 h-9 px-2 rounded-[8px] text-left text-[13px] text-(--ink-2) hover:bg-(--yellow-soft) cursor-pointer"
+                    className="flex items-center gap-2.5 h-9 px-2 rounded-[8px] text-left text-[14px] text-(--ink-2) hover:bg-(--yellow-soft) cursor-pointer"
                   >
                     <span
                       className="size-2.5 rounded-full shrink-0"
@@ -158,14 +158,14 @@ export default function BookTags({ data }: { data: BookTagsData }) {
                 <button
                   type="button"
                   onClick={create}
-                  className="flex items-center gap-2 h-9 px-2 rounded-[8px] text-left text-[13px] text-(--ink-2) hover:bg-(--yellow-soft) cursor-pointer"
+                  className="flex items-center gap-2 h-9 px-2 rounded-[8px] text-left text-[14px] text-(--ink-2) hover:bg-(--yellow-soft) cursor-pointer"
                 >
                   <Plus size={14} strokeWidth={2.4} />
                   Criar “<strong className="truncate">{term}</strong>”
                 </button>
               )}
               {!term && tags.length === 0 && (
-                <p className="m-0 px-2 py-2 text-[12px] text-(--ink-4) leading-normal">
+                <p className="m-0 px-2 py-2 text-[13px] text-(--ink-4) leading-normal">
                   Tags são prateleiras suas: “clube do livro”, “emprestados”,
                   “pra reler”. Digite um nome para criar a primeira.
                 </p>

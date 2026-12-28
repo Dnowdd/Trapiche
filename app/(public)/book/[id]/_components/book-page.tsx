@@ -122,7 +122,7 @@ export default function BookView({ bundle: b }: { bundle: BookBundle }) {
     >
       {!b.loggedIn && <JsonLd data={jsonLd} />}
       <div className="pt-7 md:pt-10 px-4 sm:px-8 lg:px-18.75 pb-12 md:pb-15">
-        <nav className="hidden md:flex items-center gap-2 font-mono text-[11px] text-(--ink-4) tracking-[0.04em] mb-7 uppercase">
+        <nav className="hidden md:flex items-center gap-2 tabular-nums text-[12px] text-(--ink-4) mb-7 ">
           <Link
             prefetch={false}
             href="/"
@@ -167,8 +167,8 @@ export default function BookView({ bundle: b }: { bundle: BookBundle }) {
         </BookHero>
         <MyReading data={b.data} today={b.today} />
 
-        <div className="mt-12 md:mt-14 grid gap-12 lg:gap-14 items-start lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="flex flex-col gap-12 min-w-0">
+        <div className="mt-12 md:mt-14 grid lg:gap-14 items-start lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="flex flex-col gap-y-12 min-w-0">
             <MyReadings data={b.data} today={b.today} />
             <ReviewsSection data={b.data} />
             <QuotesSection
@@ -180,7 +180,7 @@ export default function BookView({ bundle: b }: { bundle: BookBundle }) {
             />
             <InLists lists={b.data.lists} />
           </div>
-          <aside className="min-w-0 flex flex-col gap-10 order-first lg:order-none lg:sticky lg:top-6">
+          <aside className="min-w-0 flex flex-col lg:gap-10 lg:sticky lg:top-6">
             {b.series && <SeriesCard series={b.series} />}
             <Suspense fallback={<EditionsSkeleton />}>
               <EditionsSlot

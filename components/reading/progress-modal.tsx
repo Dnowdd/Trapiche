@@ -155,7 +155,6 @@ export default function ProgressModal({
     <Modal
       open={open}
       onOpenChange={onOpenChange}
-      eyebrow="Sua leitura"
       title="Editar progresso"
       description={
         format === "AUDIO"

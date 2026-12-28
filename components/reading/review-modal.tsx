@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { cn } from "@/lib/utils";
 import Modal from "@/components/shared/modal";
 import {
   Button,
@@ -20,7 +21,6 @@ interface ReviewModalProps {
   bookId: string;
   title: string;
   initial?: { rating: number; text: string; spoiler?: boolean } | null;
-  eyebrow?: string;
 }
 
 export function StarPicker({
@@ -45,7 +45,7 @@ export function StarPicker({
         aria-valuemax={5}
         aria-valuenow={value || undefined}
         aria-valuetext={value ? `${fmtRating(value)} estrelas` : "Sem nota"}
-        className="flex text-[32px] leading-none tracking-[-1px] text-(--ink-2) rounded-md outline-none focus-visible:ring-2 focus-visible:ring-(--yellow-deep)"
+        className="flex text-[40px] leading-none tracking-[-1px] text-(--ink-2) rounded-md outline-none focus-visible:ring-2 focus-visible:ring-(--yellow-deep)"
         onMouseLeave={() => setHover(0)}
         onKeyDown={(e) => {
           if (e.key === "ArrowRight" || e.key === "ArrowUp") {
@@ -58,8 +58,14 @@ export function StarPicker({
         }}
       >
         {[1, 2, 3, 4, 5].map((n) => (
-          <span key={n} className="relative cursor-pointer">
-            <Star fill={starFill(shown, n - 1)} />
+          <span
+            key={n}
+            className={cn(
+              "relative cursor-pointer",
+              value === n && !hover && "animate-[pop_0.35s_ease-out]",
+            )}
+          >
+            <Star fill={starFill(shown, n - 1)} lively />
             {[n - 0.5, n].map((v, half) => (
               <button
                 key={v}
@@ -74,7 +80,7 @@ export function StarPicker({
           </span>
         ))}
       </div>
-      <span className="text-[15px] font-bold text-(--ink-2) tabular-nums min-w-8">
+      <span className="text-[16px] font-bold text-(--ink-2) tabular-nums min-w-8">
         {shown ? fmtRating(shown) : ""}
       </span>
     </div>
@@ -87,7 +93,6 @@ export default function ReviewModal({
   bookId,
   title,
   initial,
-  eyebrow = "Sua resenha",
 }: ReviewModalProps) {
   const [rating, setRating] = useState(initial?.rating ?? 0);
   const [text, setText] = useState(initial?.text ?? "");
@@ -113,14 +118,13 @@ export default function ReviewModal({
     <Modal
       open={open}
       onOpenChange={onOpenChange}
-      eyebrow={eyebrow}
       title={`O que você achou de ${title}?`}
       width={560}
     >
       <form onSubmit={submit}>
         <FormError message={error} />
         <div className="mb-4">
-          <span className="block font-mono text-[10px] text-(--ink-3) tracking-[0.06em] uppercase mb-1.5">
+          <span className="block tabular-nums text-[12px] text-(--ink-3) mb-1.5">
             Sua nota
           </span>
           <StarPicker value={rating} onChange={setRating} />
@@ -138,7 +142,7 @@ export default function ReviewModal({
           />
         </FormField>
         {text.trim() && (
-          <label className="flex items-center gap-2 -mt-1 mb-4 text-[13px] text-(--ink-2) cursor-pointer select-none">
+          <label className="flex items-center gap-2 -mt-1 mb-4 text-[14px] text-(--ink-2) cursor-pointer select-none">
             <input
               type="checkbox"
               checked={spoiler}

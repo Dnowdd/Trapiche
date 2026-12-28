@@ -46,7 +46,7 @@ function LoanModal({
     <Modal
       open
       onOpenChange={(o) => !o && onClose()}
-      eyebrow={title}
+      detail={title}
       title={loan ? "Editar empréstimo" : "Emprestar este livro"}
       description="Só você vê. Se passar da data, a gente te lembra."
     >
@@ -153,7 +153,7 @@ export default function LoanControl({
       {open ? (
         <div
           className={cn(
-            "inline-flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[12px] border px-3.5 py-2 text-[12.5px]",
+            "inline-flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[14px] border px-3.5 py-2 text-[13px]",
             open.overdue
               ? "border-[rgba(154,74,42,0.35)] bg-[rgba(154,74,42,0.06)] text-(--danger)"
               : "border-[rgba(var(--ink-rgb),0.12)] bg-(--cream-card) text-(--ink-3)",
@@ -163,8 +163,8 @@ export default function LoanControl({
           <span>
             Com <strong className="text-(--ink-2)">{open.person}</strong> desde{" "}
             {open.lent}
-            {open.due ? ` · devolver até ${open.due}` : ""}
-            {open.overdue ? " · atrasado" : ""}
+            {open.due ? `, devolver até ${open.due}` : ""}
+            {open.overdue ? ", atrasado" : ""}
           </span>
           <button
             type="button"
@@ -192,13 +192,13 @@ export default function LoanControl({
         <button
           type="button"
           onClick={() => setModal("new")}
-          className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border border-dashed border-[rgba(var(--ink-rgb),0.3)] text-[12px] text-(--ink-3) hover:bg-(--yellow-soft) hover:text-(--ink-2) cursor-pointer"
+          className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border border-dashed border-[rgba(var(--ink-rgb),0.3)] text-[13px] text-(--ink-3) hover:bg-(--yellow-soft) hover:text-(--ink-2) cursor-pointer"
         >
           <BookUp size={13} aria-hidden />
           Emprestei
           {loans.history.length > 0 && (
-            <span className="font-mono text-[10px] text-(--ink-5)">
-              · {loans.history.length}× antes
+            <span className="tabular-nums text-[12px] text-(--ink-5)">
+              , {loans.history.length}× antes
             </span>
           )}
         </button>
