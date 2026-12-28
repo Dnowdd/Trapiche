@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Voyage from "@/components/shared/voyage";
 import Modal from "@/components/shared/modal";
 import {
   Button,
@@ -33,38 +34,10 @@ function pace(
 }
 
 const TONE = {
-  good: "bg-[#e3eccb] text-[#3d5a1c]",
-  bad: "bg-[#f6dccb] text-[#8a3f1f]",
-  neutral: "bg-[rgba(var(--ink-rgb),0.07)] text-(--ink-3)",
+  good: "text-(--sea) font-semibold",
+  bad: "text-(--ink-3)",
+  neutral: "text-(--ink-3)",
 };
-
-function Ring({ pct }: { pct: number }) {
-  const r = 42;
-  const c = 2 * Math.PI * r;
-  return (
-    <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
-      <circle
-        cx="50"
-        cy="50"
-        r={r}
-        fill="none"
-        strokeWidth="9"
-        className="stroke-[rgba(var(--ink-rgb),0.09)]"
-      />
-      <circle
-        cx="50"
-        cy="50"
-        r={r}
-        fill="none"
-        strokeWidth="9"
-        strokeLinecap="round"
-        strokeDasharray={c}
-        strokeDashoffset={c * (1 - Math.min(100, pct) / 100)}
-        className="stroke-(--ink-2) transition-[stroke-dashoffset] duration-700"
-      />
-    </svg>
-  );
-}
 
 export default function GoalCard({
   goal,
@@ -81,16 +54,16 @@ export default function GoalCard({
   const p = pace(goal);
 
   return (
-    <div className="bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.07)] rounded-[18px] p-5 sm:p-6">
-      <div className="flex items-center justify-between gap-3 mb-4">
-        <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-(--ink-4)">
+    <div className="rounded-[30px] bg-(--yellow-soft) p-6">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="m-0 text-[18px] font-bold text-(--ink)">
           Meta de {goal.year}
-        </div>
+        </h2>
         {isOwner && goal.target != null && (
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="text-[12px] text-(--ink-3) border-b border-(--ink-4) pb-px hover:text-(--ink) cursor-pointer"
+            className="text-[14px] text-(--ink-3) border-b border-(--ink-4) pb-px hover:text-(--ink) cursor-pointer"
           >
             Editar
           </button>
@@ -98,55 +71,33 @@ export default function GoalCard({
       </div>
 
       {goal.target != null ? (
-        <div className="flex items-center gap-5">
-          <div
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={goal.target}
-            aria-valuenow={goal.done}
-            aria-label={`Meta de ${goal.year}`}
-            className="relative w-24 h-24 shrink-0"
-          >
-            <Ring pct={goal.pct} />
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-[22px] font-extrabold tracking-[-0.03em] text-(--ink) leading-none tabular-nums">
-                {goal.pct}%
-              </span>
-            </div>
-          </div>
-          <div className="min-w-0">
-            <div className="text-[30px] font-extrabold tracking-[-0.03em] text-(--ink) leading-none tabular-nums">
+        <div className="mt-4">
+          <div className="flex items-baseline gap-2.5">
+            <span className="font-display text-[52px] font-extrabold tracking-[-0.03em] text-(--ink) leading-none">
               {goal.done}
-              <span className="text-[16px] font-semibold text-(--ink-4) tracking-[-0.01em]">
-                {" "}
-                / {goal.target}
-              </span>
-            </div>
-            <div className="mt-1 text-[12px] text-(--ink-4)">
-              {goal.target === 1 ? "livro" : "livros"} lidos
-            </div>
-            {p && (
-              <span
-                className={`mt-2.5 inline-block text-[11px] font-semibold py-1 px-2.5 rounded-full ${TONE[p.tone]}`}
-              >
-                {p.text}
-              </span>
-            )}
+            </span>
+            <span className="text-[16px] text-(--ink-3)">
+              de {books(goal.target)}
+            </span>
           </div>
+          <Voyage percent={goal.pct} label={`Meta de ${goal.year}`} />
+          {p && (
+            <p className={`m-0 mt-3 text-[14px] ${TONE[p.tone]}`}>{p.text}</p>
+          )}
         </div>
       ) : (
         <div>
-          <div className="text-[30px] font-extrabold tracking-[-0.03em] text-(--ink) leading-none tabular-nums">
+          <div className="mt-4 font-display text-[52px] font-extrabold tracking-[-0.03em] text-(--ink) leading-none">
             {goal.done}
           </div>
-          <div className="mt-1 text-[12px] text-(--ink-4)">
+          <div className="mt-1 text-[13px] text-(--ink-4)">
             {goal.done === 1 ? "livro lido" : "livros lidos"} em {goal.year}
           </div>
           {isOwner && (
             <button
               type="button"
               onClick={() => setOpen(true)}
-              className="mt-4 w-full h-10 rounded-[10px] border border-dashed border-[rgba(var(--ink-rgb),0.3)] text-[13px] font-medium text-(--ink-2) cursor-pointer hover:bg-(--yellow-soft) hover:border-solid"
+              className="mt-5 w-full h-11 rounded-full bg-(--ink-2) text-[14px] font-semibold text-(--yellow) cursor-pointer hover:bg-(--ink)"
             >
               Definir uma meta para {goal.year}
             </button>
@@ -157,10 +108,9 @@ export default function GoalCard({
       <Link
         prefetch={false}
         href={`/u/${handle}/retrospectiva?ano=${goal.year}`}
-        className="mt-5 pt-4 border-t border-(--rule) flex items-center justify-between text-[12px] font-medium text-(--ink-3) hover:text-(--ink)"
+        className="mt-5 inline-block text-[14px] font-medium text-(--ink-2) border-b border-(--ink-4) pb-px hover:border-(--ink)"
       >
         Retrospectiva de {goal.year}
-        <span aria-hidden>→</span>
       </Link>
       {open && <GoalModal goal={goal} onOpenChange={setOpen} />}
     </div>
@@ -198,7 +148,6 @@ function GoalModal({
     <Modal
       open
       onOpenChange={onOpenChange}
-      eyebrow={`Meta de ${goal.year}`}
       title="Quantos livros você quer ler?"
       description={`Contam as leituras terminadas em ${goal.year}, releituras incluídas.`}
       width={420}

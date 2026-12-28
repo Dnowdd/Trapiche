@@ -33,11 +33,21 @@ export default function ProfileTabs({
   suffix?: string;
 }) {
   const strip = useRef<HTMLUListElement>(null);
+  const [line, setLine] = useState<{ left: number; width: number } | null>(
+    null,
+  );
   const [more, setMore] = useState({ before: false, after: false });
 
   const measure = useCallback(() => {
     const el = strip.current;
     if (!el) return;
+    const current = el.querySelector<HTMLElement>('[aria-current="page"]');
+    if (current) {
+      const { offsetLeft: left, offsetWidth: width } = current;
+      setLine((prev) =>
+        prev?.left === left && prev.width === width ? prev : { left, width },
+      );
+    }
     const before = el.scrollLeft > 4;
     const after = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
     setMore((prev) =>
@@ -51,7 +61,7 @@ export default function ProfileTabs({
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [measure]);
+  }, [measure, active]);
 
   useEffect(() => {
     const el = strip.current;
@@ -78,17 +88,28 @@ export default function ProfileTabs({
                 href={`/u/${handle}?tab=${t}${suffix}`}
                 scroll={false}
                 aria-current={active === t ? "page" : undefined}
-                className="group relative pt-4.5 pb-4 font-mono text-[11px] uppercase tracking-widest text-(--ink-4) flex items-center gap-1.75 whitespace-nowrap transition-colors duration-150 hover:text-(--ink-2) focus-visible:-outline-offset-2 aria-[current=page]:text-(--ink) aria-[current=page]:after:content-[''] aria-[current=page]:after:absolute aria-[current=page]:after:left-0 aria-[current=page]:after:right-0 aria-[current=page]:after:bottom-0 aria-[current=page]:after:h-0.5 aria-[current=page]:after:bg-(--ink-2) aria-[current=page]:after:rounded-sm"
+                className="group pt-4 pb-3.5 text-[16px] text-(--ink-3) flex items-baseline gap-1.5 whitespace-nowrap transition-colors duration-150 hover:text-(--ink-2) focus-visible:-outline-offset-2 aria-[current=page]:text-(--ink) aria-[current=page]:font-semibold"
               >
                 {LABELS[t]}
                 {counts[t] != null && (
-                  <span className="font-mono text-[10px] text-(--ink-3) bg-[rgba(var(--ink-rgb),0.06)] rounded py-px px-1.5 tracking-normal group-aria-[current=page]:bg-(--ink-2) group-aria-[current=page]:text-(--yellow)">
+                  <span className="tabular-nums text-[13px] font-normal text-(--ink-4)">
                     {counts[t]}
                   </span>
                 )}
               </Link>
             </li>
           ))}
+          {line && (
+            <li
+              aria-hidden
+              role="presentation"
+              className="absolute bottom-0 left-0 h-0.75 rounded-full bg-(--ink-2) transition-[transform,width] duration-300 ease-out"
+              style={{
+                width: line.width,
+                transform: `translateX(${line.left}px)`,
+              }}
+            />
+          )}
         </ul>
         <span
           aria-hidden

@@ -13,7 +13,7 @@ import { VISIBILITY_LABEL } from "@/lib/privacy";
 const avatarCls = "max-sm:size-20! max-sm:text-[28px]!";
 
 const btn =
-  "h-9 inline-flex items-center gap-2 text-[12.5px] font-medium px-3.5 rounded-[10px] cursor-pointer transition-colors duration-150";
+  "h-9 inline-flex items-center gap-2 text-[13px] font-medium px-3.5 rounded-full cursor-pointer transition-colors duration-150";
 
 export default function ProfileCard({
   profile,
@@ -63,18 +63,12 @@ export default function ProfileCard({
             />
           )}
           <div className="min-w-0">
-            <h1 className="m-0 text-[28px] sm:text-[38px] font-extrabold tracking-[-0.03em] text-(--ink) leading-[1.02] wrap-break-word">
+            <h1 className="m-0 text-[28px] sm:text-[40px] font-extrabold tracking-[-0.03em] text-(--ink) leading-[1.02] wrap-break-word">
               {u.name}
             </h1>
-            <div className="mt-2 font-mono text-[11px] text-(--ink-4) tracking-[0.04em] flex gap-x-2.5 gap-y-1 items-center flex-wrap">
+            <div className="mt-2 tabular-nums text-[14px] text-(--ink-3) flex gap-x-4 gap-y-1 items-center flex-wrap">
               <span className="text-(--ink-2) font-semibold">@{u.handle}</span>
-              {u.city && (
-                <>
-                  <span className="text-(--ink-5)">·</span>
-                  <span>{u.city}</span>
-                </>
-              )}
-              <span className="text-(--ink-5)">·</span>
+              {u.city && <span>{u.city}</span>}
               <span>no Trapiche desde {u.joined}</span>
               {owner && profile.privacy && (
                 <button
@@ -96,7 +90,7 @@ export default function ProfileCard({
                 <button
                   type="button"
                   onClick={() => setEditing("perfil")}
-                  className="mt-3 text-[13px] text-(--ink-4) hover:text-(--ink-2) cursor-pointer border-b border-dashed border-(--ink-5) pb-px"
+                  className="mt-3 text-[14px] text-(--ink-4) hover:text-(--ink-2) cursor-pointer border-b border-dashed border-(--ink-5) pb-px"
                 >
                   + Escrever uma bio
                 </button>
@@ -164,19 +158,14 @@ export default function ProfileCard({
         </div>
       </div>
 
-      <div
-        className={`relative mt-7 grid rounded-2xl border border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) overflow-hidden ${profile.stats.length === 5 ? "grid-cols-3 sm:grid-cols-5" : "grid-cols-2"}`}
-      >
-        {profile.stats.map((s, i) => {
-          const cls = `py-3.5 px-4 sm:py-4 sm:px-5 border-[rgba(var(--ink-rgb),0.08)] ${i > 0 ? "sm:border-l" : ""} ${profile.stats.length === 5 ? `${i % 3 !== 0 ? "max-sm:border-l" : ""} ${i >= 3 ? "max-sm:border-t" : ""}` : i > 0 ? "max-sm:border-l" : ""}`;
+      <div className="relative mt-8 flex flex-wrap justify-between sm:justify-start gap-x-3 sm:gap-x-12 gap-y-4">
+        {profile.stats.map((s) => {
           const body = (
             <>
-              <div className="text-[24px] sm:text-[28px] font-extrabold tracking-[-0.03em] text-(--ink) leading-none tabular-nums">
+              <div className="font-display text-[28px] sm:text-[40px] font-extrabold tracking-[-0.03em] text-(--ink) leading-none">
                 {s.value}
               </div>
-              <div className="mt-1.5 font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.08em] text-(--ink-4) leading-tight">
-                {s.label}
-              </div>
+              <div className="mt-1 text-[14px] text-(--ink-3)">{s.label}</div>
             </>
           );
           return s.href ? (
@@ -184,15 +173,13 @@ export default function ProfileCard({
               prefetch={false}
               href={`/u/${u.handle}?tab=${s.href}${preview ? "&visitante=1" : ""}`}
               scroll={false}
-              className={`${cls} transition-colors duration-150 hover:bg-(--yellow-soft)`}
+              className="hover:underline underline-offset-4 decoration-(--ink-4)"
               key={s.label}
             >
               {body}
             </Link>
           ) : (
-            <div className={cls} key={s.label}>
-              {body}
-            </div>
+            <div key={s.label}>{body}</div>
           );
         })}
       </div>

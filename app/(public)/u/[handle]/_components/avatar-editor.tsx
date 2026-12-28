@@ -17,7 +17,7 @@ import { refreshSession } from "@/lib/auth-client";
 import { resizeImage } from "@/lib/client-image";
 
 const itemCls =
-  "gap-2.5 cursor-pointer px-3 py-2 text-[13px] text-(--ink-2) rounded-[8px] focus:bg-[rgba(var(--ink-rgb),0.06)] focus:text-(--ink-2)";
+  "gap-2.5 cursor-pointer px-3 py-2 text-[14px] text-(--ink-2) rounded-[8px] focus:bg-[rgba(var(--ink-rgb),0.06)] focus:text-(--ink-2)";
 
 export default function AvatarEditor({
   name,
@@ -121,7 +121,7 @@ export default function AvatarEditor({
         <DropdownMenuContent
           align="start"
           sideOffset={8}
-          className="min-w-48 p-1.5 rounded-[12px] bg-(--cream) border border-[rgba(var(--ink-rgb),0.10)] shadow-[0_16px_40px_-8px_rgba(var(--shadow-rgb),0.22)]"
+          className="min-w-48 p-1.5 rounded-[14px] bg-(--cream) border border-[rgba(var(--ink-rgb),0.10)] shadow-[0_16px_40px_-8px_rgba(var(--shadow-rgb),0.22)]"
         >
           <DropdownMenuItem
             className={itemCls}
@@ -132,7 +132,7 @@ export default function AvatarEditor({
           {image && (
             <DropdownMenuItem
               variant="destructive"
-              className="gap-2.5 cursor-pointer px-3 py-2 text-[13px] rounded-[8px] focus:bg-red-50"
+              className="gap-2.5 cursor-pointer px-3 py-2 text-[14px] rounded-[8px] focus:bg-red-50"
               onClick={remove}
             >
               Remover foto

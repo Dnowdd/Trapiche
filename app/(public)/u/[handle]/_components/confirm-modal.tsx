@@ -49,7 +49,7 @@ export default function ConfirmModal({
           if (matches) onConfirm(typed);
         }}
       >
-        <div className="mb-5 text-[13.5px] leading-[1.6] text-(--ink-3)">
+        <div className="mb-5 text-[14px] leading-[1.6] text-(--ink-3)">
           {children}
         </div>
         <FormError

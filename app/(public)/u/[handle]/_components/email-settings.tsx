@@ -31,7 +31,7 @@ export default function EmailSettings({
   return (
     <form onSubmit={submit}>
       <FormError message={error} />
-      <p className="m-0 mb-2 text-[13px] text-(--ink-3) leading-normal">
+      <p className="m-0 mb-2 text-[14px] text-(--ink-3) leading-normal">
         E-mails de conta e segurança (confirmação, senha, suporte) sempre
         chegam. Estes aqui são opcionais e você pode desligar quando quiser,
         aqui ou pelo link no próprio e-mail.

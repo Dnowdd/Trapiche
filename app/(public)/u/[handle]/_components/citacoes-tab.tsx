@@ -1,6 +1,7 @@
 "use client";
 
 import Chips from "@/components/shared/chips";
+import { EmptyShelf } from "@/components/shared/shelf";
 import QuoteCard from "@/components/quotes/quote-card";
 import type { ProfileQuotesPage } from "@/lib/queries/profile";
 import Pager from "./pager";
@@ -27,19 +28,13 @@ export default function CitacoesTab({
 
   if (data.all === 0)
     return (
-      <div className="rounded-[18px] border border-dashed border-[rgba(var(--ink-rgb),0.2)] py-14 px-6 text-center">
-        <div className="font-serif text-[56px] leading-none text-(--yellow-deep)">
-          “
-        </div>
-        <div className="mt-1 text-[17px] font-bold text-(--ink)">
-          {isOwner ? "Seu caderno de citações" : "Nenhuma citação por aqui"}
-        </div>
-        <p className="m-0 mt-1.5 text-[14px] text-(--ink-4) max-w-100 mx-auto">
-          {isOwner
-            ? "Abra um livro e use “Guardar citação” para colecionar os trechos que te marcaram. Eles aparecem aqui."
-            : "Quando guardar trechos de livros, eles aparecem aqui."}
-        </p>
-      </div>
+      <EmptyShelf
+        title={isOwner ? "Seu caderno de citações" : "Nenhuma citação por aqui"}
+      >
+        {isOwner
+          ? "Abra um livro e use “Guardar citação” para colecionar os trechos que te marcaram. Eles aparecem aqui."
+          : "Quando guardar trechos de livros, eles aparecem aqui."}
+      </EmptyShelf>
     );
 
   return (

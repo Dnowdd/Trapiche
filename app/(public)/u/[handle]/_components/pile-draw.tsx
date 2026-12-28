@@ -36,7 +36,7 @@ export default function PileDraw({
           toast,
         )
       }
-      className="inline-flex items-center gap-2 h-9 px-3.5 rounded-[10px] bg-(--ink-2) text-(--yellow) text-[12.5px] font-semibold cursor-pointer hover:bg-(--ink) disabled:cursor-wait disabled:opacity-70"
+      className="inline-flex items-center gap-2 h-9 px-3.5 rounded-full bg-(--ink-2) text-(--yellow) text-[13px] font-semibold cursor-pointer hover:bg-(--ink) disabled:cursor-wait disabled:opacity-70"
     >
       <Dices
         size={15}

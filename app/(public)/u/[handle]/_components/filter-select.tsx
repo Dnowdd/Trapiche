@@ -20,7 +20,7 @@ export default function FilterSelect({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full h-10 appearance-none rounded-[10px] border-[1.5px] border-[rgba(var(--ink-rgb),0.14)] bg-(--cream-card) px-3.5 pr-9 text-[13px] text-(--ink-2) outline-none focus:border-(--ink-3) cursor-pointer"
+        className="w-full h-10 appearance-none rounded-full border-[1.5px] border-[rgba(var(--ink-rgb),0.14)] bg-(--cream-card) px-4.5 pr-9 text-[14px] text-(--ink-2) outline-none focus:border-(--ink-3) cursor-pointer"
       >
         {options.map((o) => (
           <option key={o.id} value={o.id}>

@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Chips from "@/components/shared/chips";
 import BookCover from "@/components/shared/book-cover";
+import CoverMorph from "@/components/shared/cover-morph";
+import { EmptyShelf, OnShelf, ShelfGrid } from "@/components/shared/shelf";
 import { useAction } from "@/components/reading/use-action";
 import { toast } from "@/components/shared/toast";
 import { returnToPile } from "@/lib/actions/shelf";
@@ -87,9 +89,9 @@ function BackToPile({ bookId }: { bookId: string }) {
           toast,
         )
       }
-      className="text-[11px] py-1.5 px-3 border border-(--ink-3) rounded-md text-(--ink-2) font-medium cursor-pointer hover:bg-(--yellow-soft) disabled:cursor-wait disabled:opacity-60"
+      className="text-[12px] py-1.5 px-3 border border-(--ink-3) rounded-full text-(--ink-2) font-medium cursor-pointer hover:bg-(--yellow-soft) disabled:cursor-wait disabled:opacity-60"
     >
-      ↺ Voltar à pilha
+      Voltar à pilha
     </button>
   );
 }
@@ -108,16 +110,18 @@ function CoverTile({ it, withStatus }: { it: Item; withStatus?: boolean }) {
     <Link
       prefetch={false}
       href={`/book/${it.book.id}`}
-      className="group flex flex-col gap-2 min-w-0"
+      className="group flex flex-col min-w-0"
     >
-      <div className="relative transition-transform duration-150 group-hover:-translate-y-1">
-        <BookCover
-          book={it.book}
-          size="md"
-          style={{ width: "100%", aspectRatio: "2/3" }}
-        />
+      <OnShelf>
+        <CoverMorph id={it.book.id}>
+          <BookCover
+            book={it.book}
+            size="md"
+            style={{ width: "100%", aspectRatio: "2/3" }}
+          />
+        </CoverMorph>
         {badge && (
-          <span className="absolute top-2 left-2 font-mono text-[9px] uppercase tracking-[0.06em] bg-(--ink-2) text-(--yellow) py-0.75 px-2 rounded-full z-2">
+          <span className="absolute top-2 left-2 tabular-nums text-[12px] bg-(--ink-2) text-(--yellow) py-0.75 px-2 rounded-full z-2">
             {badge}
           </span>
         )}
@@ -129,19 +133,19 @@ function CoverTile({ it, withStatus }: { it: Item; withStatus?: boolean }) {
             />
           </div>
         )}
-      </div>
+      </OnShelf>
       <div>
-        <div className="text-[13px] font-semibold text-(--ink-2) tracking-[-0.005em] leading-tight line-clamp-2">
+        <div className="text-[14px] font-semibold text-(--ink-2) tracking-[-0.005em] leading-tight line-clamp-2">
           {it.book.title}
         </div>
-        <div className="text-[11px] text-(--ink-4) mt-0.5 truncate">
+        <div className="text-[12px] text-(--ink-4) mt-0.5 truncate">
           {it.book.author}
         </div>
         {(it.date || it.progress != null) && (
-          <div className="mt-1 font-mono text-[10px] text-(--ink-5) tracking-[0.04em]">
+          <div className="mt-1 tabular-nums text-[12px] text-(--ink-5) ">
             {[it.progress != null && `${it.progress}%`, it.date]
               .filter(Boolean)
-              .join(" · ")}
+              .join(", ")}
           </div>
         )}
       </div>
@@ -151,67 +155,52 @@ function CoverTile({ it, withStatus }: { it: Item; withStatus?: boolean }) {
 
 function AbandonedRow({ it, isOwner }: { it: Item; isOwner: boolean }) {
   const a = it.abandoned!;
+  const spent =
+    a.spentDays != null &&
+    `depois de ${a.spentDays} ${a.spentDays === 1 ? "dia" : "dias"}`;
   return (
-    <article className="bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.07)] rounded-[18px] p-4 sm:py-5 sm:px-6 grid grid-cols-[56px_1fr] sm:grid-cols-[72px_1fr_auto] gap-4 sm:gap-6 items-center">
+    <article className="py-6 first:pt-1 border-b border-[rgba(var(--ink-rgb),0.12)] last:border-b-0 grid grid-cols-[72px_1fr] sm:grid-cols-[88px_1fr_auto] gap-x-4 sm:gap-x-7 gap-y-4 items-start">
       <Link prefetch={false} href={`/book/${it.book.id}`}>
-        <BookCover
-          book={it.book}
-          size="sm"
-          sizes="72px"
-          style={{ width: "100%", aspectRatio: "2/3" }}
-        />
+        <CoverMorph id={it.book.id}>
+          <BookCover
+            book={it.book}
+            size="sm"
+            sizes="88px"
+            style={{ width: "100%", aspectRatio: "2/3" }}
+          />
+        </CoverMorph>
       </Link>
       <div className="min-w-0">
         <Link
           prefetch={false}
           href={`/book/${it.book.id}`}
-          className="text-[16px] font-bold text-(--ink) tracking-[-0.01em] hover:underline"
+          className="font-display text-[18px] sm:text-[20px] font-bold leading-tight text-(--ink) hover:underline"
         >
           {it.book.title}
         </Link>
-        <div className="text-[12px] text-(--ink-4) mt-0.5">
+        <div className="text-[14px] text-(--ink-4) mt-0.5">
           {it.book.author}
         </div>
-        <div className="mt-3 flex items-center gap-2.5 font-mono text-[11px] text-(--ink-4) tracking-[0.04em] [&_strong]:text-(--ink-2)">
-          <div className="flex-1 max-w-60 h-1.25 rounded-[3px] bg-[rgba(var(--ink-rgb),0.1)] overflow-hidden">
-            <div
-              className="h-full bg-(--ink-3) rounded-[3px]"
-              style={{ width: a.percent + "%" }}
-            />
-          </div>
-          <span>
-            parou em <strong>{a.percent}%</strong>
-            {a.total ? ` · pág. ${a.page} de ${a.total}` : ""}
-          </span>
-        </div>
         {a.reason && (
-          <div className="mt-3 text-[13px] text-(--ink-3) italic leading-normal border-l-2 border-(--rule) pl-3 max-w-140">
-            &quot;{a.reason}&quot;
-          </div>
+          <p className="m-0 mt-3 max-w-[60ch] font-display font-medium text-[16px] leading-normal text-(--ink-2) text-pretty">
+            “{a.reason}”
+          </p>
         )}
+        <p className="m-0 mt-3 text-[14px] text-(--ink-3) tabular-nums">
+          Parou em <strong className="text-(--ink)">{a.percent}%</strong>
+          {a.total ? `, na página ${a.page} de ${a.total}` : ""}
+        </p>
+        <p className="m-0 mt-0.5 text-[13px] text-(--ink-4) tabular-nums">
+          {[a.at, spent].filter(Boolean).join(", ")}
+        </p>
       </div>
-      <div className="col-span-2 sm:col-span-1 flex flex-wrap sm:flex-col items-center sm:items-end gap-2.5 pt-3 sm:pt-0 border-t sm:border-t-0 border-(--rule)">
-        <span className="font-mono text-[10px] text-(--ink-4) tracking-[0.06em] uppercase">
-          {[
-            a.at,
-            a.spentDays != null &&
-              `${a.spentDays} ${a.spentDays === 1 ? "dia" : "dias"}`,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </span>
-        {a.again ? (
-          isOwner ? (
-            <BackToPile bookId={it.book.id} />
-          ) : (
-            <span className="font-mono text-[10px] py-0.75 px-2 rounded bg-(--yellow-soft) text-(--ink-3) tracking-[0.04em] uppercase">
-              pretende voltar
-            </span>
-          )
+      <div className="col-start-2 sm:col-start-3 text-[13px] text-(--ink-4)">
+        {!a.again ? (
+          "Sem planos de voltar"
+        ) : isOwner ? (
+          <BackToPile bookId={it.book.id} />
         ) : (
-          <span className="font-mono text-[10px] py-0.75 px-2 rounded bg-[rgba(var(--ink-rgb),0.06)] text-(--ink-4) tracking-[0.04em] uppercase">
-            sem planos de voltar
-          </span>
+          "Pretende voltar"
         )}
       </div>
     </article>
@@ -325,7 +314,7 @@ export default function EstanteTab({
               value={box.query}
               onChange={(e) => box.type(e.target.value)}
               placeholder={`Buscar entre ${total} ${total === 1 ? "livro" : "livros"} por título ou autor`}
-              className="w-full h-10 rounded-[10px] border-[1.5px] border-[rgba(var(--ink-rgb),0.14)] bg-(--cream-card) pl-10 pr-9 text-[13.5px] text-(--ink-2) outline-none focus:border-(--ink-3) placeholder:text-(--ink-4) [&::-webkit-search-cancel-button]:hidden"
+              className="w-full h-10 rounded-full border-[1.5px] border-[rgba(var(--ink-rgb),0.14)] bg-(--cream-card) pl-10 pr-9 text-[14px] text-(--ink-2) outline-none focus:border-(--ink-3) placeholder:text-(--ink-4) [&::-webkit-search-cancel-button]:hidden"
             />
             {box.query && (
               <button
@@ -351,7 +340,7 @@ export default function EstanteTab({
       )}
       {!searching && (visibleTags.length > 0 || isOwner) && (
         <div className="flex flex-wrap items-center gap-2 mb-4">
-          <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-(--ink-4) mr-1">
+          <span className="tabular-nums text-[12px] text-(--ink-4) mr-1">
             Tags
           </span>
           {visibleTags.map((t) => {
@@ -372,7 +361,7 @@ export default function EstanteTab({
                 >
                   <span
                     className={cn(
-                      "font-mono text-[10px]",
+                      "tabular-nums text-[12px]",
                       active ? "text-(--yellow-soft)" : "text-(--ink-4)",
                     )}
                   >
@@ -388,7 +377,7 @@ export default function EstanteTab({
       {searching || activeTag ? (
         <div
           role="status"
-          className="mb-[22px] flex items-center gap-3 min-h-8 text-[13px] text-(--ink-3)"
+          className="mb-[22px] flex items-center gap-3 min-h-8 text-[14px] text-(--ink-3)"
         >
           {pending ? (
             "Procurando…"
@@ -406,7 +395,7 @@ export default function EstanteTab({
               <button
                 type="button"
                 onClick={() => apply({ tag: null })}
-                className="text-[12px] border-b border-(--ink-4) pb-px cursor-pointer hover:text-(--ink)"
+                className="text-[13px] border-b border-(--ink-4) pb-px cursor-pointer hover:text-(--ink)"
               >
                 Limpar filtro
               </button>
@@ -432,21 +421,21 @@ export default function EstanteTab({
       )}
       <div {...list}>
         {items.length === 0 ? (
-          <div className="rounded-[18px] border border-dashed border-[rgba(var(--ink-rgb),0.18)] py-14 px-6 text-center text-[14px] text-(--ink-4)">
+          <EmptyShelf>
             {search
               ? `Nada na estante com “${search}”.`
               : tag
                 ? "Nenhum livro da estante com essa tag."
                 : EMPTY[status][isOwner ? "owner" : "visitor"]}
-          </div>
+          </EmptyShelf>
         ) : abandoned ? (
-          <div className="flex flex-col gap-3.5">
+          <div>
             {items.map((it) => (
               <AbandonedRow key={it.book.id} it={it} isOwner={isOwner} />
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4.5 gap-y-6 sm:gap-y-7">
+          <ShelfGrid>
             {items.map((it) => (
               <CoverTile
                 key={it.book.id}
@@ -454,7 +443,7 @@ export default function EstanteTab({
                 withStatus={Boolean(search)}
               />
             ))}
-          </div>
+          </ShelfGrid>
         )}
         <Pager page={data.page} pages={data.pages} {...pager} />
       </div>

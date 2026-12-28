@@ -60,9 +60,9 @@ function ShelfPicker({
       </FormField>
       <div aria-live="polite" className="min-h-37">
         {!options ? (
-          <p className="m-0 text-[13px] text-(--ink-4)">Buscando…</p>
+          <p className="m-0 text-[14px] text-(--ink-4)">Buscando…</p>
         ) : options.length === 0 ? (
-          <p className="m-0 text-[13px] text-(--ink-4)">
+          <p className="m-0 text-[14px] text-(--ink-4)">
             {error ||
               (query
                 ? "Nenhum outro livro da sua estante com esse nome."
@@ -88,7 +88,7 @@ function ShelfPicker({
                     <Plus className="size-3.5" strokeWidth={2.6} />
                   </span>
                 </span>
-                <span className="mt-1.5 block text-[11px] font-medium text-(--ink-2) leading-tight line-clamp-2">
+                <span className="mt-1.5 block text-[12px] font-medium text-(--ink-2) leading-tight line-clamp-2">
                   {b.title}
                 </span>
               </button>
@@ -124,10 +124,10 @@ export default function FavoritesEditor({ favorites }: { favorites: Book[] }) {
       {favorites.length > 0 ? (
         <button
           type="button"
-          className="text-[12px] text-(--ink-3) border-b border-(--ink-4) pb-px cursor-pointer hover:text-(--ink)"
+          className="text-[13px] text-(--ink-3) border-b border-(--ink-4) pb-px cursor-pointer hover:text-(--ink)"
           onClick={show}
         >
-          Editar →
+          Editar
         </button>
       ) : (
         <>
@@ -145,7 +145,7 @@ export default function FavoritesEditor({ favorites }: { favorites: Book[] }) {
             ))}
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="m-0 text-[13px] text-(--ink-4)">
+            <p className="m-0 text-[14px] text-(--ink-4)">
               Mostre no perfil os livros que mais marcaram você.
             </p>
             <Button type="button" variant="yellow" onClick={show}>
@@ -158,14 +158,13 @@ export default function FavoritesEditor({ favorites }: { favorites: Book[] }) {
         <Modal
           open
           onOpenChange={setOpen}
-          eyebrow="Curadoria do leitor"
           title="Seus 5 favoritos"
           description="Escolha até 5 livros da sua estante e deixe na ordem que quiser."
           width={520}
         >
           <FormError message={error} />
           {items.length === 0 ? (
-            <p className="m-0 text-[13px] text-(--ink-4)">
+            <p className="m-0 text-[14px] text-(--ink-4)">
               {favorites.length
                 ? "Nenhum favorito. Salve para limpar a lista."
                 : "Nenhum favorito ainda. Escolha o primeiro aqui embaixo."}
@@ -175,9 +174,9 @@ export default function FavoritesEditor({ favorites }: { favorites: Book[] }) {
               {items.map((b, i) => (
                 <li
                   key={b.id}
-                  className="flex items-center gap-3 bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.07)] rounded-[10px] py-2 px-3"
+                  className="flex items-center gap-3 bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.07)] rounded-[14px] py-2 px-3"
                 >
-                  <span className="font-mono text-[11px] text-(--ink-4) w-6">
+                  <span className="tabular-nums text-[12px] text-(--ink-4) w-6">
                     0{i + 1}
                   </span>
                   <BookCover
@@ -191,10 +190,10 @@ export default function FavoritesEditor({ favorites }: { favorites: Book[] }) {
                     }}
                   />
                   <span className="flex-1 min-w-0">
-                    <span className="block text-[13px] font-semibold text-(--ink-2) truncate">
+                    <span className="block text-[14px] font-semibold text-(--ink-2) truncate">
                       {b.title}
                     </span>
-                    <span className="block text-[11px] text-(--ink-4) truncate">
+                    <span className="block text-[12px] text-(--ink-4) truncate">
                       {b.author}
                     </span>
                   </span>

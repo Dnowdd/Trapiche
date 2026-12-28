@@ -48,7 +48,7 @@ const PRESETS: {
 ];
 
 const control =
-  "h-11 w-full rounded-[10px] border-[1.5px] border-[rgba(var(--ink-rgb),0.14)] bg-(--cream-card) px-3 text-[14px] text-(--ink-2) outline-none focus:border-(--ink-3) cursor-pointer";
+  "h-11 w-full rounded-[14px] border-[1.5px] border-[rgba(var(--ink-rgb),0.14)] bg-(--cream-card) px-3 text-[14px] text-(--ink-2) outline-none focus:border-(--ink-3) cursor-pointer";
 
 function NewChallenge({
   tags,
@@ -77,7 +77,6 @@ function NewChallenge({
     <Modal
       open
       onOpenChange={(o) => !o && onClose()}
-      eyebrow="Desafios"
       title="Novo desafio"
       description="O progresso conta sozinho a partir dos livros que você terminar no período."
       width={540}
@@ -88,7 +87,7 @@ function NewChallenge({
             key={p.title}
             type="button"
             onClick={() => applyPreset(p)}
-            className="h-8 px-3 rounded-full border border-[rgba(var(--ink-rgb),0.18)] text-[12px] text-(--ink-2) hover:bg-(--yellow-soft) cursor-pointer"
+            className="h-8 px-3 rounded-full border border-[rgba(var(--ink-rgb),0.18)] text-[13px] text-(--ink-2) hover:bg-(--yellow-soft) cursor-pointer"
           >
             {p.title}
           </button>
@@ -246,14 +245,14 @@ function ChallengeRow({ c, isOwner }: { c: ChallengeItem; isOwner: boolean }) {
             )}
             <span className="truncate">{c.title}</span>
           </div>
-          <div className="text-[11.5px] text-(--ink-4)">
-            {c.target} {c.target === 1 ? "livro" : "livros"} {c.detail} · até{" "}
+          <div className="text-[12px] text-(--ink-4)">
+            {c.target} {c.target === 1 ? "livro" : "livros"} {c.detail}, até{" "}
             {c.until}
-            {c.ended && !c.complete ? " · encerrado" : ""}
+            {c.ended && !c.complete ? ", encerrado" : ""}
           </div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
-          <span className="font-mono text-[12px] font-semibold text-(--ink-2) tabular-nums">
+          <span className="text-[13px] font-semibold text-(--ink-2) tabular-nums">
             {c.done}/{c.target}
           </span>
           {isOwner && (
@@ -276,11 +275,11 @@ function ChallengeRow({ c, isOwner }: { c: ChallengeItem; isOwner: boolean }) {
           )}
         </div>
       </div>
-      <div className="mt-2 h-1.5 rounded-full bg-[rgba(var(--ink-rgb),0.08)] overflow-hidden">
+      <div className="mt-2 h-2 rounded-full bg-(--sea)/12 overflow-hidden">
         <div
           className={cn(
             "h-full rounded-full transition-[width] duration-500",
-            c.complete ? "bg-[#5e8a2e]" : "bg-(--ink-2)",
+            c.complete ? "bg-(--ink-2)" : "bg-(--sea)",
           )}
           style={{ width: `${c.percent}%` }}
         />
@@ -316,13 +315,10 @@ export default function ChallengesCard({
   if (!isOwner && !items.length) return null;
 
   return (
-    <section className="rounded-[18px] border border-[rgba(var(--ink-rgb),0.08)] bg-(--cream-card) p-5">
+    <section className="px-1">
       <div className="flex items-start justify-between gap-3 mb-4">
         <div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-(--ink-4)">
-            Desafios
-          </div>
-          <h2 className="m-0 mt-0.5 text-[16px] font-bold text-(--ink)">
+          <h2 className="m-0 text-[18px] font-bold text-(--ink)">
             {isOwner ? "Seus desafios" : "Desafios de leitura"}
           </h2>
         </div>
@@ -330,7 +326,7 @@ export default function ChallengesCard({
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg text-[12px] font-semibold text-(--ink-2) hover:bg-(--yellow-soft) cursor-pointer"
+            className="inline-flex items-center gap-1 h-8 px-2.5 rounded-full text-[13px] font-semibold text-(--ink-2) hover:bg-(--yellow-soft) cursor-pointer"
           >
             <Plus size={14} aria-hidden /> Novo
           </button>
@@ -343,7 +339,7 @@ export default function ChallengesCard({
           ))}
         </ul>
       ) : (
-        <p className="m-0 text-[13px] text-(--ink-4) leading-normal">
+        <p className="m-0 text-[14px] text-(--ink-3) leading-normal">
           Além da meta do ano: “3 calhamaços”, “toda a obra da Clarice”, “6
           audiolivros”. O progresso conta sozinho.
         </p>

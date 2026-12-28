@@ -107,7 +107,7 @@ export default function PrivacySettings({
   return (
     <form onSubmit={submit}>
       <FormError message={error} />
-      <div className="font-mono text-[10px] text-(--ink-3) tracking-[0.06em] uppercase mb-2.5">
+      <div className="tabular-nums text-[12px] text-(--ink-3) mb-2.5">
         Quem pode ver seu perfil
       </div>
       <div role="radiogroup" className="grid gap-2">
@@ -121,7 +121,7 @@ export default function PrivacySettings({
               key={o.id}
               onClick={() => set("profileVisibility", o.id)}
               className={cn(
-                "flex items-start gap-3.5 text-left rounded-[14px] border-[1.5px] px-4 py-3.5 cursor-pointer transition-colors duration-150",
+                "flex items-start gap-3.5 text-left rounded-[22px] border-[1.5px] px-4 py-3.5 cursor-pointer transition-colors duration-150",
                 active
                   ? "border-(--ink-2) bg-(--yellow-soft)"
                   : "border-[rgba(var(--ink-rgb),0.12)] hover:bg-[rgba(var(--ink-rgb),0.03)]",
@@ -153,7 +153,7 @@ export default function PrivacySettings({
                 <span className="block text-[14px] font-bold text-(--ink)">
                   {o.title}
                 </span>
-                <span className="block mt-0.5 text-[12.5px] text-(--ink-4) leading-normal">
+                <span className="block mt-0.5 text-[13px] text-(--ink-4) leading-normal">
                   {o.body}
                 </span>
               </span>
@@ -175,10 +175,10 @@ export default function PrivacySettings({
         })}
       </div>
 
-      <div className="mt-6 font-mono text-[10px] text-(--ink-3) tracking-[0.06em] uppercase">
+      <div className="mt-6 tabular-nums text-[12px] text-(--ink-3) ">
         O que aparece para os outros
       </div>
-      <p className="m-0 mt-1 text-[12.5px] text-(--ink-4)">
+      <p className="m-0 mt-1 text-[13px] text-(--ink-4)">
         {closed
           ? "Com o perfil fechado, nada disso aparece para ninguém."
           : "Escolha o que fica visível para quem pode ver seu perfil."}
@@ -196,7 +196,7 @@ export default function PrivacySettings({
         ))}
       </div>
 
-      <div className="mt-6 font-mono text-[10px] text-(--ink-3) tracking-[0.06em] uppercase">
+      <div className="mt-6 tabular-nums text-[12px] text-(--ink-3) ">
         Buscadores
       </div>
       <div className="divide-y divide-(--rule)">
@@ -209,7 +209,7 @@ export default function PrivacySettings({
         />
       </div>
 
-      <div className="mt-5 rounded-[12px] bg-[rgba(var(--ink-rgb),0.05)] px-4 py-3 text-[12.5px] leading-normal text-(--ink-3)">
+      <div className="mt-5 rounded-[14px] bg-[rgba(var(--ink-rgb),0.05)] px-4 py-3 text-[13px] leading-normal text-(--ink-3)">
         Mesmo com o perfil fechado, suas resenhas, seus comentários e suas
         citações públicas continuam nas páginas dos livros, e suas listas
         públicas continuam abertas. Para esconder uma citação ou uma lista, mude
@@ -219,7 +219,7 @@ export default function PrivacySettings({
       <FormActions>
         <a
           href={`/u/${handle}?visitante=1`}
-          className="mr-auto self-center text-[12.5px] text-(--ink-3) border-b border-(--ink-4) pb-px hover:text-(--ink)"
+          className="mr-auto self-center text-[13px] text-(--ink-3) border-b border-(--ink-4) pb-px hover:text-(--ink)"
         >
           Ver como visitante
         </a>

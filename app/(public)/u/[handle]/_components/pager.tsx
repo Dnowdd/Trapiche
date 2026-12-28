@@ -9,7 +9,7 @@ function pagesAround(page: number, pages: number) {
 }
 
 const cell =
-  "h-10 min-w-10 px-3 inline-flex items-center justify-center rounded-[10px] text-[13px] font-semibold tabular-nums transition-colors duration-150";
+  "h-10 min-w-10 px-3 inline-flex items-center justify-center rounded-full text-[14px] font-semibold tabular-nums transition-colors duration-150";
 
 export default function Pager({
   page,

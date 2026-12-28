@@ -7,6 +7,8 @@ import Link from "next/link";
 import BookCover from "@/components/shared/book-cover";
 import ReviewModal from "@/components/reading/review-modal";
 import type { ReviewsPage } from "@/lib/queries/profile";
+import CoverMorph from "@/components/shared/cover-morph";
+import { EmptyShelf } from "@/components/shared/shelf";
 import SpoilerText from "@/components/shared/spoiler-text";
 import Chips from "@/components/shared/chips";
 import FilterSelect from "./filter-select";
@@ -40,11 +42,11 @@ export default function AvaliacoesTab({
 
   if (data.all === 0)
     return (
-      <p className="m-0 text-[14px] text-(--ink-4)">
+      <EmptyShelf>
         {isOwner
           ? "Você ainda não avaliou nenhum livro. Abra um livro que já leu e escreva sua resenha."
           : "Nenhuma avaliação ainda."}
-      </p>
+      </EmptyShelf>
     );
 
   const everyRating = data.ratings.reduce((sum, r) => sum + r.count, 0);
@@ -90,100 +92,95 @@ export default function AvaliacoesTab({
         </div>
       )}
       <div {...list}>
-        <div className="flex flex-col gap-4.5">
+        <div>
           {items.length === 0 && (
-            <div className="rounded-[18px] border border-dashed border-[rgba(var(--ink-rgb),0.18)] py-14 px-6 text-center text-[14px] text-(--ink-4)">
+            <EmptyShelf>
               <p className="m-0">Nenhuma avaliação com esses filtros.</p>
               <button
                 type="button"
                 onClick={() => apply({ ano: null, nota: null })}
-                className="mt-2 text-[13px] text-(--ink-2) border-b border-(--ink-4) pb-px cursor-pointer hover:text-(--ink)"
+                className="mt-2 text-[14px] text-(--ink-2) border-b border-(--ink-4) pb-px cursor-pointer hover:text-(--ink)"
               >
                 Limpar filtros
               </button>
-            </div>
+            </EmptyShelf>
           )}
           {items.map((r) => (
             <article
-              className="bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.07)] rounded-[18px] p-5 sm:py-6.5 sm:px-7 grid grid-cols-[72px_1fr] sm:grid-cols-[120px_1fr] gap-4 sm:gap-7"
+              className="py-7 first:pt-1 border-b border-[rgba(var(--ink-rgb),0.12)] last:border-b-0 grid grid-cols-[72px_1fr] sm:grid-cols-[112px_1fr] gap-4 sm:gap-7 items-start"
               key={r.id}
             >
               <Link prefetch={false} href={`/book/${r.book.id}`}>
-                <BookCover
-                  book={r.book}
-                  size="md"
-                  sizes="(max-width: 640px) 72px, 120px"
-                  style={{ width: "100%", aspectRatio: "2/3" }}
-                />
+                <CoverMorph id={r.book.id}>
+                  <BookCover
+                    book={r.book}
+                    size="md"
+                    sizes="(max-width: 640px) 72px, 112px"
+                    style={{ width: "100%", aspectRatio: "2/3" }}
+                  />
+                </CoverMorph>
               </Link>
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 mb-2">
-                  <div>
-                    <Link
-                      prefetch={false}
-                      href={`/book/${r.book.id}`}
-                      className="text-[16px] sm:text-[18px] font-bold text-(--ink) tracking-[-0.01em] hover:underline"
-                    >
-                      {r.book.title}
-                    </Link>
-                    <div className="text-[12px] text-(--ink-4) mt-0.5">
-                      {r.book.author}
-                    </div>
-                  </div>
-                  <div className="flex gap-px text-[18px] text-(--ink-2) tracking-[-1px]">
-                    <Stars value={r.stars} />
-                  </div>
+                <Link
+                  prefetch={false}
+                  href={`/book/${r.book.id}`}
+                  className="font-display text-[20px] sm:text-[24px] font-bold leading-tight text-(--ink) text-balance hover:underline"
+                >
+                  {r.book.title}
+                </Link>
+                <div className="mt-0.5 text-[14px] text-(--ink-4)">
+                  {r.book.author}
                 </div>
-                <div className="font-mono text-[10px] text-(--ink-4) tracking-[0.06em] uppercase flex flex-wrap gap-x-3 gap-y-1 mt-1 mb-3.5">
-                  <span>{r.date}</span>
-                  {r.days != null && (
-                    <>
-                      <span className="text-(--ink-5)">·</span>
-                      <span>
-                        lido em {r.days} {r.days === 1 ? "dia" : "dias"}
-                      </span>
-                    </>
-                  )}
+                <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-(--ink-4)">
+                  <Stars value={r.stars} className="text-[24px]" />
+                  <span>
+                    {r.date}
+                    {r.days != null &&
+                      `, lido em ${r.days} ${r.days === 1 ? "dia" : "dias"}`}
+                  </span>
                 </div>
                 {isOwner && r.hidden && (
-                  <p className="m-0 mb-2 text-[12px] text-(--danger)">
+                  <p className="m-0 mt-3 text-[13px] text-(--danger)">
                     Texto ocultado pela moderação. Só você o vê.
                   </p>
                 )}
-                {r.text ? (
+                {r.text && (
                   <SpoilerText
                     spoiler={r.spoiler && !isOwner}
-                    className="text-[14px] leading-[1.6] text-(--ink-3) text-pretty m-0 whitespace-pre-line"
+                    className="mt-3 mb-0 max-w-[68ch] text-[16px] leading-[1.6] text-(--ink-2) text-pretty whitespace-pre-line"
                   >
                     {r.text}
                   </SpoilerText>
-                ) : (
-                  <p className="text-[13px] text-(--ink-4) m-0">Só a nota.</p>
                 )}
-                <div className="mt-4 pt-3.5 border-t border-(--rule) flex flex-wrap gap-x-5.5 gap-y-2 font-mono text-[11px] text-(--ink-3) tracking-[0.04em] [&_span]:inline-flex [&_span]:items-center [&_span]:gap-1.5 [&_strong]:text-(--ink) [&_strong]:font-['Inter',sans-serif] [&_strong]:font-semibold [&_strong]:text-[13px]">
-                  <span>
-                    <Heart className="w-3.5 h-3.5" /> <strong>{r.likes}</strong>{" "}
-                    {r.likes === 1 ? "curtida" : "curtidas"}
-                  </span>
-                  <Link
-                    prefetch={false}
-                    href={`/book/${r.book.id}/resenhas`}
-                    className="inline-flex items-center gap-1.5 hover:text-(--ink)"
-                  >
-                    <MessageCircle className="w-3.5 h-3.5" />{" "}
-                    <strong>{r.comments}</strong>{" "}
-                    {r.comments === 1 ? "comentário" : "comentários"}
-                  </Link>
-                  {isOwner && (
-                    <button
-                      type="button"
-                      className="ml-auto text-(--ink-3) cursor-pointer hover:text-(--ink) underline underline-offset-2"
-                      onClick={() => setEditing(r)}
-                    >
-                      editar
-                    </button>
-                  )}
-                </div>
+                {(r.likes > 0 || r.comments > 0 || isOwner) && (
+                  <div className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-(--ink-3) tabular-nums">
+                    {r.likes > 0 && (
+                      <span className="inline-flex items-center gap-1.5">
+                        <Heart className="w-3.5 h-3.5" /> {r.likes}{" "}
+                        {r.likes === 1 ? "curtida" : "curtidas"}
+                      </span>
+                    )}
+                    {r.comments > 0 && (
+                      <Link
+                        prefetch={false}
+                        href={`/book/${r.book.id}/resenhas`}
+                        className="inline-flex items-center gap-1.5 hover:text-(--ink)"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" /> {r.comments}{" "}
+                        {r.comments === 1 ? "comentário" : "comentários"}
+                      </Link>
+                    )}
+                    {isOwner && (
+                      <button
+                        type="button"
+                        className="cursor-pointer underline underline-offset-3 decoration-[rgba(var(--ink-rgb),0.35)] hover:text-(--ink) hover:decoration-current"
+                        onClick={() => setEditing(r)}
+                      >
+                        Editar
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             </article>
           ))}

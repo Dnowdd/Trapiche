@@ -32,8 +32,7 @@ async function attempt(
   }
 }
 
-const sectionTitle =
-  "font-mono text-[10px] text-(--ink-3) tracking-[0.06em] uppercase mb-3";
+const sectionTitle = "tabular-nums text-[12px] text-(--ink-3) mb-3";
 
 type Account = NonNullable<ProfileData["account"]>;
 
@@ -149,12 +148,12 @@ function EmailForm({ account }: { account: Account }) {
   return (
     <form onSubmit={submit}>
       <div className={sectionTitle}>Trocar e-mail</div>
-      <p className="m-0 mb-3 text-[13px] text-(--ink-3)">
+      <p className="m-0 mb-3 text-[14px] text-(--ink-3)">
         E-mail atual:{" "}
         <strong className="text-(--ink-2) font-semibold">{current}</strong>
       </p>
       {sent ? (
-        <div className="rounded-[10px] bg-(--yellow-soft) border border-(--yellow-deep) px-3.5 py-3 text-[13px] text-(--ink-2) leading-normal">
+        <div className="rounded-[14px] bg-(--yellow-soft) border border-(--yellow-deep) px-3.5 py-3 text-[14px] text-(--ink-2) leading-normal">
           Mandamos um link para <strong>{sent.to}</strong>.{" "}
           {sent.viaOld
             ? "Aprove a troca por lá e depois confirme o novo endereço."
@@ -212,13 +211,13 @@ export default function AccountSettings({ account }: { account: Account }) {
       ) : (
         <div>
           <div className={sectionTitle}>Senha</div>
-          <p className="m-0 text-[13px] text-(--ink-3) leading-normal">
+          <p className="m-0 text-[14px] text-(--ink-3) leading-normal">
             Você entra com o Google, então não há senha do Trapiche para trocar.
           </p>
         </div>
       )}
       {google && hasPassword && (
-        <p className="m-0 -mt-3 text-[12px] text-(--ink-4)">
+        <p className="m-0 -mt-3 text-[13px] text-(--ink-4)">
           Sua conta também está ligada ao Google.
         </p>
       )}

@@ -85,7 +85,6 @@ export default function EditProfileModal({
     <Modal
       open={open}
       onOpenChange={onOpenChange}
-      eyebrow="Seu perfil"
       title="Editar perfil"
       width={540}
     >
@@ -104,7 +103,7 @@ export default function EditProfileModal({
             .querySelectorAll<HTMLElement>('[role="tab"]')
             [next].focus();
         }}
-        className="flex gap-1 p-1 mb-5 rounded-[12px] bg-[rgba(var(--ink-rgb),0.06)] overflow-x-auto [scrollbar-width:none]"
+        className="flex gap-1 p-1 mb-5 rounded-[14px] bg-[rgba(var(--ink-rgb),0.06)] overflow-x-auto [scrollbar-width:none]"
       >
         {MODAL_TABS.map(([id, label]) => (
           <button
@@ -115,7 +114,7 @@ export default function EditProfileModal({
             tabIndex={tab === id ? 0 : -1}
             onClick={() => setTab(id)}
             className={cn(
-              "flex-1 h-9 px-3 whitespace-nowrap rounded-[9px] text-[13px] font-semibold cursor-pointer transition-colors duration-120",
+              "flex-1 h-9 px-3 whitespace-nowrap rounded-full text-[14px] font-semibold cursor-pointer transition-colors duration-120",
               tab === id
                 ? "bg-(--cream) text-(--ink) shadow-[0_1px_2px_rgba(var(--shadow-rgb),0.12)]"
                 : "text-(--ink-4) hover:text-(--ink-2)",
@@ -163,11 +162,11 @@ export default function EditProfileModal({
             <TextInput
               value={city}
               maxLength={60}
-              placeholder="Ex.: Recife · PE"
+              placeholder="Ex.: Recife, PE"
               onChange={(e) => setCity(e.target.value)}
             />
           </FormField>
-          <FormField label="Bio" hint={`Opcional · ${bio.length}/400`}>
+          <FormField label="Bio" hint={`Opcional, ${bio.length}/400`}>
             <TextArea
               value={bio}
               maxLength={400}
@@ -192,25 +191,25 @@ export default function EditProfileModal({
 
       {tab === "conta" && (
         <section className="mt-7 pt-5 border-t border-(--rule)">
-          <div className="font-mono text-[10px] text-(--ink-3) tracking-[0.06em] uppercase mb-2">
+          <div className="tabular-nums text-[12px] text-(--ink-3) mb-2">
             Seus dados
           </div>
           <div className="flex flex-col sm:flex-row gap-2.5">
             <a
               href="/api/me/export"
-              className="h-9 px-3.5 rounded-[10px] border border-[rgba(var(--ink-rgb),0.2)] text-[12px] font-medium text-(--ink-2) inline-flex items-center justify-center hover:bg-(--yellow-soft)"
+              className="h-9 px-3.5 rounded-full border border-[rgba(var(--ink-rgb),0.2)] text-[13px] font-medium text-(--ink-2) inline-flex items-center justify-center hover:bg-(--yellow-soft)"
             >
               Baixar meus dados (JSON)
             </a>
             <a
               href="/api/me/export.csv"
-              className="h-9 px-3.5 rounded-[10px] border border-[rgba(var(--ink-rgb),0.2)] text-[12px] font-medium text-(--ink-2) inline-flex items-center justify-center hover:bg-(--yellow-soft)"
+              className="h-9 px-3.5 rounded-full border border-[rgba(var(--ink-rgb),0.2)] text-[13px] font-medium text-(--ink-2) inline-flex items-center justify-center hover:bg-(--yellow-soft)"
             >
               Estante em CSV (Goodreads)
             </a>
             <button
               type="button"
-              className="h-9 px-3.5 rounded-[10px] border border-[rgba(154,74,42,0.35)] text-[12px] font-medium text-(--danger) cursor-pointer hover:bg-[rgba(154,74,42,0.06)]"
+              className="h-9 px-3.5 rounded-full border border-[rgba(154,74,42,0.35)] text-[13px] font-medium text-(--danger) cursor-pointer hover:bg-[rgba(154,74,42,0.06)]"
               onClick={() => {
                 removing.setError("");
                 setConfirming(true);

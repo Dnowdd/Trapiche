@@ -44,17 +44,17 @@ export default function PrivateProfile({
           </svg>
         </span>
       </div>
-      <h1 className="relative m-0 mt-6 text-[28px] sm:text-[34px] font-extrabold tracking-[-0.03em] text-(--ink) leading-[1.05]">
+      <h1 className="relative m-0 mt-6 text-[28px] sm:text-[32px] font-extrabold tracking-[-0.03em] text-(--ink) leading-[1.05]">
         {u.name}
       </h1>
-      <div className="relative mt-2 font-mono text-[11px] text-(--ink-4) tracking-[0.04em]">
-        @{u.handle} · no Trapiche desde {u.joined}
+      <div className="relative mt-2 tabular-nums text-[12px] text-(--ink-4) ">
+        @{u.handle}, no Trapiche desde {u.joined}
       </div>
-      <div className="relative mt-8 max-w-105 rounded-[18px] border border-dashed border-[rgba(var(--ink-rgb),0.22)] bg-(--cream-card) px-6 py-6">
-        <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-(--ink-4)">
+      <div className="relative mt-8 max-w-105 rounded-[22px] border border-dashed border-[rgba(var(--ink-rgb),0.22)] bg-(--cream-card) px-6 py-6">
+        <div className="tabular-nums text-[12px] text-(--ink-4)">
           {members ? "Perfil para membros" : "Perfil privado"}
         </div>
-        <p className="m-0 mt-2 text-[15px] leading-[1.55] text-(--ink-3)">
+        <p className="m-0 mt-2 text-[16px] leading-[1.55] text-(--ink-3)">
           {members
             ? `${u.name.split(" ")[0]} mostra a estante só para quem tem conta no Trapiche.`
             : `${u.name.split(" ")[0]} prefere manter as leituras só para si. As resenhas publicadas continuam nas páginas dos livros.`}
@@ -64,14 +64,14 @@ export default function PrivateProfile({
             <Link
               prefetch={false}
               href={loginHref(`/u/${u.handle}`)}
-              className="h-10 px-4 rounded-[10px] bg-(--ink-2) text-(--cream) text-[13px] font-semibold inline-flex items-center hover:bg-(--ink)"
+              className="h-10 px-4 rounded-full bg-(--ink-2) text-(--cream) text-[14px] font-semibold inline-flex items-center hover:bg-(--ink)"
             >
               Entrar
             </Link>
             <Link
               prefetch={false}
               href={loginHref(`/u/${u.handle}`, "register")}
-              className="h-10 px-4 rounded-[10px] border border-[rgba(var(--ink-rgb),0.2)] text-(--ink-2) text-[13px] font-semibold inline-flex items-center hover:bg-(--yellow-soft)"
+              className="h-10 px-4 rounded-full border border-[rgba(var(--ink-rgb),0.2)] text-(--ink-2) text-[14px] font-semibold inline-flex items-center hover:bg-(--yellow-soft)"
             >
               Criar conta
             </Link>
@@ -82,7 +82,7 @@ export default function PrivateProfile({
         <ReportButton
           target={{ profileId: u.id }}
           loggedIn={profile.loggedIn}
-          className="relative mt-5 text-[12px] text-(--ink-4) cursor-pointer hover:text-(--ink-2) hover:underline"
+          className="relative mt-5 text-[13px] text-(--ink-4) cursor-pointer hover:text-(--ink-2) hover:underline"
         >
           Denunciar perfil
         </ReportButton>
