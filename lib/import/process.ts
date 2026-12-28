@@ -4,6 +4,7 @@ import { ensureBook } from "../books";
 import { findCblBook } from "../cbl";
 import { authorSurname, sameTitle, titleTokens } from "../editions";
 import { editionIdByIsbn, searchOpenLibrary, toIsbn13 } from "../open-library";
+import { findIsbndbBook, searchIsbndb } from "../isbndb";
 import { fetchVolumes } from "../google-books";
 import { sameWorks } from "../queries/ratings";
 import { lockUser, type Tx } from "../shelf";
@@ -69,7 +70,12 @@ interface Wanted {
 
 function bestMatch(volumes: GoogleBooksVolume[], row: Wanted) {
   const candidates = volumes
-    .filter((v) => authorMatches(v.volumeInfo.authors, row.author))
+    .filter((v) =>
+      authorMatches(
+        [...(v.volumeInfo.authors ?? []), ...(v.volumeInfo.contributors ?? [])],
+        row.author,
+      ),
+    )
     .map(({ id, volumeInfo: info }) => ({
       id,
       titles: [
@@ -98,11 +104,15 @@ export async function matchBook(row: Wanted) {
   const noteOutage = (err: unknown) => {
     if (err instanceof UnavailableError) outage = err;
   };
-  // The CBL and Google Books are only fallbacks: their failures must not hold the queue.
+  // Only Open Library may hold the queue: when the others fail there is still a source to ask.
+  const isbndb = row.isbn && (await findIsbndbBook(row.isbn).catch(() => null));
+  const paid = isbndb ? bestMatch([isbndb], row) : null;
+  if (isbndb && paid && isbndb.volumeInfo.imageLinks) return paid;
   if (row.isbn) {
     const id = await editionIdByIsbn(row.isbn, row.title).catch(noteOutage);
     if (id) return id;
   }
+  if (paid) return paid;
   const query = [row.title, row.author].filter(Boolean).join(" ");
   const open = await searchOpenLibrary(query, 10).catch(noteOutage);
   const hit = bestMatch(open ?? [], row);
@@ -114,7 +124,9 @@ export async function matchBook(row: Wanted) {
     row.isbn ? `isbn:${row.isbn}` : query,
     10,
   ).catch(() => []);
-  const found = bestMatch(google, row);
+  const found =
+    bestMatch(google, row) ??
+    bestMatch(await searchIsbndb(query, 10).catch(() => []), row);
   if (!found && outage) throw outage;
   return found;
 }

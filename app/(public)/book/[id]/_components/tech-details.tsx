@@ -93,6 +93,10 @@ export default function TechDetails({
         <div className="mt-2 text-[12px] text-(--ink-5)">
           Via Câmara Brasileira do Livro, atualizado em {updated}
         </div>
+      ) : source === "isbndb" ? (
+        <div className="mt-2 text-[12px] text-(--ink-5)">
+          Via ISBNdb, atualizado em {updated}
+        </div>
       ) : source === "open_library" ? (
         <div className="mt-2 text-[12px] text-(--ink-5)">
           Via{" "}

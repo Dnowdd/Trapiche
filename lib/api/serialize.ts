@@ -33,7 +33,7 @@ export function apiBook(b: {
     isbn13: b.isbn13,
     isbn10: b.isbn10,
     pageCount: b.pageCount,
-    ...(source !== "google_books"
+    ...(source !== "google_books" && source !== "isbndb"
       ? {
           publisher: b.publisher,
           publishedDate: b.publishedDate,

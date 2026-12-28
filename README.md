@@ -2,7 +2,7 @@
 
 Diário de leituras: catalogue o que você lê, acompanhe o progresso, escreva resenhas e monte listas.
 
-Next.js 16 (App Router), React 19, Tailwind v4, Better Auth, Prisma 7 + Postgres (Neon), Resend e Google Books.
+Next.js 16 (App Router), React 19, Tailwind v4, Better Auth, Prisma 7 + Postgres (Neon), Resend, ISBNdb, Open Library, CBL e Google Books.
 
 ## Rodando localmente
 
@@ -25,6 +25,8 @@ Abra [http://localhost:3000](http://localhost:3000).
 | `BETTER_AUTH_URL`              | URL base do servidor de auth (ex.: `http://localhost:3000`).                                  |
 | `NEXT_PUBLIC_APP_URL`          | URL pública da app, usada pelo client de auth.                                                |
 | `GOOGLE_BOOKS_API_KEY`         | Busca e página de livro, e o script `npm run books`.                                          |
+| `ISBN_DB_API_KEY`              | ISBNdb, a fonte principal de livros. Sem ela, a busca usa as outras fontes.                   |
+| `ISBNDB_RETIRED_AT`            | Só ao cancelar o ISBNdb: dia em que o plano acaba. O cron troca os dados por fontes abertas.  |
 | `RESEND_API_KEY`               | Envio dos e-mails de verificação e de recuperação de senha.                                   |
 | `RESEND_FROM_EMAIL`            | Remetente. Sem domínio verificado no Resend, só o dono da conta recebe.                       |
 | `SKIP_EMAIL_VERIFICATION`      | `true` pula a confirmação de e-mail no cadastro (útil em dev).                                |

@@ -114,7 +114,7 @@ export default function BookEditor({ book }: { book: BookPageData["book"] }) {
               </FormField>
               <FormField
                 label="Capa"
-                hint="URL de capa do Open Library (covers.openlibrary.org)."
+                hint="URL de capa do Open Library (covers.openlibrary.org). Vazio tira a capa."
               >
                 <TextInput value={form.coverUrl} onChange={set("coverUrl")} />
               </FormField>

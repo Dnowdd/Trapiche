@@ -8,6 +8,7 @@ import { UnavailableError } from "./action-error";
 import { cachedJson, GOOGLE_TTL } from "./api-cache";
 import { findCblBook } from "./cbl";
 import { sharpCover } from "./cover-url";
+import { canSearchIsbndb, findIsbndbBook, searchIsbndb } from "./isbndb";
 import {
   searchOpenLibrary,
   searchOpenLibraryAuthors,
@@ -108,7 +109,9 @@ export interface SearchAuthor {
 }
 
 const SEARCH_TIMEOUT_MS = 4000;
+const SHORT_TIMEOUT_MS = 2500;
 const GOOGLE_RESULTS = 3;
+const ENOUGH_RESULTS = 3;
 
 export function asIsbn(text: string) {
   const clean = text.replace(/[\s-]/g, "").toUpperCase();
@@ -124,10 +127,13 @@ interface Attempt<T> {
 
 const failedAttempt = { items: [], failed: true };
 
-async function attempt<T>(promise: Promise<T[]>): Promise<Attempt<T>> {
+async function attempt<T>(
+  promise: Promise<T[]>,
+  timeoutMs = SEARCH_TIMEOUT_MS,
+): Promise<Attempt<T>> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<Attempt<T>>((resolve) => {
-    timer = setTimeout(() => resolve(failedAttempt), SEARCH_TIMEOUT_MS);
+    timer = setTimeout(() => resolve(failedAttempt), timeoutMs);
   });
   const found = promise.then(
     (items) => ({ items, failed: false }),
@@ -158,48 +164,91 @@ function putAuthorFirst(works: Work[], byAuthor: GoogleBooksVolume[]) {
     : { works, isAuthor: false };
 }
 
+const only = (book: Promise<GoogleBooksVolume | null>) =>
+  book.then((v) => (v ? [v] : []));
+
+async function searchByIsbn(isbn: string): Promise<SearchOutcome> {
+  const openLibrary = attempt(searchOpenLibrary(`isbn:${isbn}`, 5));
+  const isbndb = await attempt(only(findIsbndbBook(isbn)));
+  const main = isbndb.items.some((v) => v.volumeInfo.imageLinks)
+    ? [isbndb]
+    : [isbndb, await openLibrary];
+  const known = main.flatMap(({ items }) => items);
+  const cbl = known.length ? null : await attempt(only(findCblBook(isbn)));
+  const best =
+    known.find((v) => v.volumeInfo.imageLinks) ?? known[0] ?? cbl?.items[0];
+  const google = best
+    ? null
+    : await attempt(fetchVolumes(`isbn:${isbn}`, GOOGLE_RESULTS));
+  return {
+    works: best ? [{ main: best, editions: [best] }] : [],
+    authors: [],
+    google: google?.items ?? [],
+    degraded:
+      !best &&
+      !google?.items.length &&
+      [...main, cbl, google].some((source) => source?.failed),
+  };
+}
+
 export async function smartSearch(
   query: string,
   maxResults = 10,
+  { thorough = false } = {},
 ): Promise<SearchOutcome> {
   const q = query.trim();
   const isbn = asIsbn(q);
-  const authorSearch = isbn ? null : attempt(searchOpenLibraryAuthors(q));
-  const [openLibrary, authors, byAuthor] = await Promise.all([
+  if (isbn) return searchByIsbn(isbn);
+  // Open Library often takes seconds; there is no need to wait that long while ISBNdb can answer.
+  const paid = canSearchIsbndb();
+  const patience = paid ? SHORT_TIMEOUT_MS : SEARCH_TIMEOUT_MS;
+  const slowly = attempt(searchOpenLibraryPt(q, 20));
+  const fromIsbndb = () => attempt(searchIsbndb(q));
+  const authorSearch = attempt(searchOpenLibraryAuthors(q), patience);
+  const [quickly, authors, byAuthor, alongside] = await Promise.all([
     attempt(
-      isbn ? searchOpenLibrary(`isbn:${isbn}`, 5) : searchOpenLibraryPt(q, 20),
+      slowly.then(({ items, failed }) =>
+        failed ? Promise.reject(new Error("Open Library failed")) : items,
+      ),
+      patience,
     ),
     authorSearch,
-    authorSearch?.then(({ items: [author] }) =>
-      author ? attempt(searchOpenLibraryByAuthor(author)) : null,
+    authorSearch.then(({ items: [author] }) =>
+      author ? attempt(searchOpenLibraryByAuthor(author), patience) : null,
     ),
+    thorough ? fromIsbndb() : null,
   ]);
-  const ranked = putAuthorFirst(
-    groupWorks(openLibrary.items, isbn ? "" : q),
-    byAuthor?.items ?? [],
-  );
-  const cbl =
-    isbn && !ranked.works.length
-      ? await attempt(findCblBook(isbn).then((v) => (v ? [v] : [])))
-      : null;
-  const works = cbl?.items.length
-    ? groupWorks(cbl.items, "")
-    : ranked.works.slice(0, maxResults);
-  const strong = isbn
-    ? works.length > 0
-    : ranked.isAuthor || works.some(({ main }) => queryMatch(main, q) >= 4);
-  const google = strong
-    ? null
-    : await attempt(fetchVolumes(isbn ? `isbn:${isbn}` : q, GOOGLE_RESULTS));
+  let openLibrary = quickly;
+  const rank = (isbndb: GoogleBooksVolume[]) => {
+    const { works, isAuthor } = putAuthorFirst(
+      groupWorks([...openLibrary.items, ...isbndb], q),
+      byAuthor?.items ?? [],
+    );
+    return {
+      works,
+      strong: isAuthor || works.some(({ main }) => queryMatch(main, q) >= 4),
+    };
+  };
+  let ranked = rank(alongside?.items ?? []);
+  const isbndb = alongside ?? (ranked.strong ? null : await fromIsbndb());
+  if (!ranked.works.length && !isbndb?.items.length && openLibrary.failed)
+    openLibrary = await slowly;
+  if (isbndb) ranked = rank(isbndb.items);
+  const works = ranked.works.slice(0, maxResults);
+  const google =
+    ranked.strong || (isbndb?.items.length ?? 0) >= ENOUGH_RESULTS
+      ? null
+      : await attempt(fetchVolumes(q, GOOGLE_RESULTS));
   const extras = google?.items.slice(0, GOOGLE_RESULTS) ?? [];
   return {
     works,
-    authors: (authors?.items ?? []).map(({ name, works }) => ({ name, works })),
+    authors: authors.items.map(({ name, works }) => ({ name, works })),
     google: extras,
     degraded:
       !works.length &&
       !extras.length &&
-      (openLibrary.failed || Boolean(cbl?.failed || google?.failed)),
+      !(paid && isbndb && !isbndb.failed) &&
+      [openLibrary, isbndb, google].some((source) => source?.failed),
   };
 }
 

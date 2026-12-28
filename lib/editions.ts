@@ -259,16 +259,21 @@ function publisherMatches(publisher: string | undefined, list: string[]) {
   return list.some((name) => p.includes(name));
 }
 
+const BRAZILIAN_ISBN = /^978(?:85|65)/;
+
 export function editionScore(v: GoogleBooksVolume) {
   const info = v.volumeInfo;
   let score = 0;
   score += info.imageLinks ? 4 : -6;
+  if (info.imageLinks?.smallThumbnail && !info.imageLinks.thumbnail) score -= 3;
   if (!info.publisher) score -= 2;
   else if (publisherMatches(info.publisher, SELF_PUBLISHERS)) score -= 6;
   else if (publisherMatches(info.publisher, NOTABLE_PUBLISHERS)) score += 5;
   if (info.pageCount) score += 1;
   if (info.description) score += 1;
   if (info.language?.startsWith("pt")) score += 1;
+  if (info.industryIdentifiers?.some((x) => BRAZILIAN_ISBN.test(x.identifier)))
+    score += 3;
   if (info.ratingsCount)
     score += Math.min(3, Math.log10(info.ratingsCount + 1));
   if (info.workEditions) score += Math.min(6, Math.log2(info.workEditions + 1));
@@ -288,6 +293,13 @@ export function queryMatch(v: GoogleBooksVolume, query: string) {
   const own = titleTokens(v.volumeInfo.title);
   if (tokens.length && tokens.every((t) => own.has(t))) return 2;
   if (byAuthor) return 5;
+  const names = normalize(v.volumeInfo.authors?.join(" ") ?? "").split(" ");
+  if (
+    own.size &&
+    [...own].every((t) => tokens.includes(t)) &&
+    tokens.every((t) => own.has(t) || names.includes(t))
+  )
+    return 5;
   const author = normalize(v.volumeInfo.authors?.join(" ") ?? "");
   if (author && q.split(" ").some((t) => t.length > 2 && author.includes(t)))
     return 1;

@@ -6,9 +6,19 @@ import { linkWork } from "./works";
 import { autoLinkSeries } from "./series";
 import { isManualId } from "./manual-books";
 import { bookSource, isGoogleBook } from "./book-source";
-import { getCblBook } from "./cbl";
+import { findCblBook, getCblBook } from "./cbl";
+import {
+  findIsbndbBook,
+  isbndbEnabled,
+  isbnOfIsbndbId,
+  isIsbndbId,
+} from "./isbndb";
 import { coverUrl, getVolume } from "./google-books";
-import { getOpenLibraryBook, PLACEHOLDER_AUTHOR } from "./open-library";
+import {
+  getOpenLibraryBook,
+  PLACEHOLDER_AUTHOR,
+  searchOpenLibrary,
+} from "./open-library";
 import type { Book as BookRow } from "./generated/prisma/client";
 import type { Book as CoverBook, GoogleBooksVolume } from "./types/book";
 
@@ -139,8 +149,33 @@ export type BookData = ReturnType<typeof volumeToRow> & {
 const OPEN_DATA_STALE_MS = 30 * 86_400_000;
 const GOOGLE_STALE_MS = 86_400_000;
 
+// ISBNdb data may only be kept while the subscription lasts, so its books must be rebuildable from open sources.
+export async function openDataRow(id: string) {
+  const isbn = isbnOfIsbndbId(id);
+  if (!isbn) return null;
+  const [edition] = await searchOpenLibrary(`isbn:${isbn}`, 1);
+  const [open, cbl] = await Promise.all([
+    edition ? getOpenLibraryBook(edition.id) : null,
+    findCblBook(isbn),
+  ]);
+  const official = cbl && volumeToRow(cbl);
+  if (!open?.authors.length) return official && { ...official, id };
+  return {
+    ...open,
+    id,
+    isbn13: isbn,
+    description: open.description ?? official?.description ?? null,
+    pageCount: open.pageCount ?? official?.pageCount ?? null,
+  };
+}
+
 async function fetchRow(id: string) {
   const source = bookSource(id);
+  if (source === "isbndb") {
+    if (!isbndbEnabled()) return openDataRow(id);
+    const found = await findIsbndbBook(isbnOfIsbndbId(id)!);
+    return found && volumeToRow(found);
+  }
   if (source === "open_library") return getOpenLibraryBook(id);
   const volume = await (source === "cbl" ? getCblBook(id) : getVolume(id));
   return volume && volumeToRow(volume);
@@ -155,6 +190,7 @@ async function syncBook(id: string, persist: boolean) {
     cached &&
     (isManualId(id) ||
       cached.curatedAt ||
+      (isIsbndbId(id) && !isbndbEnabled()) ||
       Date.now() - cached.syncedAt.getTime() < staleMs)
   ) {
     if (!cached.workId)
@@ -184,7 +220,8 @@ async function syncBook(id: string, persist: boolean) {
       createdAt: cached?.createdAt ?? new Date(),
       workId: cached?.workId ?? null,
     };
-    const shouldSave = openData || persist || cached != null;
+    const shouldSave =
+      (openData && !isIsbndbId(id)) || persist || cached != null;
     const fresh = shouldSave
       ? await db.book
           .upsert({ where: { id }, create: data, update: data })

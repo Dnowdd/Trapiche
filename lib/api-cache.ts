@@ -25,9 +25,16 @@ function remember(key: string, unavailable: boolean) {
 
 class Uncacheable extends Error {}
 
-async function fetchJson(url: string, init: RequestInit, attempts: number) {
+type Request = (url: string, init: RequestInit) => Promise<Response>;
+
+async function fetchJson(
+  url: string,
+  init: RequestInit,
+  attempts: number,
+  request: Request,
+) {
   for (let attempt = 1; ; attempt++) {
-    const res = await fetch(url, {
+    const res = await request(url, {
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       ...init,
       cache: "no-store",
@@ -62,6 +69,7 @@ export async function cachedJson<T>(
   accept: (data: T) => boolean = () => true,
   ttl = OPEN_DATA_TTL,
   attempts = 1,
+  request: Request = (target, options) => fetch(target, options),
 ): Promise<T | null> {
   const key = cacheKey(url);
   if (process.env.NEXT_PHASE === "phase-production-build")
@@ -75,7 +83,7 @@ export async function cachedJson<T>(
     return await runCached(
       [key],
       async () => {
-        const data = (await fetchJson(url, init, attempts)) as T;
+        const data = (await fetchJson(url, init, attempts, request)) as T;
         if (!accept(data)) throw new Uncacheable(key);
         return data;
       },

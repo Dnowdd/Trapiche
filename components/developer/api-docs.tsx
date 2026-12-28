@@ -179,9 +179,10 @@ export default function ApiDocs() {
         Livros da Open Library trazem editora, data e capa. Livros da Câmara
         Brasileira do Livro (
         <code className={inline}>source: &quot;cbl&quot;</code>) trazem editora
-        e data, sem capa. Livros que vieram do Google Books trazem só título,
-        autores, ISBN e páginas, por precaução com os termos de uso do Google.
-        Livros cadastrados por leitores vêm com{" "}
+        e data, sem capa. Livros que vieram do ISBNdb (
+        <code className={inline}>source: &quot;isbndb&quot;</code>) ou do Google
+        Books trazem só título, autores, ISBN e páginas, por causa dos termos de
+        uso dessas fontes. Livros cadastrados por leitores vêm com{" "}
         <code className={inline}>source: &quot;reader&quot;</code>, trazem
         editora e data e nunca têm capa. Ao exibir, cite a fonte e o Trapiche.
       </p>

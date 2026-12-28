@@ -3,7 +3,8 @@
 import { isGoogleBook } from "../book-source";
 import { ensureBook } from "../books";
 import { db } from "../db";
-import { cleanAuthor, legacyWorkKeys, workKey } from "../editions";
+import { findIsbndbBook, isIsbndbId } from "../isbndb";
+import { cleanAuthor, legacyWorkKeys, sameTitle, workKey } from "../editions";
 import {
   MANUAL_DAILY_LIMIT,
   isManualId,
@@ -59,15 +60,20 @@ export async function updateBookData(bookId: string, input: BookEdit) {
       fail(
         "Livros do Google Books não podem ser editados. Troque para a edição do Open Library.",
       );
-    const exists = await db.book.findUnique({
-      where: { id: bookId },
-      select: { id: true },
-    });
+    const exists =
+      (await db.book.findUnique({
+        where: { id: bookId },
+        select: { coverUrl: true },
+      })) ?? (isIsbndbId(bookId) ? await ensureBook(bookId) : null);
     if (!exists) fail("Livro não encontrado.");
 
     const fields = parseBookFields(input);
     const coverUrl = textField(input.coverUrl, 500, "Capa");
-    if (coverUrl && !/^https:\/\/covers\.openlibrary\.org\/b\//.test(coverUrl))
+    if (
+      coverUrl &&
+      coverUrl !== exists.coverUrl &&
+      !/^https:\/\/covers\.openlibrary\.org\/b\//.test(coverUrl)
+    )
       fail(
         "Use uma capa do Open Library (https://covers.openlibrary.org/b/…).",
       );
@@ -116,11 +122,15 @@ export async function createManualBook(input: ManualBookInput) {
         select: { id: true },
       });
       if (stored) return { id: stored.id, existing: true };
-      const openId = await editionIdByIsbn(isbn13, fields.title).catch(
-        () => null,
-      );
-      const open = openId ? await ensureBook(openId).catch(() => null) : null;
-      if (open) return { id: open.id, existing: true };
+      const isbndb = await findIsbndbBook(isbn13).catch(() => null);
+      const knownId =
+        isbndb && sameTitle(isbndb.volumeInfo.title, fields.title)
+          ? isbndb.id
+          : await editionIdByIsbn(isbn13, fields.title).catch(() => null);
+      const known = knownId
+        ? await ensureBook(knownId).catch(() => null)
+        : null;
+      if (known) return { id: known.id, existing: true };
     }
 
     const author = cleanAuthor(fields.authors[0]);

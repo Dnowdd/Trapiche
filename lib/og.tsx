@@ -5,6 +5,7 @@ import { ImageResponse } from "next/og";
 import sharp from "sharp";
 import { sharpCover } from "./cover-url";
 import { db } from "./db";
+import { ISBNDB_COVERS_HOST } from "./isbndb";
 
 export const OG_SIZE = { width: 1200, height: 630 };
 export const OG_TYPE = "image/jpeg";
@@ -122,6 +123,7 @@ async function toDataUrl(
 const IMAGE_HOSTS = new Set([
   "books.google.com",
   "covers.openlibrary.org",
+  ISBNDB_COVERS_HOST,
   "lh3.googleusercontent.com",
 ]);
 const FETCH_TIMEOUTS_MS = [4000, 3000];

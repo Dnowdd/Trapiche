@@ -62,6 +62,7 @@ export interface GoogleBooksVolume {
     title: string;
     subtitle?: string;
     authors?: string[];
+    contributors?: string[];
     publisher?: string;
     publishedDate?: string;
     description?: string;
