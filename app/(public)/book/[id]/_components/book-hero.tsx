@@ -71,9 +71,10 @@ function iconButtonState(active: boolean) {
 interface BookHeroProps {
   data: BookPageData;
   today: string;
+  children?: ReactNode;
 }
 
-export default function BookHero({ data, today }: BookHeroProps) {
+export default function BookHero({ data, today, children }: BookHeroProps) {
   const router = useRouter();
   const { book, rating, viewer } = data;
   const loggedIn = viewer != null;
@@ -149,7 +150,7 @@ export default function BookHero({ data, today }: BookHeroProps) {
 
   return (
     <section
-      className="grid gap-8 md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr] md:gap-10 lg:gap-14 items-start"
+      className={`grid gap-8 md:gap-10 lg:gap-14 items-start ${book.description ? "md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]" : "md:grid-cols-[200px_1fr] md:items-center"}`}
       data-screen-label="01 Book hero"
     >
       <div className="w-50 mx-auto md:w-full">
@@ -406,6 +407,7 @@ export default function BookHero({ data, today }: BookHeroProps) {
             <Synopsis description={book.description} />
           </div>
         )}
+        {children}
       </div>
 
       {viewer && starting && (

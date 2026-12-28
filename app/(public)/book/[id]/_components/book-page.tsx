@@ -150,24 +150,25 @@ export default function BookView({ bundle: b }: { bundle: BookBundle }) {
           </span>
         </nav>
 
-        <BookHero data={b.data} today={b.today} />
-        {(b.tags?.onShelf || b.loans?.open) && (
-          <div className="mt-6 flex flex-col gap-3">
-            {b.tags?.onShelf && <BookTags data={b.tags} />}
-            {b.loans && (
-              <LoanControl
-                bookId={b.data.book.id}
-                title={b.data.book.title}
-                loans={b.loans}
-                today={b.today}
-              />
-            )}
-          </div>
-        )}
+        <BookHero data={b.data} today={b.today}>
+          {(b.tags?.onShelf || b.loans?.open) && (
+            <div className="mt-6 flex flex-col gap-3">
+              {b.tags?.onShelf && <BookTags data={b.tags} />}
+              {b.loans && (
+                <LoanControl
+                  bookId={b.data.book.id}
+                  title={b.data.book.title}
+                  loans={b.loans}
+                  today={b.today}
+                />
+              )}
+            </div>
+          )}
+        </BookHero>
+        <MyReading data={b.data} today={b.today} />
 
         <div className="mt-12 md:mt-14 grid gap-12 lg:gap-14 items-start lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px]">
           <div className="flex flex-col gap-12 min-w-0">
-            <MyReading data={b.data} today={b.today} />
             <MyReadings data={b.data} today={b.today} />
             <ReviewsSection data={b.data} />
             <QuotesSection

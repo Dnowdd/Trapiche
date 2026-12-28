@@ -81,8 +81,8 @@ export default function MyReading({
   return (
     <>
       {showCard && (
-        <section data-screen-label="02 Sua leitura">
-          <div className="bg-(--ink-2) text-(--cream) rounded-[18px] p-6 md:py-7 md:px-8 grid gap-8 xl:grid-cols-[1fr_280px]">
+        <section className="mt-10 md:mt-12" data-screen-label="02 Sua leitura">
+          <div className="bg-(--ink-2) text-(--cream) rounded-[18px] p-6 md:py-7 md:px-8 grid gap-8 lg:gap-12 lg:grid-cols-[minmax(0,1fr)_380px]">
             <div>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="font-mono text-[11px] text-(--cream-deep) tracking-[0.06em] uppercase">
@@ -132,7 +132,22 @@ export default function MyReading({
                 </div>
               )}
 
-              <div className="mt-4 flex gap-9 flex-wrap">
+              <div className="mt-5.5 flex gap-2 flex-wrap">
+                <button
+                  className="text-[13px] font-semibold py-2.25 px-4 rounded-[7px] bg-(--yellow) text-(--ink) cursor-pointer transition-transform duration-100 hover:-translate-y-px"
+                  onClick={() => setModal("log")}
+                >
+                  + Registrar leitura
+                </button>
+                <button className={ghost} onClick={() => setModal("finish")}>
+                  Marcar como concluído
+                </button>
+                <button className={ghost} onClick={() => setModal("progress")}>
+                  Editar progresso
+                </button>
+              </div>
+
+              <div className="mt-6 flex gap-x-9 gap-y-4 flex-wrap">
                 {[
                   {
                     value: r.started ?? (
@@ -164,21 +179,6 @@ export default function MyReading({
                     </span>
                   </div>
                 ))}
-              </div>
-
-              <div className="mt-5.5 flex gap-2 flex-wrap">
-                <button
-                  className="text-[12px] font-medium py-2.25 px-3.5 rounded-[7px] bg-(--yellow) text-(--ink) cursor-pointer transition-transform duration-100 hover:-translate-y-px"
-                  onClick={() => setModal("log")}
-                >
-                  + Registrar leitura
-                </button>
-                <button className={ghost} onClick={() => setModal("finish")}>
-                  Marcar como concluído
-                </button>
-                <button className={ghost} onClick={() => setModal("progress")}>
-                  Editar progresso
-                </button>
               </div>
             </div>
 
