@@ -395,7 +395,8 @@ test("finishing a book offers an image to share", async ({ page }) => {
 
 test("admins see the searches that found nothing", async ({ page }) => {
   const user = await signUp(page);
-  const term = `xqzw livro ${user.handle}`;
+  const letters = user.handle.replace(/\d/g, (d) => "abcdefghij"[Number(d)]);
+  const term = `xqzw livro ${letters}`;
   await page.goto(`/search?q=${encodeURIComponent(term)}`);
   await expect(page.getByText(/^Nada encontrado/)).toBeVisible();
   await sql(`update "User" set "isAdmin" = true where handle = $1`, [
