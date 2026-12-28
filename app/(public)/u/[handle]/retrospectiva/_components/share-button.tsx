@@ -16,7 +16,7 @@ export default function ShareButton({
     <button
       type="button"
       onClick={() => shareLink(path, title)}
-      className="h-9 px-4 inline-flex items-center rounded-full bg-(--yellow) text-(--ink) text-[13px] font-semibold cursor-pointer transition-transform duration-150 hover:-translate-y-px"
+      className="h-11 px-5 inline-flex items-center rounded-full border border-[rgba(255,248,213,0.35)] text-(--cream) text-[14px] font-semibold cursor-pointer transition-colors duration-150 hover:bg-[rgba(255,248,213,0.1)]"
     >
       Compartilhar
     </button>
@@ -52,7 +52,7 @@ export function StoryButton({
       type="button"
       onClick={run}
       disabled={busy}
-      className="h-9 px-4 inline-flex items-center gap-2 rounded-full border border-[rgba(255,248,213,0.35)] text-(--cream) text-[13px] font-semibold cursor-pointer transition-colors duration-150 hover:bg-[rgba(255,248,213,0.1)] disabled:opacity-60 disabled:cursor-wait"
+      className="h-11 px-5 inline-flex items-center gap-2 rounded-full border border-[rgba(255,248,213,0.35)] text-(--cream) text-[14px] font-semibold cursor-pointer transition-colors duration-150 hover:bg-[rgba(255,248,213,0.1)] disabled:opacity-60 disabled:cursor-wait"
     >
       <Smartphone size={15} aria-hidden />
       {busy ? "Gerando imagem…" : "Imagem para stories"}
