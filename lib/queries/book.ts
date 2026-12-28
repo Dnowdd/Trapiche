@@ -18,18 +18,19 @@ import {
   groupWorks,
   normalize,
   sameBookTitle,
+  sameWork,
+  sortEditions,
 } from "../editions";
 import {
   editionIdByIsbn,
   findOpenLibraryEditions,
-  isOpenLibraryId,
   searchOpenLibraryPt,
   toIsbn13,
   withoutOpenLibraryDuplicates,
 } from "../open-library";
 import { findEditions, searchBooks } from "../google-books";
-import { isGoogleBook } from "../book-source";
-import { isManualId } from "../manual-books";
+import { searchIsbndb } from "../isbndb";
+import { bookSource, isGoogleBook } from "../book-source";
 import {
   addDays,
   daysBetween,
@@ -259,12 +260,15 @@ export async function byAuthor(
   };
 }
 
+const MAX_EDITIONS = 24;
+
 export async function editionsOf(book: BookData) {
   const { state, optional } = trackFailures();
   const { id, title } = book;
   const author = book.authors[0];
-  const [vols, stored] = await Promise.all([
+  const [vols, isbndb, stored] = await Promise.all([
     optional(findEditions(id, book, author)),
+    optional(searchIsbndb(title, 40)),
     author
       ? db.book.findMany({
           where: {
@@ -281,7 +285,10 @@ export async function editionsOf(book: BookData) {
   const storedRows: EditionRow[] = stored.filter(
     (r) => authorSurname(r.authors[0]) === surname && sameBookTitle(r, book),
   );
-  const rows = [...storedRows, ...googleRows];
+  const isbndbRows: EditionRow[] = sortEditions(
+    isbndb.filter((v) => sameWork(v, book, author)),
+  ).map(volumeToRow);
+  const rows = [...storedRows, ...isbndbRows, ...googleRows];
 
   const isbnsOf = (r: EditionRow) =>
     [toIsbn13(r.isbn13), toIsbn13(r.isbn10)].filter((x): x is string =>
@@ -295,7 +302,12 @@ export async function editionsOf(book: BookData) {
   const seenIds = new Set([id]);
   const seenIsbns = new Set(isbnsOf(book));
   const merged: EditionRow[] = [];
-  for (const r of [...fromOpenLibrary, ...storedRows, ...googleRows]) {
+  for (const r of [
+    ...storedRows,
+    ...isbndbRows,
+    ...fromOpenLibrary,
+    ...googleRows,
+  ]) {
     const isbns = isbnsOf(r);
     if (seenIds.has(r.id) || isbns.some((i) => seenIsbns.has(i))) continue;
     seenIds.add(r.id);
@@ -306,7 +318,7 @@ export async function editionsOf(book: BookData) {
   return {
     partial: state.partial,
     editions: await Promise.all(
-      merged.slice(0, 12).map(async (row) => ({
+      merged.slice(0, MAX_EDITIONS).map(async (row) => ({
         cover: toCover({ ...row, coverUrl: await bestCover(row.coverUrl) }),
         publisher: row.publisher,
         year: row.publishedDate?.slice(0, 4) ?? null,
@@ -599,7 +611,8 @@ export async function getBookPage(id: string, viewerId: string | null) {
 }
 
 export async function openLibraryEquivalent(book: BookData) {
-  if (isOpenLibraryId(book.id) || isManualId(book.id)) return null;
+  if (["open_library", "isbndb", "reader"].includes(bookSource(book.id)))
+    return null;
   const isbns = [toIsbn13(book.isbn13), toIsbn13(book.isbn10)].filter(
     (x): x is string => Boolean(x),
   );
