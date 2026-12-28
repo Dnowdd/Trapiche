@@ -157,7 +157,7 @@ test("run an import to the end", async ({ page }) => {
     timeout: 120_000,
   });
   await expect(page.getByText("Um livro que não existe xyz")).toBeVisible();
-  await page.getByRole("link", { name: "Ver minha estante →" }).click();
+  await page.getByRole("link", { name: "Ver minha estante" }).click();
   await expect(page).toHaveURL(new RegExp(`/u/${user.handle}`));
   await expect(page.getByRole("button", { name: /clássicos/ })).toBeVisible();
 });
@@ -168,7 +168,9 @@ test("track an e-book by percentage", async ({ page }) => {
   await page.getByRole("button", { name: "Outros status de leitura" }).click();
   await page.getByRole("menuitem", { name: "Lendo", exact: true }).click();
   await page.getByRole("button", { name: "Comecei" }).click();
-  await expect(page.getByText("Você está aqui agora")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Sua leitura" }),
+  ).toBeVisible();
   await page.getByRole("radio", { name: "E-book" }).click();
   await expect(page.getByText("Formato: e-book.")).toBeVisible();
   await page.getByRole("button", { name: "Editar progresso" }).click();
@@ -229,7 +231,9 @@ test("draw the next book from the pile and start it", async ({ page }) => {
   await page.getByRole("button", { name: "Sortear", exact: true }).click();
   await page.getByRole("button", { name: "Começar a ler" }).click();
   await expect(page).toHaveURL(new RegExp(`/book/${BOOK}`));
-  await expect(page.getByText("Você está aqui agora")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Sua leitura" }),
+  ).toBeVisible();
 });
 
 test("book page links to stores", async ({ page }) => {
@@ -348,7 +352,9 @@ test("favorites are picked from the shelf on the profile", async ({ page }) => {
     .click();
   await dialog.getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByText("Favoritos atualizados.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Editar →" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Editar", exact: true }),
+  ).toBeVisible();
 });
 
 test("finishing a book offers an image to share", async ({ page }) => {
@@ -401,4 +407,31 @@ test("admins see the searches that found nothing", async ({ page }) => {
   await row.getByRole("button", { name: /^Tirar/ }).click();
   await expect(page.getByText("Busca tirada da lista.")).toBeVisible();
   await expect(row).toBeHidden();
+});
+
+test("the yearly recap plays as scenes", async ({ page }) => {
+  const user = await signUp(page);
+  await page.goto(`/book/${BOOK}`);
+  await page.getByRole("button", { name: "Outros status de leitura" }).click();
+  await page.getByRole("menuitem", { name: "Lido", exact: true }).click();
+  await page.getByRole("button", { name: "Marcar como lido" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  await page.goto(`/u/${user.handle}/retrospectiva`);
+  await page.getByRole("button", { name: "Assistir" }).click();
+  const player = page.getByRole("dialog", { name: "Retrospectiva em cenas" });
+  await player.getByRole("button", { name: "Pausar" }).click();
+  await expect(
+    player.getByRole("heading", { name: /em livros/ }),
+  ).toBeVisible();
+  const next = player.getByRole("button", { name: "Próxima cena" });
+  while (await next.count()) await next.click();
+  await expect(
+    player.getByRole("heading", { name: "Terra à vista" }),
+  ).toBeVisible();
+  await expect(
+    player.getByRole("button", { name: "Imagem para stories" }),
+  ).toBeVisible();
+  await player.getByRole("button", { name: "Fechar" }).click();
+  await expect(player).toBeHidden();
 });

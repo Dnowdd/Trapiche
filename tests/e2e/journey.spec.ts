@@ -11,10 +11,9 @@ test("sign up through the form and land on the dashboard", async ({ page }) => {
   await page.getByText("Li e aceito os").click();
   await page.getByRole("button", { name: /Criar minha conta/ }).click();
   await expect(page.getByText("Deixe o Trapiche com a sua cara")).toBeVisible();
-  await expect(page.getByRole("link", { name: /Importe/ })).toHaveAttribute(
-    "href",
-    "/importar",
-  );
+  await expect(
+    page.getByRole("link", { name: /Importar do Goodreads/ }),
+  ).toHaveAttribute("href", "/importar");
 });
 
 test("shelve a book, tag it and save a quote", async ({ page }) => {

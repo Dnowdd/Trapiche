@@ -377,7 +377,7 @@ test("the assistant follows the reader on every page after signing up", async ({
   const fab = page.getByRole("button", { name: /Abrir o Prático/ });
   await expect(fab).toBeVisible();
   const home = page.getByRole("region", {
-    name: "Pergunte qualquer coisa sobre os seus livros",
+    name: "Pergunte sobre os seus livros",
   });
   await expect(home).toBeVisible();
 
