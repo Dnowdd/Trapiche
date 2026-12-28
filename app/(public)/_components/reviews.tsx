@@ -9,8 +9,8 @@ import { getHomeReviews } from "@/lib/queries/home";
 import { readerTag, reviewTag, tagWith } from "@/lib/cache-tags";
 
 const REVIEW_BOOK_STYLE: CSSProperties = {
-  width: 56,
-  height: 84,
+  width: 42,
+  height: 60,
   borderRadius: 3,
   flexShrink: 0,
   padding: "6px 5px",
@@ -29,15 +29,21 @@ const Reviews = async () => {
       className="px-4 sm:px-8 lg:px-20 scroll-mt-6"
       data-screen-label="07 Resenhas"
     >
-      <div className="pb-6">
-        <h2 className="m-0 text-[24px] md:text-[28px] font-bold text-(--ink)">
+      <div className="pb-4">
+        <div className="font-mono text-[11px] text-(--ink-4) tracking-[0.06em] uppercase mb-1.5">
+          Últimas resenhas
+        </div>
+        <h2 className="m-0 text-[22px] font-bold text-(--ink-2) tracking-[-0.01em]">
           O que estão lendo agora
         </h2>
       </div>
 
-      <div className="grid gap-x-12 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4.5 sm:grid-cols-2 lg:grid-cols-3">
         {reviews.map((r) => (
-          <article className="flex flex-col gap-3.5" key={r.id}>
+          <article
+            className="bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.07)] rounded-[14px] py-4.5 px-5 flex flex-col gap-3"
+            key={r.id}
+          >
             <Link
               prefetch={false}
               href={`/book/${r.book.id}`}
@@ -46,28 +52,28 @@ const Reviews = async () => {
               <BookCover
                 book={r.book}
                 size="sm"
-                sizes="56px"
+                sizes="42px"
                 style={REVIEW_BOOK_STYLE}
               />
               <div className="flex flex-col gap-0.5 min-w-0">
-                <div className="font-display text-[18px] font-bold leading-tight text-(--ink) line-clamp-2 group-hover:underline">
+                <div className="text-[13px] font-bold text-(--ink-2) tracking-[-0.005em] truncate group-hover:underline">
                   {r.book.title}
                 </div>
-                <div className="text-[13px] text-(--ink-4) truncate">
+                <div className="text-[11px] text-(--ink-4) truncate">
                   {r.book.author}
                 </div>
-                <Stars value={r.stars} className="mt-1 text-[18px]" />
+                <Stars value={r.stars} className="text-[13px]" />
               </div>
             </Link>
 
             <SpoilerText
               spoiler={r.spoiler}
-              className="m-0 text-[16px] leading-[1.55] text-(--ink-2) line-clamp-5 whitespace-pre-line"
+              className="m-0 text-[13px] leading-[1.55] text-(--ink-3) line-clamp-5 whitespace-pre-line"
             >
               {r.text}
             </SpoilerText>
 
-            <div className="flex items-center justify-between gap-3 text-[13px]">
+            <div className="mt-auto flex items-center justify-between border-t border-(--rule) pt-3 text-[11px]">
               <Link
                 prefetch={false}
                 href={`/u/${r.handle}`}
@@ -86,7 +92,7 @@ const Reviews = async () => {
                   @{r.handle}
                 </span>
               </Link>
-              <span className="text-(--ink-4) tabular-nums text-[12px] shrink-0">
+              <span className="text-(--ink-4) font-mono text-[10px] tracking-[0.04em] shrink-0">
                 {r.date}
               </span>
             </div>

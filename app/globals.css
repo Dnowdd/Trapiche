@@ -325,6 +325,38 @@
   }
 }
 
+@keyframes wall {
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+@keyframes fan {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -40%) scale(0.9);
+  }
+}
+
+@keyframes progress {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: none;
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+}
+
 @keyframes modeIn {
   from {
     opacity: 0;

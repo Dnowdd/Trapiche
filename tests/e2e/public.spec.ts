@@ -64,3 +64,18 @@ test("responses carry the security headers", async ({ request }) => {
     expect(headers["permissions-policy"]).toContain("camera=(self)");
   }
 });
+
+test("the landing scenes advance alone, pause and play the chat", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const tabs = page.getByRole("tablist", { name: "Por dentro do Trapiche" });
+  const tab = (name: RegExp) => tabs.getByRole("tab", { name });
+  await tabs.scrollIntoViewIfNeeded();
+  await expect(tab(/^Um diário/)).toHaveAttribute("aria-selected", "true");
+
+  await page.getByRole("button", { name: "Pausar as cenas" }).click();
+  await tab(/^Alguém para pedir dica/).click();
+  await expect(page.getByText("Guardado em Quero ler")).toBeVisible();
+  await expect(tab(/^Alguém/)).toHaveAttribute("aria-selected", "true");
+});
