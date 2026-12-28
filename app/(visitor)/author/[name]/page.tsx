@@ -92,7 +92,7 @@ export default async function AuthorPage({ params }: Props) {
         ]}
       />
       <div className="pt-7 md:pt-10 px-4 sm:px-8 lg:px-18.75 pb-12 md:pb-15">
-        <nav className="hidden md:flex items-center gap-2 font-mono text-[11px] text-(--ink-4) tracking-[0.04em] mb-7 uppercase">
+        <nav className="hidden md:flex items-center gap-2 tabular-nums text-[12px] text-(--ink-4) mb-7 ">
           <Link prefetch={false} href="/" className="hover:text-(--ink-2)">
             Trapiche
           </Link>
@@ -103,7 +103,7 @@ export default async function AuthorPage({ params }: Props) {
         </nav>
 
         <section className="flex flex-col sm:flex-row gap-6 sm:gap-8 sm:items-start pb-8 border-b border-(--rule)">
-          <div className="w-28 h-28 sm:w-36 sm:h-36 shrink-0 rounded-full overflow-hidden bg-(--yellow) border-[1.5px] border-(--ink-2) flex items-center justify-center text-[36px] sm:text-[44px] font-extrabold text-(--ink-2) relative">
+          <div className="w-28 h-28 sm:w-36 sm:h-36 shrink-0 rounded-full overflow-hidden bg-(--yellow) border-[1.5px] border-(--ink-2) flex items-center justify-center text-[40px] sm:text-[44px] font-extrabold text-(--ink-2) relative">
             {profile?.photoUrl ? (
               <Image
                 src={profile.photoUrl}
@@ -117,10 +117,10 @@ export default async function AuthorPage({ params }: Props) {
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="font-mono text-[11px] text-(--ink-4) tracking-[0.06em] uppercase">
-              Autor{life ? ` · ${life}` : ""}
+            <div className="tabular-nums text-[12px] text-(--ink-4) ">
+              Autor{life ? `, ${life}` : ""}
             </div>
-            <h1 className="m-0 mt-2 text-[34px] md:text-[44px] font-extrabold tracking-[-0.025em] leading-[1.02] text-(--ink)">
+            <h1 className="m-0 mt-2 text-[32px] md:text-[44px] font-extrabold tracking-[-0.025em] leading-[1.02] text-(--ink)">
               {data.name}
             </h1>
             <div className="mt-2 text-[14px] text-(--ink-3)">

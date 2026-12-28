@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EmptyShelf } from "@/components/shared/shelf";
 import Link from "next/link";
 import { requireSession } from "@/lib/session";
 import { getMyTickets } from "@/lib/queries/support";
@@ -13,13 +14,12 @@ export default async function SupportPage() {
 
   return (
     <SupportShell
-      eyebrow="Ajuda"
       title="Suporte"
       aside={
         <Link
           prefetch={false}
           href="/suporte/novo"
-          className="h-10.5 px-4.5 rounded-[10px] bg-(--ink-2) text-(--yellow) text-[13px] font-semibold inline-flex items-center gap-2 self-start sm:self-auto hover:bg-(--ink)"
+          className="h-10.5 px-4.5 rounded-full bg-(--ink-2) text-(--yellow) text-[14px] font-semibold inline-flex items-center gap-2 self-start sm:self-auto hover:bg-(--ink)"
         >
           + Novo ticket
         </Link>
@@ -30,23 +30,11 @@ export default async function SupportPage() {
         ticket e converse direto com a gente por aqui.
       </p>
       {tickets.length === 0 ? (
-        <div className="rounded-[18px] border border-dashed border-[rgba(var(--ink-rgb),0.2)] py-14 px-6 text-center">
-          <div className="text-[16px] font-bold text-(--ink)">
-            Nenhum ticket ainda
-          </div>
-          <p className="m-0 mt-1.5 text-[13px] text-(--ink-4)">
-            Quando você abrir um, a conversa aparece aqui.
-          </p>
-          <Link
-            prefetch={false}
-            href="/suporte/novo"
-            className="mt-5 h-10 px-4 rounded-[10px] bg-(--yellow) border border-(--yellow-deep) text-(--ink) text-[13px] font-semibold inline-flex items-center hover:bg-(--yellow-deep)"
-          >
-            Abrir um ticket
-          </Link>
-        </div>
+        <EmptyShelf title="Nenhum ticket ainda">
+          Quando você abrir um, a conversa aparece aqui.
+        </EmptyShelf>
       ) : (
-        <div className="rounded-[18px] border border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) overflow-hidden">
+        <div className="rounded-[22px] border border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) overflow-hidden">
           {tickets.map((t) => (
             <TicketRow key={t.id} t={t} href={`/suporte/${t.id}`} />
           ))}

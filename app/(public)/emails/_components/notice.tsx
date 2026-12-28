@@ -3,9 +3,9 @@ import Link from "next/link";
 import { getSession } from "@/lib/session";
 
 const primary =
-  "h-11 px-5 rounded-[12px] bg-(--ink-2) text-(--yellow) text-[14px] font-semibold inline-flex items-center justify-center cursor-pointer hover:bg-(--ink)";
+  "h-11 px-5 rounded-full bg-(--ink-2) text-(--yellow) text-[14px] font-semibold inline-flex items-center justify-center cursor-pointer hover:bg-(--ink)";
 const secondary =
-  "h-11 px-5 rounded-[12px] border border-[rgba(var(--ink-rgb),0.2)] text-(--ink-2) text-[14px] font-semibold inline-flex items-center justify-center hover:bg-(--yellow-soft)";
+  "h-11 px-5 rounded-full border border-[rgba(var(--ink-rgb),0.2)] text-(--ink-2) text-[14px] font-semibold inline-flex items-center justify-center hover:bg-(--yellow-soft)";
 
 export const EMAIL_LABEL: Record<string, string> = {
   digest: "o resumo do mês",
@@ -44,10 +44,10 @@ export function Notice({
       >
         {icon}
       </div>
-      <h1 className="m-0 mt-6 text-[28px] md:text-[34px] font-extrabold tracking-[-0.025em] text-(--ink) leading-tight">
+      <h1 className="m-0 mt-6 text-[28px] md:text-[32px] font-extrabold tracking-[-0.025em] text-(--ink) leading-tight">
         {title}
       </h1>
-      <p className="m-0 mt-3 text-[15px] leading-[1.6] text-(--ink-3)">
+      <p className="m-0 mt-3 text-[16px] leading-[1.6] text-(--ink-3)">
         {text}
       </p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">{children}</div>

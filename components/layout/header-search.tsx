@@ -246,7 +246,7 @@ export default function HeaderSearch() {
     >
       <div
         className={[
-          "h-10 rounded-[10px] bg-(--cream) flex items-center gap-2.5 px-4 cursor-text",
+          "h-10 rounded-[14px] bg-(--cream) flex items-center gap-2.5 px-4 cursor-text",
           "border transition-[border-color,box-shadow] duration-150",
           "has-[input:focus-visible]:border-(--ink-3)",
           showDropdown || query
@@ -286,7 +286,7 @@ export default function HeaderSearch() {
           aria-activedescendant={
             active >= 0 ? optionId(listId, active) : undefined
           }
-          className="border-0 bg-transparent w-full text-[13px] text-(--ink-2) outline-none placeholder:text-(--ink-4)"
+          className="border-0 bg-transparent w-full text-[14px] text-(--ink-2) outline-none placeholder:text-(--ink-4)"
           placeholder="Busque por título, autor ou ISBN"
           value={query}
           onChange={(e) => onChange(e.target.value)}
@@ -326,19 +326,19 @@ export default function HeaderSearch() {
       </div>
 
       {showDropdown && (
-        <div className="absolute top-full left-0 right-0 mt-2 rounded-[14px] bg-(--cream) border border-[rgba(var(--ink-rgb),0.09)] shadow-[0_20px_60px_-16px_rgba(var(--shadow-rgb),0.28),0_4px_12px_-4px_rgba(var(--shadow-rgb),0.10)] overflow-hidden z-50 animate-in fade-in slide-in-from-top-1 duration-150">
+        <div className="absolute top-full left-0 right-0 mt-2 rounded-[22px] bg-(--cream) border border-[rgba(var(--ink-rgb),0.09)] shadow-[0_20px_60px_-16px_rgba(var(--shadow-rgb),0.28),0_4px_12px_-4px_rgba(var(--shadow-rgb),0.10)] overflow-hidden z-50 animate-in fade-in slide-in-from-top-1 duration-150">
           {loading && (
             <div className="h-0.5 overflow-hidden bg-[rgba(var(--ink-rgb),0.06)]">
               <div className="h-full w-1/3 bg-(--ink-3) animate-[search-progress_1s_ease-in-out_infinite]" />
             </div>
           )}
           {searching ? (
-            <div className="px-5 py-5 flex items-center gap-3 text-[13px] text-(--ink-3)">
+            <div className="px-5 py-5 flex items-center gap-3 text-[14px] text-(--ink-3)">
               <span className="w-4 h-4 rounded-full border-2 border-(--ink-4) border-t-transparent animate-spin" />
               Buscando “{trimmed}”…
             </div>
           ) : entries.length === 0 ? (
-            <div className="px-5 py-6 text-center text-[13px] text-(--ink-4)">
+            <div className="px-5 py-6 text-center text-[14px] text-(--ink-4)">
               {found.limited ? (
                 <span role="alert">
                   Muitas buscas seguidas. Espere alguns segundos.
@@ -368,7 +368,7 @@ export default function HeaderSearch() {
                       <Row key={a.name} index={i} {...row}>
                         <span
                           aria-hidden
-                          className="w-9 h-9 rounded-full shrink-0 bg-(--yellow) border border-(--ink-2) flex items-center justify-center text-[12px] font-bold text-(--ink-2)"
+                          className="w-9 h-9 rounded-full shrink-0 bg-(--yellow) border border-(--ink-2) flex items-center justify-center text-[13px] font-bold text-(--ink-2)"
                         >
                           {initialsOf(a.name)}
                         </span>
@@ -376,8 +376,8 @@ export default function HeaderSearch() {
                           <div className="text-[14px] font-semibold text-(--ink) truncate">
                             {a.name}
                           </div>
-                          <div className="text-[12px] text-(--ink-4)">
-                            Autor · ver todas as obras
+                          <div className="text-[13px] text-(--ink-4)">
+                            Autor, ver todas as obras
                           </div>
                         </div>
                       </Row>
@@ -397,7 +397,7 @@ export default function HeaderSearch() {
                   </Group>
                 )}
                 <Row index={allIdx} {...row}>
-                  <span className="text-[13px] font-medium text-(--ink-2)">
+                  <span className="text-[14px] font-medium text-(--ink-2)">
                     Ver todos os resultados para “{found.query}”
                   </span>
                 </Row>
@@ -439,7 +439,7 @@ export default function HeaderSearch() {
                 )}
               </div>
               {found.degraded && (
-                <div className="px-4.5 py-3 border-t border-[rgba(var(--ink-rgb),0.06)] text-[12.5px] text-(--ink-3)">
+                <div className="px-4.5 py-3 border-t border-[rgba(var(--ink-rgb),0.06)] text-[13px] text-(--ink-3)">
                   <span role="alert">{OUTAGE}</span> <Retry onClick={retry} />
                 </div>
               )}
@@ -481,13 +481,13 @@ function BookRow({ item, ...option }: OptionProps & { item: SearchResult }) {
         <div className="text-[14px] font-semibold text-(--ink) leading-[1.3] line-clamp-2 tracking-[-0.005em]">
           {item.title}
         </div>
-        <div className="text-[12px] text-(--ink-4) mt-0.5 truncate">
+        <div className="text-[13px] text-(--ink-4) mt-0.5 truncate">
           {[item.authors.join(", ") || null, item.year]
             .filter(Boolean)
-            .join(" · ")}
+            .join(", ")}
         </div>
         {item.editions > 1 && (
-          <div className="text-[11px] text-(--ink-4) mt-0.5">
+          <div className="text-[12px] text-(--ink-4) mt-0.5">
             {item.editions} edições
           </div>
         )}
@@ -516,7 +516,7 @@ function Group({
       {!hideLabel && (
         <div
           aria-hidden
-          className="px-3 pt-2 pb-1 flex items-center justify-between font-mono text-[10px] text-(--ink-4) tracking-[0.08em] uppercase"
+          className="px-3 pt-2 pb-1 flex items-center justify-between tabular-nums text-[12px] text-(--ink-4) "
         >
           {label}
           {aside}
@@ -541,7 +541,7 @@ function Row({
       role="option"
       aria-selected={index === active}
       className={[
-        "px-3 py-2.5 rounded-[10px] flex items-center gap-3.5 cursor-pointer transition-colors duration-100",
+        "px-3 py-2.5 rounded-[14px] flex items-center gap-3.5 cursor-pointer transition-colors duration-100",
         index === active ? "bg-[rgba(var(--ink-rgb),0.06)]" : "",
       ].join(" ")}
       onMouseDown={(e) => e.preventDefault()}

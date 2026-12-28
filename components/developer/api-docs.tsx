@@ -7,7 +7,7 @@ import { ERRORS, PAGINATION, READS, SHELF_EXAMPLE, WRITES } from "./endpoints";
 function Code({ children, copy }: { children: string; copy?: boolean }) {
   return (
     <div className="relative">
-      <pre className="m-0 overflow-x-auto rounded-xl bg-(--ink-2) text-(--cream) p-4 text-[12.5px] leading-[1.55] font-mono">
+      <pre className="m-0 overflow-x-auto rounded-xl bg-(--ink-2) text-(--cream) p-4 text-[13px] leading-[1.55] font-mono">
         {children}
       </pre>
       {copy && (
@@ -23,7 +23,7 @@ function Code({ children, copy }: { children: string; copy?: boolean }) {
 const h2 = "m-0 mt-10 mb-3 text-[18px] font-bold text-(--ink)";
 const p = "m-0 mb-3 text-[14px] text-(--ink-3) leading-[1.6]";
 const inline =
-  "font-mono text-[12.5px] bg-[rgba(var(--ink-rgb),0.07)] text-(--ink-2) px-1.5 py-0.5 rounded";
+  "font-mono text-[13px] bg-[rgba(var(--ink-rgb),0.07)] text-(--ink-2) px-1.5 py-0.5 rounded";
 
 export default function ApiDocs() {
   const base = appUrl("/api/v1");
@@ -60,22 +60,22 @@ export default function ApiDocs() {
         {READS.map((e) => (
           <div
             key={e.path}
-            className="rounded-[14px] border border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) p-4 sm:p-5"
+            className="rounded-[22px] border border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) p-4 sm:p-5"
           >
             <div className="flex items-center gap-2.5 flex-wrap">
-              <span className="font-mono text-[10.5px] font-bold bg-(--ink-2) text-(--yellow) px-2 py-0.5 rounded">
+              <span className="font-mono text-[12px] font-bold bg-(--ink-2) text-(--yellow) px-2 py-0.5 rounded">
                 GET
               </span>
-              <code className="font-mono text-[13.5px] font-semibold text-(--ink)">
+              <code className="font-mono text-[14px] font-semibold text-(--ink)">
                 /api/v1{e.path}
               </code>
-              <span className="text-[13px] text-(--ink-4)">· {e.title}</span>
+              <span className="text-[14px] text-(--ink-4)">· {e.title}</span>
             </div>
-            <p className="m-0 mt-2 text-[13px] text-(--ink-3)">
+            <p className="m-0 mt-2 text-[14px] text-(--ink-3)">
               {e.description}
             </p>
             {(e.params || e.paginated) && (
-              <dl className="m-0 mt-3 grid gap-1.5 text-[12.5px]">
+              <dl className="m-0 mt-3 grid gap-1.5 text-[13px]">
                 {[...(e.params ?? []), ...(e.paginated ? PAGINATION : [])].map(
                   ([name, desc]) => (
                     <div key={name} className="flex gap-3">
@@ -106,19 +106,19 @@ export default function ApiDocs() {
   -H "Authorization: Bearer trp_live_SUA_CHAVE" \\
   -H "Content-Type: application/json" \\
   -d '{"status":"READING"}'`}</Code>
-      <div className="mt-3 rounded-[14px] border border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) divide-y divide-(--rule)">
+      <div className="mt-3 rounded-[22px] border border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) divide-y divide-(--rule)">
         {WRITES.map((w) => (
           <div
             key={`${w.methods} ${w.path}`}
             className="flex flex-col sm:flex-row sm:items-baseline gap-1.5 sm:gap-3 px-4 py-3"
           >
-            <span className="shrink-0 sm:w-36 font-mono text-[10.5px] font-bold text-(--ink-2)">
-              {w.methods.join(" · ")}
+            <span className="shrink-0 sm:w-36 font-mono text-[12px] font-bold text-(--ink-2)">
+              {w.methods.join(", ")}
             </span>
-            <code className="shrink-0 sm:w-64 font-mono text-[12.5px] font-semibold text-(--ink) break-all">
+            <code className="shrink-0 sm:w-64 font-mono text-[13px] font-semibold text-(--ink) break-all">
               {w.path}
             </code>
-            <span className="text-[12.5px] text-(--ink-3)">{w.body}</span>
+            <span className="text-[13px] text-(--ink-3)">{w.body}</span>
           </div>
         ))}
       </div>
@@ -132,7 +132,7 @@ export default function ApiDocs() {
         {TAG_COLORS.map((color) => (
           <li
             key={color}
-            className="flex items-center gap-2 rounded-lg border border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) px-2.5 py-1.5 font-mono text-[12.5px] text-(--ink-2)"
+            className="flex items-center gap-2 rounded-lg border border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) px-2.5 py-1.5 font-mono text-[13px] text-(--ink-2)"
           >
             <span
               aria-hidden
@@ -158,7 +158,7 @@ export default function ApiDocs() {
       <h2 className={h2}>Erros</h2>
       <p className={p}>Erros vêm sempre neste formato:</p>
       <Code>{`{ "error": { "code": "invalid_parameter", "message": "per_page: use de 1 a ${MAX_PER_PAGE}." } }`}</Code>
-      <dl className="m-0 mt-3 grid gap-1.5 text-[12.5px]">
+      <dl className="m-0 mt-3 grid gap-1.5 text-[13px]">
         {ERRORS.map(([status, codes]) => (
           <div key={status} className="flex gap-3">
             <dt className="font-mono text-(--ink-2) w-12 shrink-0">{status}</dt>

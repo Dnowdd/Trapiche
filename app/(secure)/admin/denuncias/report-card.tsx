@@ -29,12 +29,11 @@ export default function ReportCard({
     run(fn, () => toast(done), toast);
 
   return (
-    <article className="bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.07)] rounded-[16px] py-5 px-6">
-      <div className="font-mono text-[10px] text-(--ink-4) tracking-[0.06em] uppercase mb-2 flex flex-wrap gap-x-2">
+    <article className="bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.07)] rounded-[22px] py-5 px-6">
+      <div className="tabular-nums text-[12px] text-(--ink-4) mb-2 flex flex-wrap gap-x-3.5">
         <span>{KIND_LABEL[r.kind]}</span>
         {r.author && (
           <>
-            <span>·</span>
             <Link
               prefetch={false}
               href={`/u/${r.author.handle}`}
@@ -46,7 +45,6 @@ export default function ReportCard({
         )}
         {r.book && (
           <>
-            <span>·</span>
             <Link
               prefetch={false}
               href={`/book/${r.book.id}`}
@@ -58,7 +56,6 @@ export default function ReportCard({
         )}
         {r.list && (
           <>
-            <span>·</span>
             <Link
               prefetch={false}
               href={`/lists/${r.list.id}`}
@@ -70,13 +67,11 @@ export default function ReportCard({
         )}
         {r.author?.suspendedAt && (
           <>
-            <span>·</span>
             <span>conta suspensa</span>
           </>
         )}
         {r.spoiler && (
           <>
-            <span>·</span>
             <span>marcada como spoiler</span>
           </>
         )}
@@ -94,9 +89,9 @@ export default function ReportCard({
       </p>
       <ul className="m-0 mb-4 p-0 list-none flex flex-col gap-1.5 border-t border-(--rule) pt-3">
         {r.reasons.map((x, i) => (
-          <li key={i} className="text-[12px] text-(--ink-3)">
-            <strong className="text-(--ink-2)">{x.reason}</strong> · por{" "}
-            {x.by ? `@${x.by.handle}` : "conta excluída"} · {x.when}
+          <li key={i} className="text-[13px] text-(--ink-3)">
+            <strong className="text-(--ink-2)">{x.reason}</strong>, por{" "}
+            {x.by ? `@${x.by.handle}` : "conta excluída"}, {x.when}
           </li>
         ))}
       </ul>

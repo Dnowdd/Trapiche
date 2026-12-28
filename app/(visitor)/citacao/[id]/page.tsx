@@ -55,10 +55,10 @@ export default async function QuotePage({ params }: Props) {
   if (!quote) notFound();
   const size =
     quote.text.length > 600
-      ? "text-[19px] sm:text-[22px]"
+      ? "text-[20px] sm:text-[24px]"
       : quote.text.length > 280
-        ? "text-[22px] sm:text-[28px]"
-        : "text-[26px] sm:text-[38px]";
+        ? "text-[24px] sm:text-[28px]"
+        : "text-[28px] sm:text-[40px]";
 
   return (
     <div
@@ -96,7 +96,7 @@ export default async function QuotePage({ params }: Props) {
           {quote.text}
         </blockquote>
         {quote.note && (
-          <p className="relative m-0 mt-6 max-w-150 text-[15px] leading-[1.6] text-(--ink-3) border-l-2 border-(--yellow-deep) pl-4">
+          <p className="relative m-0 mt-6 max-w-150 text-[16px] leading-[1.6] text-(--ink-3) border-l-2 border-(--yellow-deep) pl-4">
             {quote.note}
           </p>
         )}
@@ -113,12 +113,12 @@ export default async function QuotePage({ params }: Props) {
               style={{ width: 60, height: 90, flexShrink: 0 }}
             />
             <span className="min-w-0">
-              <span className="block text-[17px] font-bold text-(--ink) group-hover:underline leading-tight">
+              <span className="block text-[18px] font-bold text-(--ink) group-hover:underline leading-tight">
                 {quote.book.title}
               </span>
-              <span className="block mt-1 text-[13px] text-(--ink-4)">
+              <span className="block mt-1 text-[14px] text-(--ink-4)">
                 {quote.book.author}
-                {quote.page ? ` · página ${quote.page}` : ""}
+                {quote.page ? `, página ${quote.page}` : ""}
               </span>
             </span>
           </Link>
@@ -126,7 +126,7 @@ export default async function QuotePage({ params }: Props) {
             <Link
               prefetch={false}
               href={`/u/${quote.user.handle}`}
-              className="flex items-center gap-2 text-[12.5px] text-(--ink-3) hover:text-(--ink)"
+              className="flex items-center gap-2 text-[13px] text-(--ink-3) hover:text-(--ink)"
             >
               <Avatar
                 name={quote.user.name}

@@ -3,6 +3,8 @@ import Avatar from "@/components/shared/avatar";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import BookCover from "@/components/shared/book-cover";
+import CoverMorph from "@/components/shared/cover-morph";
+import { EmptyShelf, OnShelf, ShelfGrid } from "@/components/shared/shelf";
 import { VISIBILITY_LABEL } from "@/components/lists/visibility";
 import { getListPage } from "@/lib/queries/lists";
 import { getViewerId } from "@/lib/session";
@@ -67,7 +69,7 @@ export default async function ListPage({ params }: Props) {
         />
       )}
       <div className="pt-7 md:pt-12.5 px-4 sm:px-8 lg:px-18.75 pb-12 md:pb-15">
-        <div className="flex items-center gap-2 font-mono text-[11px] text-(--ink-4) tracking-[0.04em] mb-7 uppercase">
+        <div className="flex items-center gap-2 tabular-nums text-[12px] text-(--ink-4) mb-7 ">
           <Link prefetch={false} href="/" className="hover:text-(--ink-2)">
             Trapiche
           </Link>
@@ -87,26 +89,15 @@ export default async function ListPage({ params }: Props) {
 
         <section className="grid gap-6 md:grid-cols-[1fr_auto] md:gap-10 items-end pb-8 border-b border-(--rule)">
           <div className="min-w-0">
-            <div className="font-mono text-[11px] text-(--ink-4) uppercase tracking-[0.06em] flex gap-2 items-center">
-              {list.viewer.pinned && (
-                <>
-                  <span className="text-(--ink-2)">◉ Fixada</span>
-                  <span className="text-(--ink-5)">·</span>
-                </>
-              )}
-              <span>{VISIBILITY_LABEL[list.visibility]}</span>
-              <span className="text-(--ink-5)">·</span>
-              <span>Atualizada {list.updated}</span>
-            </div>
-            <h1 className="mt-3 mb-2 text-[32px] sm:text-[44px] font-extrabold tracking-[-0.025em] leading-[1.02] text-(--ink) text-balance max-w-200">
+            <h1 className="mt-0 mb-3 text-[40px] sm:text-[52px] font-extrabold tracking-[-0.025em] leading-[1.02] text-(--ink) text-balance max-w-200">
               {list.title}
             </h1>
             {list.note && (
-              <p className="m-0 text-[15px] text-(--ink-3) leading-[1.55] max-w-170">
+              <p className="m-0 text-[16px] text-(--ink-3) leading-[1.55] max-w-170">
                 {list.note}
               </p>
             )}
-            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-(--ink-3)">
+            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[14px] text-(--ink-3)">
               <span className="flex items-center gap-2">
                 <Avatar
                   name={list.owner.name}
@@ -123,20 +114,19 @@ export default async function ListPage({ params }: Props) {
                   {list.by}
                 </Link>
               </span>
-              <span className="font-mono text-[11px] tracking-[0.04em] text-(--ink-4)">
-                <strong className="text-(--ink-2) font-['Inter',sans-serif] text-[13px]">
-                  {list.items.length}
-                </strong>{" "}
-                {list.items.length === 1 ? "livro" : "livros"}
+              <span className="tabular-nums">
+                {[
+                  `${list.items.length} ${list.items.length === 1 ? "livro" : "livros"}`,
+                  list.visibility === "PUBLIC" &&
+                    list.followers > 0 &&
+                    `${list.followers.toLocaleString("pt-BR")} ${list.followers === 1 ? "seguidor" : "seguidores"}`,
+                  VISIBILITY_LABEL[list.visibility].toLowerCase(),
+                  list.viewer.pinned && "fixada no perfil",
+                  `atualizada ${list.updated}`,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
               </span>
-              {list.visibility === "PUBLIC" && (
-                <span className="font-mono text-[11px] tracking-[0.04em] text-(--ink-4)">
-                  <strong className="text-(--ink-2) font-['Inter',sans-serif] text-[13px]">
-                    {list.followers.toLocaleString("pt-BR")}
-                  </strong>{" "}
-                  {list.followers === 1 ? "seguidor" : "seguidores"}
-                </span>
-              )}
             </div>
           </div>
           <ListActions list={list} />
@@ -145,7 +135,7 @@ export default async function ListPage({ params }: Props) {
         {list.hidden && (
           <p
             role="status"
-            className="m-0 mt-6 rounded-[12px] bg-(--yellow-soft) px-4 py-3 text-[13px] leading-normal text-(--ink-2)"
+            className="m-0 mt-6 rounded-[14px] bg-(--yellow-soft) px-4 py-3 text-[14px] leading-normal text-(--ink-2)"
           >
             A moderação ocultou esta lista. Só quem participa dela consegue ver.
             Se achar que foi um engano, fale com a gente pelo{" "}
@@ -163,38 +153,37 @@ export default async function ListPage({ params }: Props) {
         )}
         {list.items.length === 0 ? (
           !list.viewer.isMember && (
-            <div className="mt-10 border-[1.5px] border-dashed border-[rgba(var(--ink-rgb),0.22)] rounded-[18px] py-12 px-8 text-center">
-              <div className="text-[16px] font-semibold text-(--ink-2)">
-                Lista vazia por enquanto
-              </div>
-              <p className="m-0 mt-1.5 text-[13px] text-(--ink-4)">
-                Quem cuida dessa lista ainda não adicionou livros.
-              </p>
-            </div>
+            <EmptyShelf title="Lista vazia por enquanto">
+              Quem cuida dessa lista ainda não adicionou livros.
+            </EmptyShelf>
           )
         ) : (
-          <div className="mt-8 md:mt-10 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4.5 gap-y-6 sm:gap-y-8">
+          <ShelfGrid className="mt-6 md:mt-8">
             {list.items.map((it) => (
               <div key={it.book.id} className="relative group">
                 <Link
                   prefetch={false}
                   href={`/book/${it.book.id}`}
-                  className="flex flex-col gap-2 transition-transform duration-120 hover:-translate-y-0.5"
+                  className="flex flex-col min-w-0"
                 >
-                  <BookCover
-                    book={it.book}
-                    size="md"
-                    style={{ width: "100%", aspectRatio: "2/3" }}
-                  />
-                  <div className="text-[13px] font-semibold text-(--ink-2) tracking-[-0.005em] leading-tight">
+                  <OnShelf>
+                    <CoverMorph id={it.book.id}>
+                      <BookCover
+                        book={it.book}
+                        size="md"
+                        style={{ width: "100%", aspectRatio: "2/3" }}
+                      />
+                    </CoverMorph>
+                  </OnShelf>
+                  <div className="text-[14px] font-semibold text-(--ink-2) tracking-[-0.005em] leading-tight">
                     {it.book.title}
                   </div>
-                  <div className="text-[11px] text-(--ink-4)">
+                  <div className="text-[12px] text-(--ink-4)">
                     {it.book.author}
                   </div>
                   {list.visibility === "SHARED" && (
-                    <div className="font-mono text-[10px] text-(--ink-5) tracking-[0.04em]">
-                      {it.addedBy && `por ${it.addedBy} · `}
+                    <div className="tabular-nums text-[12px] text-(--ink-5) ">
+                      {it.addedBy && `por ${it.addedBy}, `}
                       {it.when}
                     </div>
                   )}
@@ -204,7 +193,7 @@ export default async function ListPage({ params }: Props) {
                 )}
               </div>
             ))}
-          </div>
+          </ShelfGrid>
         )}
       </div>
     </div>

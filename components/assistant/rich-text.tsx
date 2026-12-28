@@ -79,7 +79,7 @@ export default function RichText({
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 text-[14.5px] leading-[1.65] text-(--ink-2) [overflow-wrap:anywhere]",
+        "flex flex-col gap-3 text-[14px] leading-[1.65] text-(--ink-2) [overflow-wrap:anywhere]",
         className,
       )}
     >
@@ -136,7 +136,7 @@ export default function RichText({
                   <li key={j} className="relative pl-6.5">
                     <span
                       aria-hidden
-                      className="absolute left-0 top-[0.2em] min-w-5 font-mono text-[11.5px] font-semibold text-(--ink-3) tabular-nums"
+                      className="absolute left-0 top-[0.2em] min-w-5 font-mono text-[12px] font-semibold text-(--ink-3) tabular-nums"
                     >
                       {b.start + j}.
                     </span>

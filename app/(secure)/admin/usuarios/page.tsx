@@ -28,7 +28,7 @@ export default async function AdminUsers({
     `/admin/usuarios?${new URLSearchParams({ ...(q ? { q } : {}), p: String(n) })}`;
 
   return (
-    <SupportShell eyebrow="Administração" title="Usuários">
+    <SupportShell title="Usuários">
       <form className="flex gap-2 mb-5" role="search">
         <input
           name="q"
@@ -39,19 +39,19 @@ export default async function AdminUsers({
         />
         <button
           type="submit"
-          className="h-11 px-5 rounded-[10px] bg-(--ink-2) text-(--yellow) text-[13px] font-semibold cursor-pointer hover:bg-(--ink)"
+          className="h-11 px-5 rounded-full bg-(--ink-2) text-(--yellow) text-[14px] font-semibold cursor-pointer hover:bg-(--ink)"
         >
           Buscar
         </button>
       </form>
-      <div className="mb-3 font-mono text-[11px] text-(--ink-4)">
+      <div className="mb-3 tabular-nums text-[12px] text-(--ink-4)">
         {total.toLocaleString("pt-BR")} {total === 1 ? "usuário" : "usuários"}
         {q && ` para “${q}”`}
       </div>
       {users.length === 0 ? (
         <p className="text-[14px] text-(--ink-3)">Ninguém encontrado.</p>
       ) : (
-        <div className="rounded-[18px] border border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) overflow-hidden">
+        <div className="rounded-[22px] border border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) overflow-hidden">
           {users.map((u) => (
             <div
               key={u.id}
@@ -74,23 +74,23 @@ export default async function AdminUsers({
                       {u.name}
                     </span>
                     {u.isAdmin && (
-                      <span className="font-mono text-[9px] uppercase tracking-[0.06em] bg-(--ink-2) text-(--yellow) px-1.5 py-px rounded">
+                      <span className="tabular-nums text-[12px] bg-(--ink-2) text-(--yellow) px-1.5 py-px rounded">
                         admin
                       </span>
                     )}
                     {u.suspendedAt && (
-                      <span className="font-mono text-[9px] uppercase tracking-[0.06em] bg-red-700 text-white px-1.5 py-px rounded">
+                      <span className="tabular-nums text-[12px] bg-red-700 text-white px-1.5 py-px rounded">
                         suspensa
                       </span>
                     )}
                   </div>
-                  <div className="font-mono text-[10.5px] text-(--ink-4) truncate">
-                    @{u.handle} · {u.email}
+                  <div className="tabular-nums text-[12px] text-(--ink-4) truncate">
+                    @{u.handle}, {u.email}
                     {!u.emailVerified && " (não confirmado)"}
                   </div>
-                  <div className="font-mono text-[10.5px] text-(--ink-5)">
-                    desde {u.joined} · {u.shelf} na estante · {u.reviews}{" "}
-                    {u.reviews === 1 ? "resenha" : "resenhas"} · {u.tickets}{" "}
+                  <div className="tabular-nums text-[12px] text-(--ink-5)">
+                    desde {u.joined}, {u.shelf} na estante, {u.reviews}{" "}
+                    {u.reviews === 1 ? "resenha" : "resenhas"}, {u.tickets}{" "}
                     {u.tickets === 1 ? "ticket" : "tickets"}
                   </div>
                 </div>

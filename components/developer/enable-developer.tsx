@@ -9,7 +9,7 @@ export default function EnableDeveloper() {
   const [agree, setAgree] = useState(false);
   const { pending, error, run } = useAction();
   return (
-    <div className="rounded-[18px] border border-(--yellow-deep) bg-(--yellow-soft) p-5 sm:p-7">
+    <div className="rounded-[22px] border border-(--yellow-deep) bg-(--yellow-soft) p-5 sm:p-7">
       <h2 className="m-0 text-[20px] font-extrabold tracking-[-0.02em] text-(--ink)">
         Ative o acesso de desenvolvedor
       </h2>
@@ -20,7 +20,7 @@ export default function EnableDeveloper() {
         <strong className="text-(--ink-2)">só de leitura</strong>, a menos que
         você permita escrita ao criá-la. A API está em beta.
       </p>
-      <ul className="m-0 mt-4 pl-5 text-[13px] text-(--ink-3) leading-[1.7]">
+      <ul className="m-0 mt-4 pl-5 text-[14px] text-(--ink-3) leading-[1.7]">
         <li>Use a chave só no servidor e nunca a publique.</li>
         <li>A chave dá acesso aos seus dados e às listas que você pode ver.</li>
         <li>
@@ -34,7 +34,7 @@ export default function EnableDeveloper() {
         </li>
       </ul>
       <FormError message={error} />
-      <label className="mt-5 flex items-center gap-2.5 text-[13px] text-(--ink-2) cursor-pointer">
+      <label className="mt-5 flex items-center gap-2.5 text-[14px] text-(--ink-2) cursor-pointer">
         <input
           type="checkbox"
           checked={agree}

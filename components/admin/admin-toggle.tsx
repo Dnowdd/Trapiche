@@ -20,7 +20,7 @@ export default function AdminToggle({
   return (
     <Button
       variant={isAdmin ? "danger" : "ghost"}
-      className="h-8 px-3 text-[12px]"
+      className="h-8 px-3 text-[13px]"
       loading={pending}
       onClick={() => {
         const question = isAdmin

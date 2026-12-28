@@ -30,10 +30,7 @@ export default async function ReportsPage({
       className="bg-(--cream) rounded-[22px] md:rounded-[30px] border-8 md:border-15 border-(--yellow) mx-2 md:mx-3.75 overflow-hidden"
     >
       <div className="max-w-220 pt-7 md:pt-10 px-4 sm:px-8 lg:px-18.75 pb-12 md:pb-15">
-        <div className="font-mono text-[11px] text-(--ink-4) tracking-[0.06em] uppercase">
-          Moderação
-        </div>
-        <h1 className="m-0 mt-2 mb-5 text-[28px] md:text-[36px] font-extrabold tracking-[-0.025em] text-(--ink)">
+        <h1 className="m-0 mt-2 mb-5 text-[28px] md:text-[40px] font-extrabold tracking-[-0.025em] text-(--ink)">
           Denúncias
         </h1>
         <nav className="flex gap-2 mb-6">
@@ -43,7 +40,7 @@ export default async function ReportsPage({
               key={t.status}
               href={`/admin/denuncias?status=${t.status}`}
               aria-current={t.status === status ? "page" : undefined}
-              className="h-9 px-4 inline-flex items-center rounded-full border border-[rgba(var(--ink-rgb),0.15)] text-[13px] font-semibold text-(--ink-3) hover:bg-(--yellow-soft) aria-[current=page]:bg-(--ink-2) aria-[current=page]:text-(--yellow) aria-[current=page]:border-(--ink-2)"
+              className="h-9 px-4 inline-flex items-center rounded-full border border-[rgba(var(--ink-rgb),0.15)] text-[14px] font-semibold text-(--ink-3) hover:bg-(--yellow-soft) aria-[current=page]:bg-(--ink-2) aria-[current=page]:text-(--yellow) aria-[current=page]:border-(--ink-2)"
             >
               {t.label}
             </Link>

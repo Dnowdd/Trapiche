@@ -24,7 +24,7 @@ const Footer = () => {
           >
             <Logo className="text-[28px]" />
           </Link>
-          <p className="m-0 mt-2 text-[13px] text-(--ink-3) max-w-80 leading-normal">
+          <p className="m-0 mt-2 text-[14px] text-(--ink-3) max-w-80 leading-normal">
             O porto seguro das suas leituras. Indie, brasileiro e construído com
             carinho por leitoras e leitores.
           </p>
@@ -60,11 +60,11 @@ const Footer = () => {
         </nav>
       </div>
       <div className="h-px bg-(--yellow-deep)" />
-      <div className="flex flex-col sm:flex-row gap-3 justify-between sm:items-center font-mono text-[11px] tracking-[0.04em] text-(--ink-3)">
+      <div className="flex flex-col sm:flex-row gap-3 justify-between sm:items-center tabular-nums text-[13px] text-(--ink-3)">
         <span>
-          © <Year /> TRAPICHE
+          © <Year /> Trapiche
         </span>
-        <div className="flex flex-wrap items-center gap-5 uppercase">
+        <div className="flex flex-wrap items-center gap-5">
           <Link prefetch={false} href="/termos" className="hover:text-(--ink)">
             Termos
           </Link>

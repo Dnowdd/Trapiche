@@ -29,7 +29,7 @@ export default async function StaffTicketPage({
 
   return (
     <SupportShell
-      eyebrow={`Ticket #${ticket.number} · ${TICKET_CATEGORIES[ticket.category]} · aberto em ${ticket.opened}`}
+      detail={`Ticket #${ticket.number}, ${TICKET_CATEGORIES[ticket.category]}, aberto em ${ticket.opened}`}
       title={ticket.subject}
       back={{ href: "/admin/suporte", label: "Tickets" }}
     >
@@ -42,8 +42,8 @@ export default async function StaffTicketPage({
           viewerId={session.user.id}
           staffView={staff}
         />
-        <aside className="rounded-[18px] border border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) p-5 lg:sticky lg:top-6">
-          <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-(--ink-4) mb-3">
+        <aside className="rounded-[22px] border border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) p-5 lg:sticky lg:top-6">
+          <div className="tabular-nums text-[12px] text-(--ink-4) mb-3">
             Quem abriu
           </div>
           <div className="flex items-center gap-3">
@@ -55,13 +55,13 @@ export default async function StaffTicketPage({
               <Link
                 prefetch={false}
                 href={`/u/${u.handle}`}
-                className="font-mono text-[11px] text-(--ink-4) hover:text-(--ink-2)"
+                className="tabular-nums text-[12px] text-(--ink-4) hover:text-(--ink-2)"
               >
                 @{u.handle}
               </Link>
             </div>
           </div>
-          <dl className="m-0 mt-4 flex flex-col gap-2.5 text-[12px]">
+          <dl className="m-0 mt-4 flex flex-col gap-2.5 text-[13px]">
             <div>
               <dt className="text-(--ink-4)">E-mail</dt>
               <dd className="m-0 text-(--ink-2) break-all">{u.email}</dd>

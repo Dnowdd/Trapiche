@@ -16,7 +16,6 @@ export default async function NewBookPage({
 
   return (
     <SupportShell
-      eyebrow="Catálogo"
       title="Cadastrar um livro"
       back={{ href: "/search", label: "Buscar de novo" }}
     >
@@ -33,7 +32,7 @@ export default async function NewBookPage({
             isbn: clean(isbn, 20),
           }}
         />
-        <p className="m-0 mt-6 text-[12px] leading-[1.6] text-(--ink-4)">
+        <p className="m-0 mt-6 text-[13px] leading-[1.6] text-(--ink-4)">
           Informe só dados do livro: título, autor, editora, ano, páginas e
           ISBN. Capas e sinopses não são aceitas no cadastro, porque pertencem
           às editoras e aos autores. O cadastro fica visível para outros

@@ -62,19 +62,19 @@ function Result({
         <div className="text-[14px] font-semibold text-(--ink) leading-[1.3] line-clamp-2">
           {book.title}
         </div>
-        <div className="mt-0.5 text-[12px] text-(--ink-4) truncate">
-          {[book.authors.join(", "), book.year].filter(Boolean).join(" · ")}
+        <div className="mt-0.5 text-[13px] text-(--ink-4) truncate">
+          {[book.authors.join(", "), book.year].filter(Boolean).join(", ")}
         </div>
       </div>
       {listed ? (
-        <span className="shrink-0 text-[12px] font-semibold text-(--ink-3)">
+        <span className="shrink-0 text-[13px] font-semibold text-(--ink-3)">
           Na lista ✓
         </span>
       ) : (
         <Button
           type="button"
           variant="ghost"
-          className="h-9 px-3 text-[12px] shrink-0"
+          className="h-9 px-3 text-[13px] shrink-0"
           loading={busy}
           aria-label={`Adicionar ${book.title}`}
           onClick={onAdd}
@@ -191,7 +191,7 @@ function BookFinder({
         {rows(items)}
         {google.length > 0 && (
           <>
-            <div className="mt-3 flex items-center justify-between font-mono text-[10px] text-(--ink-4) tracking-[0.08em] uppercase">
+            <div className="mt-3 flex items-center justify-between tabular-nums text-[12px] text-(--ink-4) ">
               Google Books
               {/* eslint-disable-next-line @next/next/no-img-element -- Google's branding rules require the unaltered official badge. */}
               <img
@@ -207,7 +207,7 @@ function BookFinder({
         )}
         {readers.length > 0 && (
           <>
-            <div className="mt-3 font-mono text-[10px] text-(--ink-4) tracking-[0.08em] uppercase">
+            <div className="mt-3 tabular-nums text-[12px] text-(--ink-4) ">
               Cadastrados por leitores
             </div>
             {rows(readers)}
@@ -232,7 +232,7 @@ function BookFinder({
           setError("");
         }}
       />
-      <div className="mt-3 min-h-60 max-h-[45vh] overflow-y-auto text-[13px] text-(--ink-4)">
+      <div className="mt-3 min-h-60 max-h-[45vh] overflow-y-auto text-[14px] text-(--ink-4)">
         {results()}
       </div>
     </>
@@ -254,7 +254,7 @@ export default function AddBooks({
       <div
         className={
           empty
-            ? "mt-10 border-[1.5px] border-dashed border-[rgba(var(--ink-rgb),0.22)] rounded-[18px] py-12 px-8 text-center"
+            ? "mt-10 border-[1.5px] border-dashed border-[rgba(var(--ink-rgb),0.22)] rounded-[22px] py-12 px-8 text-center"
             : "mt-6 flex justify-end"
         }
       >
@@ -263,7 +263,7 @@ export default function AddBooks({
             <div className="text-[16px] font-semibold text-(--ink-2)">
               Lista vazia por enquanto
             </div>
-            <p className="m-0 mt-1.5 mb-5 text-[13px] text-(--ink-4)">
+            <p className="m-0 mt-1.5 mb-5 text-[14px] text-(--ink-4)">
               Busque os livros e adicione sem sair daqui.
             </p>
           </>
@@ -271,7 +271,7 @@ export default function AddBooks({
         <Button
           type="button"
           variant={empty ? "primary" : "ghost"}
-          className={empty ? undefined : "h-9 px-3.5 text-[12px]"}
+          className={empty ? undefined : "h-9 px-3.5 text-[13px]"}
           onClick={() => setOpen(true)}
         >
           Adicionar livros
@@ -280,7 +280,6 @@ export default function AddBooks({
       <Modal
         open={open}
         onOpenChange={setOpen}
-        eyebrow="Listas"
         title="Adicionar livros"
         width={560}
       >

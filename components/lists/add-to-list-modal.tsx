@@ -77,7 +77,6 @@ export default function AddToListModal({
     <Modal
       open={open}
       onOpenChange={onOpenChange}
-      eyebrow="Listas"
       title="Adicionar a uma lista"
       description={`Escolha onde guardar ${title}.`}
       width={520}
@@ -92,10 +91,10 @@ export default function AddToListModal({
                 onClick={() => toggle(l)}
                 disabled={pending}
                 aria-pressed={l.hasBook}
-                className="w-full flex items-center gap-3.5 text-left bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.08)] rounded-[10px] py-3 px-4 cursor-pointer transition-colors duration-120 hover:bg-(--yellow-soft) aria-pressed:border-(--ink-2) disabled:cursor-wait"
+                className="w-full flex items-center gap-3.5 text-left bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.08)] rounded-[14px] py-3 px-4 cursor-pointer transition-colors duration-120 hover:bg-(--yellow-soft) aria-pressed:border-(--ink-2) disabled:cursor-wait"
               >
                 <span
-                  className={`w-5 h-5 rounded-[6px] border-[1.5px] flex items-center justify-center shrink-0 ${l.hasBook ? "bg-(--yellow) border-(--yellow-deep)" : "border-[rgba(var(--ink-rgb),0.3)]"}`}
+                  className={`w-5 h-5 rounded-[8px] border-[1.5px] flex items-center justify-center shrink-0 ${l.hasBook ? "bg-(--yellow) border-(--yellow-deep)" : "border-[rgba(var(--ink-rgb),0.3)]"}`}
                 >
                   {busy === l.id && pending ? (
                     <span className="w-2 h-2 rounded-full bg-(--ink-3) animate-pulse" />
@@ -120,8 +119,8 @@ export default function AddToListModal({
                   <span className="block text-[14px] font-semibold text-(--ink-2) truncate">
                     {l.title}
                   </span>
-                  <span className="block font-mono text-[10px] text-(--ink-4) tracking-[0.04em] uppercase mt-0.5">
-                    {VISIBILITY_LABEL[l.visibility]} · {l.count}{" "}
+                  <span className="block tabular-nums text-[12px] text-(--ink-4) mt-0.5">
+                    {VISIBILITY_LABEL[l.visibility]}, {l.count}{" "}
                     {l.count === 1 ? "livro" : "livros"}
                   </span>
                 </span>
@@ -133,7 +132,7 @@ export default function AddToListModal({
 
       {creating ? (
         <form onSubmit={create} className="mt-4 pt-4 border-t border-(--rule)">
-          <span className="block font-mono text-[10px] text-(--ink-3) tracking-[0.06em] uppercase mb-1">
+          <span className="block tabular-nums text-[12px] text-(--ink-3) mb-1">
             Nova lista
           </span>
           <TextInput
@@ -165,7 +164,7 @@ export default function AddToListModal({
         <button
           type="button"
           onClick={() => setCreating(true)}
-          className="mt-3 w-full border-[1.5px] border-dashed border-[rgba(var(--ink-rgb),0.22)] rounded-[10px] py-3 text-[13px] font-semibold text-(--ink-2) cursor-pointer hover:bg-(--yellow-soft)"
+          className="mt-3 w-full border-[1.5px] border-dashed border-[rgba(var(--ink-rgb),0.22)] rounded-[14px] py-3 text-[14px] font-semibold text-(--ink-2) cursor-pointer hover:bg-(--yellow-soft)"
         >
           + Criar nova lista
         </button>

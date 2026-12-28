@@ -152,7 +152,7 @@ export default function AssistantPage({
     <nav aria-label="Conversas" className="flex flex-col gap-5">
       {groups.map(([label, items]) => (
         <div key={label}>
-          <div className="px-2.5 mb-1.5 font-mono text-[10px] uppercase tracking-[0.08em] text-(--ink-4)">
+          <div className="px-2.5 mb-1.5 tabular-nums text-[12px] text-(--ink-4)">
             {label}
           </div>
           <ul className="m-0 p-0 list-none flex flex-col gap-0.5">
@@ -165,7 +165,7 @@ export default function AssistantPage({
                     onClick={() => select(t.id)}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "w-full text-left rounded-[10px] py-2 pl-2.5 pr-9 text-[13px] leading-snug cursor-pointer truncate",
+                      "w-full text-left rounded-[14px] py-2 pl-2.5 pr-9 text-[14px] leading-snug cursor-pointer truncate",
                       active
                         ? "bg-(--yellow-soft) font-semibold text-(--ink)"
                         : "text-(--ink-2) hover:bg-[rgba(var(--ink-rgb),0.05)]",
@@ -204,7 +204,7 @@ export default function AssistantPage({
               <h1 className="m-0 text-[18px] font-extrabold tracking-[-0.01em] text-(--ink) leading-tight">
                 {ASSISTANT_NAME}
               </h1>
-              <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-(--ink-4)">
+              <div className="tabular-nums text-[12px] text-(--ink-4)">
                 Assistente de leitura
               </div>
             </div>
@@ -213,7 +213,7 @@ export default function AssistantPage({
             <button
               type="button"
               onClick={startNew}
-              className="flex-1 inline-flex items-center justify-center gap-2 h-10 rounded-[10px] bg-(--ink-2) text-(--yellow) text-[13px] font-semibold cursor-pointer transition-[transform,box-shadow] duration-100 hover:-translate-y-px hover:shadow-[0_12px_24px_-14px_rgba(var(--shadow-rgb),0.6)]"
+              className="flex-1 inline-flex items-center justify-center gap-2 h-10 rounded-full bg-(--ink-2) text-(--yellow) text-[14px] font-semibold cursor-pointer transition-[transform,box-shadow] duration-100 hover:-translate-y-px hover:shadow-[0_12px_24px_-14px_rgba(var(--shadow-rgb),0.6)]"
             >
               <SquarePen size={15} aria-hidden />
               Nova conversa
@@ -224,7 +224,7 @@ export default function AssistantPage({
                 onClick={() => setShowList((v) => !v)}
                 aria-expanded={showList}
                 aria-controls="pratico-threads"
-                className="lg:hidden inline-flex items-center gap-1.5 h-10 px-3.5 rounded-[10px] border border-[rgba(var(--ink-rgb),0.2)] text-[13px] font-semibold text-(--ink-2) cursor-pointer hover:bg-(--yellow-soft)"
+                className="lg:hidden inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full border border-[rgba(var(--ink-rgb),0.2)] text-[14px] font-semibold text-(--ink-2) cursor-pointer hover:bg-(--yellow-soft)"
               >
                 <MessageSquare size={15} aria-hidden />
                 {threads.length}
@@ -242,7 +242,7 @@ export default function AssistantPage({
             {threads.length ? (
               list
             ) : (
-              <p className="m-0 px-2.5 text-[12.5px] leading-normal text-(--ink-4)">
+              <p className="m-0 px-2.5 text-[13px] leading-normal text-(--ink-4)">
                 Suas conversas aparecem aqui. Só você vê.
               </p>
             )}
@@ -258,7 +258,7 @@ export default function AssistantPage({
                 type="button"
                 onClick={removeAll}
                 disabled={removing.pending}
-                className="text-[12px] font-medium text-(--ink-4) hover:text-(--danger) underline-offset-2 hover:underline cursor-pointer"
+                className="text-[13px] font-medium text-(--ink-4) hover:text-(--danger) underline-offset-2 hover:underline cursor-pointer"
               >
                 Apagar todas as conversas
               </button>

@@ -32,7 +32,6 @@ export default function MembersModal({
     <Modal
       open={open}
       onOpenChange={onOpenChange}
-      eyebrow="Lista compartilhada"
       title="Quem cuida dessa lista"
       description="Pessoas convidadas veem a lista e podem adicionar ou tirar livros."
       width={500}
@@ -42,7 +41,7 @@ export default function MembersModal({
         {list.members.map((m) => (
           <li
             key={m.id}
-            className="flex items-center gap-3 bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.07)] rounded-[10px] py-2.5 px-3.5"
+            className="flex items-center gap-3 bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.07)] rounded-[14px] py-2.5 px-3.5"
           >
             <Avatar
               name={m.name}
@@ -51,11 +50,11 @@ export default function MembersModal({
               className="border border-(--ink-3)"
             />
             <span className="min-w-0 flex-1">
-              <span className="block text-[13px] font-semibold text-(--ink-2)">
+              <span className="block text-[14px] font-semibold text-(--ink-2)">
                 {m.name}
               </span>
-              <span className="block font-mono text-[10px] text-(--ink-4)">
-                @{m.handle} · {m.role === "OWNER" ? "dono" : "colabora"}
+              <span className="block tabular-nums text-[12px] text-(--ink-4)">
+                @{m.handle}, {m.role === "OWNER" ? "dono" : "colabora"}
               </span>
             </span>
             {m.role !== "OWNER" && (
@@ -63,7 +62,7 @@ export default function MembersModal({
                 type="button"
                 disabled={pending}
                 onClick={() => run(() => removeCollaborator(list.id, m.id))}
-                className="text-[12px] text-(--ink-4) underline underline-offset-2 cursor-pointer hover:text-(--danger)"
+                className="text-[13px] text-(--ink-4) underline underline-offset-2 cursor-pointer hover:text-(--danger)"
               >
                 remover
               </button>

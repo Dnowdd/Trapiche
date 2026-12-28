@@ -10,7 +10,7 @@ export default function SuspendToggle({
   userId,
   handle,
   suspended,
-  className = "h-8 px-3 text-[12px]",
+  className = "h-8 px-3 text-[13px]",
 }: {
   userId: string;
   handle: string;

@@ -35,7 +35,7 @@ function writeSaved(saved: Saved) {
 }
 
 const iconButton =
-  "size-9 rounded-[10px] flex items-center justify-center text-(--ink-3) hover:text-(--ink) hover:bg-[rgba(var(--ink-rgb),0.07)] cursor-pointer";
+  "size-9 rounded-[14px] flex items-center justify-center text-(--ink-3) hover:text-(--ink) hover:bg-[rgba(var(--ink-rgb),0.07)] cursor-pointer";
 
 export const OPEN_EVENT = "pratico:open";
 
@@ -208,10 +208,10 @@ export default function AssistantLauncher({
             <div className="flex h-16 shrink-0 items-center gap-3 border-b border-(--rule) pl-4 pr-2.5">
               <PilotMark size={34} spinning={chat.streaming} />
               <div className="min-w-0 flex-1">
-                <div className="text-[15px] font-bold leading-tight text-(--ink)">
+                <div className="text-[16px] font-bold leading-tight text-(--ink)">
                   {ASSISTANT_NAME}
                 </div>
-                <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-(--ink-4)">
+                <div className="tabular-nums text-[12px] text-(--ink-4)">
                   {chat.streaming ? "Escrevendo…" : "Assistente de leitura"}
                 </div>
               </div>

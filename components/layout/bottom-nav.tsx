@@ -22,7 +22,7 @@ import { ASSISTANT_NAME } from "@/lib/assistant/config";
 import { cn } from "@/lib/utils";
 
 const itemCls =
-  "flex-1 min-w-0 h-15 flex flex-col items-center justify-center gap-1 text-[10.5px] font-medium cursor-pointer";
+  "flex-1 min-w-0 h-15 flex flex-col items-center justify-center gap-1 text-[12px] font-medium cursor-pointer";
 
 function Item({
   icon: Icon,

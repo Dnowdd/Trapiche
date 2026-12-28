@@ -11,11 +11,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage
-      eyebrow="Trapiche"
-      title="Política de Privacidade"
-      updated="26 de dezembro de 2026"
-    >
+    <LegalPage title="Política de Privacidade" updated="26 de dezembro de 2026">
       <p>
         Esta página explica, em linguagem simples, quais dados o Trapiche
         guarda, por que guarda, o que fica público, com quem compartilha e como

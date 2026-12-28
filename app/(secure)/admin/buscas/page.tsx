@@ -10,7 +10,7 @@ import { requireSession } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Buscas sem resultado" };
 
-const action = "text-[12px] font-semibold text-(--ink-2) hover:underline";
+const action = "text-[13px] font-semibold text-(--ink-2) hover:underline";
 
 export default async function AdminSearchMisses({
   searchParams,
@@ -25,7 +25,7 @@ export default async function AdminSearchMisses({
     `/livro/novo?${new URLSearchParams(/^97[89]\d{10}$/.test(term) ? { isbn: term } : { titulo: label })}`;
 
   return (
-    <SupportShell eyebrow="Administração" title="Buscas sem resultado">
+    <SupportShell title="Buscas sem resultado">
       <p className="m-0 mb-5 text-[14px] leading-[1.6] text-(--ink-3)">
         O que as pessoas procuraram e não acharam, do mais buscado para o menos.
         Não guardamos quem buscou. Cada item some depois de 90 dias sem novas
@@ -36,7 +36,7 @@ export default async function AdminSearchMisses({
           Nenhuma busca ficou sem resultado.
         </p>
       ) : (
-        <ul className="m-0 p-0 list-none rounded-[18px] border border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) overflow-hidden">
+        <ul className="m-0 p-0 list-none rounded-[22px] border border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) overflow-hidden">
           {items.map((m) => (
             <li
               key={m.term}
@@ -49,7 +49,7 @@ export default async function AdminSearchMisses({
                 <div className="text-[14px] font-semibold text-(--ink) wrap-break-word">
                   {m.label}
                 </div>
-                <div className="font-mono text-[10.5px] text-(--ink-4)">
+                <div className="tabular-nums text-[12px] text-(--ink-4)">
                   última vez {m.last}
                 </div>
               </div>

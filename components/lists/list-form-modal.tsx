@@ -41,7 +41,7 @@ export function VisibilityPicker({
 }) {
   return (
     <div className="mb-4">
-      <span className="block font-mono text-[10px] text-(--ink-3) tracking-[0.06em] uppercase mb-1.5">
+      <span className="block tabular-nums text-[12px] text-(--ink-3) mb-1.5">
         Quem vê
       </span>
       <div className="grid grid-cols-3 gap-2" role="radiogroup">
@@ -52,12 +52,12 @@ export function VisibilityPicker({
             role="radio"
             aria-checked={value === v}
             onClick={() => onChange(v)}
-            className="text-left rounded-[10px] border-[1.5px] border-[rgba(var(--ink-rgb),0.14)] bg-(--cream-card) px-3 py-2.5 cursor-pointer transition-colors duration-120 hover:bg-(--yellow-soft) aria-checked:border-(--ink-2) aria-checked:bg-(--yellow-soft)"
+            className="text-left rounded-[14px] border-[1.5px] border-[rgba(var(--ink-rgb),0.14)] bg-(--cream-card) px-3 py-2.5 cursor-pointer transition-colors duration-120 hover:bg-(--yellow-soft) aria-checked:border-(--ink-2) aria-checked:bg-(--yellow-soft)"
           >
-            <span className="block text-[13px] font-semibold text-(--ink-2)">
+            <span className="block text-[14px] font-semibold text-(--ink-2)">
               {VISIBILITY_LABEL[v]}
             </span>
-            <span className="block text-[11px] text-(--ink-4) leading-[1.35] mt-0.5">
+            <span className="block text-[12px] text-(--ink-4) leading-[1.35] mt-0.5">
               {VISIBILITY_HINT[v]}
             </span>
           </button>
@@ -107,7 +107,6 @@ export default function ListFormModal({
     <Modal
       open={open}
       onOpenChange={onOpenChange}
-      eyebrow="Listas"
       title={list ? "Editar lista" : "Criar nova lista"}
       width={560}
     >
@@ -133,7 +132,7 @@ export default function ListFormModal({
         </FormField>
         <VisibilityPicker value={visibility} onChange={setVisibility} />
         {list?.visibility === "SHARED" && visibility !== "SHARED" && (
-          <p className="m-0 -mt-1 text-[12px] text-(--danger)">
+          <p className="m-0 -mt-1 text-[13px] text-(--danger)">
             Quem você convidou vai perder acesso à lista.
           </p>
         )}

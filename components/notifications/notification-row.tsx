@@ -18,16 +18,16 @@ export default function NotificationRow({ n }: { n: NotificationItem }) {
             className="border border-(--ink-3)"
           />
         ) : (
-          <span className="w-8 h-8 shrink-0 rounded-full bg-(--cream-deep) border border-(--ink-3) flex items-center justify-center text-[11px] font-bold text-(--ink-2)">
+          <span className="w-8 h-8 shrink-0 rounded-full bg-(--cream-deep) border border-(--ink-3) flex items-center justify-center text-[12px] font-bold text-(--ink-2)">
             {n.initials}
           </span>
         )}
         <span className="min-w-0 flex-1">
-          <span className="block text-[13px] text-(--ink-3) leading-snug">
+          <span className="block text-[14px] text-(--ink-3) leading-snug">
             <strong className="font-semibold text-(--ink)">{n.actor}</strong>{" "}
             {n.text}
           </span>
-          <span className="block mt-0.5 font-mono text-[10px] text-(--ink-4) tracking-[0.04em] uppercase">
+          <span className="block mt-0.5 tabular-nums text-[12px] text-(--ink-4) ">
             {n.when}
           </span>
         </span>

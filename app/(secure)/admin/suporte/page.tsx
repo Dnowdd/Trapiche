@@ -49,7 +49,7 @@ export default async function StaffSupportPage({
   };
 
   return (
-    <SupportShell eyebrow="Administração" title="Tickets de suporte">
+    <SupportShell title="Tickets de suporte">
       <nav className="flex gap-2 mb-6 flex-wrap">
         {TABS.map((t) => (
           <Link
@@ -57,18 +57,18 @@ export default async function StaffSupportPage({
             key={t.status}
             href={`/admin/suporte?status=${t.status}`}
             aria-current={t.status === status ? "page" : undefined}
-            className="group h-9 px-4 inline-flex items-center gap-2 rounded-full border border-[rgba(var(--ink-rgb),0.15)] text-[13px] font-semibold text-(--ink-3) hover:bg-(--yellow-soft) aria-[current=page]:bg-(--ink-2) aria-[current=page]:text-(--yellow) aria-[current=page]:border-(--ink-2)"
+            className="group h-9 px-4 inline-flex items-center gap-2 rounded-full border border-[rgba(var(--ink-rgb),0.15)] text-[14px] font-semibold text-(--ink-3) hover:bg-(--yellow-soft) aria-[current=page]:bg-(--ink-2) aria-[current=page]:text-(--yellow) aria-[current=page]:border-(--ink-2)"
           >
             {t.label}
-            <span className="font-mono text-[10px] text-(--ink-5) group-aria-[current=page]:text-(--yellow-soft)">
+            <span className="tabular-nums text-[12px] text-(--ink-5) group-aria-[current=page]:text-(--yellow-soft)">
               {counts[t.status]}
             </span>
           </Link>
         ))}
       </nav>
       {total > 1 && (
-        <div className="mb-3 flex items-center justify-between gap-3 flex-wrap text-[12px]">
-          <span className="font-mono text-[11px] text-(--ink-4)">
+        <div className="mb-3 flex items-center justify-between gap-3 flex-wrap text-[13px]">
+          <span className="tabular-nums text-[12px] text-(--ink-4)">
             {total.toLocaleString("pt-BR")} tickets
           </span>
           <nav aria-label="Ordem" className="flex gap-3">
@@ -106,7 +106,7 @@ export default async function StaffSupportPage({
           )}
         </p>
       ) : (
-        <div className="rounded-[18px] border border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) overflow-hidden">
+        <div className="rounded-[22px] border border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) overflow-hidden">
           {tickets.map((t) => (
             <TicketRow
               key={t.id}

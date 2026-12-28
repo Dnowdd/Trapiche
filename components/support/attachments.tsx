@@ -147,7 +147,7 @@ export function PendingList({
             type="button"
             onClick={() => onRemove(i.key)}
             aria-label="Remover imagem"
-            className="absolute top-1 right-1 w-5 h-5 rounded-full bg-(--ink-2)/85 text-(--cream) text-[12px] leading-none flex items-center justify-center cursor-pointer hover:bg-(--ink)"
+            className="absolute top-1 right-1 w-5 h-5 rounded-full bg-(--ink-2)/85 text-(--cream) text-[13px] leading-none flex items-center justify-center cursor-pointer hover:bg-(--ink)"
           >
             ×
           </button>

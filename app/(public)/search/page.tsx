@@ -98,23 +98,22 @@ export default async function SearchPage({ searchParams }: Props) {
       className="bg-(--cream) rounded-[22px] md:rounded-[30px] border-8 md:border-15 border-(--yellow) mx-2 md:mx-3.75 overflow-hidden"
     >
       <div className="pt-7 md:pt-10 px-4 sm:px-8 lg:px-18.75 pb-12 md:pb-15">
-        <div className="font-mono text-[11px] text-(--ink-4) tracking-[0.06em] uppercase">
-          Busca
-        </div>
-        <h1 className="m-0 mt-2 text-[28px] md:text-[36px] font-extrabold tracking-[-0.025em] leading-[1.05] text-(--ink)">
+        <h1 className="m-0 mt-2 text-[28px] md:text-[40px] font-extrabold tracking-[-0.025em] leading-[1.05] text-(--ink)">
           {query ? `“${query}”` : "O que você quer ler?"}
         </h1>
 
         {result && (
-          <div className="mt-4 flex flex-wrap items-center gap-3 text-[13px] text-(--ink-3)">
+          <div className="mt-4 flex flex-wrap items-center gap-3 text-[14px] text-(--ink-3)">
             <span>
-              {works.length} {works.length === 1 ? "obra" : "obras"}
+              {works.length === 0
+                ? "Nada no nosso catálogo"
+                : `${works.length} ${works.length === 1 ? "obra" : "obras"}`}
             </span>
             <Link
               prefetch={false}
               href={toggleHref}
               className={[
-                "h-8 px-3 rounded-full border inline-flex items-center text-[12px] font-medium",
+                "h-8 px-3 rounded-full border inline-flex items-center text-[13px] font-medium",
                 onlyPt
                   ? "bg-(--ink-2) text-(--yellow) border-(--ink-2)"
                   : "border-[rgba(var(--ink-rgb),0.18)] text-(--ink-2) hover:bg-(--yellow-soft)",
@@ -127,7 +126,7 @@ export default async function SearchPage({ searchParams }: Props) {
 
         {result && result.authors.length > 0 && (
           <section className="mt-8">
-            <div className="font-mono text-[11px] text-(--ink-4) tracking-[0.06em] uppercase mb-3">
+            <div className="tabular-nums text-[12px] text-(--ink-4) mb-3">
               Autores
             </div>
             <div className="flex flex-wrap gap-3">
@@ -136,16 +135,16 @@ export default async function SearchPage({ searchParams }: Props) {
                   prefetch={false}
                   key={a.name}
                   href={authorHref(a.name)}
-                  className="flex items-center gap-3 bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.08)] rounded-[12px] py-2.5 pl-2.5 pr-4 hover:bg-(--yellow-soft)"
+                  className="flex items-center gap-3 bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.08)] rounded-[14px] py-2.5 pl-2.5 pr-4 hover:bg-(--yellow-soft)"
                 >
-                  <span className="w-9 h-9 rounded-full bg-(--yellow) border border-(--ink-2) flex items-center justify-center text-[12px] font-bold text-(--ink-2)">
+                  <span className="w-9 h-9 rounded-full bg-(--yellow) border border-(--ink-2) flex items-center justify-center text-[13px] font-bold text-(--ink-2)">
                     {initialsOf(a.name)}
                   </span>
                   <span>
                     <span className="block text-[14px] font-semibold text-(--ink)">
                       {a.name}
                     </span>
-                    <span className="block text-[12px] text-(--ink-4)">
+                    <span className="block text-[13px] text-(--ink-4)">
                       {a.works} obras
                     </span>
                   </span>
@@ -178,9 +177,6 @@ export default async function SearchPage({ searchParams }: Props) {
 
         {readers.length > 0 && (
           <section className="mt-14 pt-10 border-t border-(--rule)">
-            <div className="font-mono text-[11px] text-(--ink-4) tracking-[0.06em] uppercase mb-1">
-              Catálogo do Trapiche
-            </div>
             <h2 className="m-0 mb-5 text-[20px] font-bold tracking-[-0.015em] text-(--ink)">
               Cadastrados por leitores
             </h2>
@@ -191,19 +187,19 @@ export default async function SearchPage({ searchParams }: Props) {
         <GoogleWorks works={google} showAuthor />
 
         {result && (
-          <div className="mt-14 flex flex-wrap items-center justify-between gap-4 rounded-[14px] border border-[rgba(var(--ink-rgb),0.08)] bg-(--cream-card) px-5 py-4">
+          <div className="mt-14 flex flex-wrap items-center justify-between gap-4 rounded-[22px] border border-[rgba(var(--ink-rgb),0.08)] bg-(--cream-card) px-5 py-4">
             <div className="min-w-0">
               <div className="text-[14px] font-semibold text-(--ink-2)">
                 Não achou o livro?
               </div>
-              <div className="text-[13px] text-(--ink-3)">
+              <div className="text-[14px] text-(--ink-3)">
                 Cadastre com título, autor e ISBN. Leva um minuto.
               </div>
             </div>
             <Link
               prefetch={false}
               href={addHref}
-              className="h-10 px-4 rounded-[10px] bg-(--ink-2) text-(--yellow) text-[13px] font-semibold inline-flex items-center"
+              className="h-10 px-4 rounded-full bg-(--ink-2) text-(--yellow) text-[14px] font-semibold inline-flex items-center"
             >
               Cadastrar livro
             </Link>

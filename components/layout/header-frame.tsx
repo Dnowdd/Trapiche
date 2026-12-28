@@ -18,7 +18,7 @@ export default function HeaderFrame({
       data-screen-label="00 Header"
     >
       <Link href="/" className="flex shrink-0 text-(--ink-2)">
-        <Logo className="text-[19px] max-[359px]:text-[15px] sm:text-[24px] lg:text-[28px]" />
+        <Logo className="text-[20px] max-[359px]:text-[16px] sm:text-[24px] lg:text-[28px]" />
       </Link>
       <HeaderSearch />
       <div className="flex items-center gap-2 sm:gap-3 md:gap-4 md:order-last">

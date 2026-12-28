@@ -22,7 +22,7 @@ export default async function TicketPage({
 
   return (
     <SupportShell
-      eyebrow={`Ticket #${ticket.number} · ${TICKET_CATEGORIES[ticket.category]} · aberto em ${ticket.opened}`}
+      detail={`Ticket #${ticket.number}, ${TICKET_CATEGORIES[ticket.category]}, aberto em ${ticket.opened}`}
       title={ticket.subject}
       back={{ href: "/suporte", label: "Meus tickets" }}
     >

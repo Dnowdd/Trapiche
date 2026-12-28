@@ -29,14 +29,11 @@ export default async function NotificationsPage() {
     >
       <ReadSignal />
       <div className="max-w-180 pt-7 md:pt-10 px-4 sm:px-8 lg:px-18.75 pb-12 md:pb-15">
-        <div className="font-mono text-[11px] text-(--ink-4) tracking-[0.06em] uppercase">
-          Sua conta
-        </div>
-        <h1 className="m-0 mt-2 mb-6 text-[28px] md:text-[36px] font-extrabold tracking-[-0.025em] text-(--ink)">
+        <h1 className="m-0 mt-2 mb-6 text-[28px] md:text-[40px] font-extrabold tracking-[-0.025em] text-(--ink)">
           Notificações
         </h1>
         {items.length === 0 ? (
-          <div className="rounded-[18px] border border-dashed border-[rgba(var(--ink-rgb),0.2)] py-12 px-6 text-center">
+          <div className="rounded-[22px] border border-dashed border-[rgba(var(--ink-rgb),0.2)] py-12 px-6 text-center">
             <span className="mx-auto size-12 rounded-full bg-(--yellow-soft) border border-(--yellow-deep) flex items-center justify-center text-(--ink-2)">
               <Bell size={20} aria-hidden />
             </span>
@@ -51,21 +48,21 @@ export default async function NotificationsPage() {
               <Link
                 prefetch={false}
                 href={`/u/${session.user.handle}?tab=avaliacoes`}
-                className="h-10 px-4 rounded-[10px] bg-(--ink-2) text-(--yellow) text-[13px] font-semibold inline-flex items-center"
+                className="h-10 px-4 rounded-full bg-(--ink-2) text-(--yellow) text-[14px] font-semibold inline-flex items-center"
               >
                 Minhas resenhas
               </Link>
               <Link
                 prefetch={false}
                 href={`/u/${session.user.handle}?tab=listas`}
-                className="h-10 px-4 rounded-[10px] border border-[rgba(var(--ink-rgb),0.18)] text-[13px] font-medium text-(--ink-2) inline-flex items-center hover:bg-(--yellow-soft)"
+                className="h-10 px-4 rounded-full border border-[rgba(var(--ink-rgb),0.18)] text-[14px] font-medium text-(--ink-2) inline-flex items-center hover:bg-(--yellow-soft)"
               >
                 Minhas listas
               </Link>
             </div>
           </div>
         ) : (
-          <ul className="m-0 p-1.5 list-none bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.07)] rounded-[14px]">
+          <ul className="m-0 p-1.5 list-none bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.07)] rounded-[22px]">
             {items.map((n) => (
               <NotificationRow key={n.id} n={n} />
             ))}

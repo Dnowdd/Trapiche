@@ -10,11 +10,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalPage
-      eyebrow="Trapiche"
-      title="Termos de uso"
-      updated="26 de dezembro de 2026"
-    >
+    <LegalPage title="Termos de uso" updated="26 de dezembro de 2026">
       <p>
         O Trapiche é um diário de leituras: você registra o que lê, guarda
         citações, escreve resenhas e monta listas. Ao criar uma conta ou usar o

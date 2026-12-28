@@ -127,14 +127,14 @@ export default function ChatThread({
     );
 
   return (
-    <div className="flex flex-col rounded-[18px] border border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) overflow-hidden">
+    <div className="flex flex-col rounded-[22px] border border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) overflow-hidden">
       <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-[rgba(var(--ink-rgb),0.08)]">
         <StatusBadge status={status} staffView={staffView} />
         {status === "CLOSED" ? (
           staffView && (
             <Button
               variant="ghost"
-              className="h-8 px-3 text-[12px]"
+              className="h-8 px-3 text-[13px]"
               loading={closing.pending}
               onClick={() => toggleClosed(false)}
             >
@@ -144,7 +144,7 @@ export default function ChatThread({
         ) : (
           <Button
             variant="ghost"
-            className="h-8 px-3 text-[12px]"
+            className="h-8 px-3 text-[13px]"
             loading={closing.pending}
             onClick={() => {
               if (
@@ -194,7 +194,7 @@ export default function ChatThread({
               </div>
               <div className={cn("min-w-0", mine && "text-right")}>
                 {!grouped && (
-                  <div className="mb-1 flex items-baseline gap-2 text-[11px] text-(--ink-4) flex-wrap justify-[inherit]">
+                  <div className="mb-1 flex items-baseline gap-2 text-[12px] text-(--ink-4) flex-wrap justify-[inherit]">
                     <span className="font-semibold text-(--ink-2)">
                       {mine
                         ? "Você"
@@ -205,11 +205,11 @@ export default function ChatThread({
                           : m.author}
                     </span>
                     {m.staff && (
-                      <span className="font-mono text-[9px] uppercase tracking-[0.06em] bg-(--ink-2) text-(--yellow) px-1.5 py-px rounded">
+                      <span className="tabular-nums text-[12px] bg-(--ink-2) text-(--yellow) px-1.5 py-px rounded">
                         equipe
                       </span>
                     )}
-                    <span className="font-mono text-[10px]">{m.time}</span>
+                    <span className="tabular-nums text-[12px]">{m.time}</span>
                   </div>
                 )}
                 {m.body && (
@@ -239,7 +239,7 @@ export default function ChatThread({
         }}
       >
         {status === "CLOSED" && !staffView && (
-          <p className="m-0 text-[12px] text-(--ink-4)">
+          <p className="m-0 text-[13px] text-(--ink-4)">
             Esse ticket está fechado. Se mandar uma mensagem, ele é reaberto.
           </p>
         )}
@@ -289,8 +289,8 @@ export default function ChatThread({
             Enviar
           </Button>
         </div>
-        <span className="text-[11px] text-(--ink-5)">
-          Enter envia · Shift+Enter quebra a linha · cole ou anexe até 3 imagens
+        <span className="text-[12px] text-(--ink-5)">
+          Enter envia, Shift+Enter quebra a linha, cole ou anexe até 3 imagens
         </span>
       </form>
     </div>

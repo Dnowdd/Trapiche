@@ -123,7 +123,7 @@ function IsbnForm({
         <p
           id={errorId}
           role="alert"
-          className="m-0 mt-1.5 text-[12px] text-(--danger) leading-normal"
+          className="m-0 mt-1.5 text-[13px] text-(--danger) leading-normal"
         >
           Esse ISBN não confere. Veja se faltou ou sobrou algum número.
         </p>
@@ -219,7 +219,7 @@ function Scanner({ onClose }: { onClose: () => void }) {
   if (status === "denied" || status === "error")
     return (
       <div>
-        <div className="mb-5 rounded-[14px] border border-[rgba(var(--ink-rgb),0.12)] bg-(--cream-card) px-4 py-3.5 flex items-start gap-3 text-[13px] text-(--ink-3) leading-normal">
+        <div className="mb-5 rounded-[22px] border border-[rgba(var(--ink-rgb),0.12)] bg-(--cream-card) px-4 py-3.5 flex items-start gap-3 text-[14px] text-(--ink-3) leading-normal">
           <CameraOff size={17} aria-hidden className="shrink-0 mt-0.5" />
           <div>
             <span role="alert">{CAMERA_OFF[status]}</span>{" "}
@@ -241,7 +241,7 @@ function Scanner({ onClose }: { onClose: () => void }) {
 
   return (
     <div>
-      <div className="relative aspect-4/3 rounded-[14px] overflow-hidden bg-(--ink)">
+      <div className="relative aspect-4/3 rounded-[22px] overflow-hidden bg-(--ink)">
         <video
           ref={video}
           playsInline
@@ -251,7 +251,7 @@ function Scanner({ onClose }: { onClose: () => void }) {
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <div
             className={cn(
-              "relative w-[78%] h-[34%] rounded-[12px] border-2 transition-colors",
+              "relative w-[78%] h-[34%] rounded-[14px] border-2 transition-colors",
               status === "found" ? "border-(--yellow)" : "border-white/80",
             )}
           >
@@ -263,15 +263,15 @@ function Scanner({ onClose }: { onClose: () => void }) {
         {status !== "scanning" && (
           <div
             role="status"
-            className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/70 to-transparent px-4 pt-10 pb-4 text-center text-[13px] text-white"
+            className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/70 to-transparent px-4 pt-10 pb-4 text-center text-[14px] text-white"
           >
             {status === "starting" && "Abrindo a câmera…"}
-            {status === "found" && `ISBN ${found} · procurando o livro…`}
+            {status === "found" && `ISBN ${found}, procurando o livro…`}
           </div>
         )}
       </div>
       {status === "scanning" && (
-        <p className="m-0 mt-3 text-[12.5px] text-(--ink-4) text-center">
+        <p className="m-0 mt-3 text-[13px] text-(--ink-4) text-center">
           Aponte para o código de barras da contracapa (o que começa com 978 ou
           979).
         </p>
@@ -301,12 +301,7 @@ export default function IsbnScanner({ className }: { className?: string }) {
         <ScanBarcode size={16} strokeWidth={2} />
       </button>
       {open && (
-        <Modal
-          open
-          onOpenChange={setOpen}
-          eyebrow="Busca por ISBN"
-          title="Escanear livro"
-        >
+        <Modal open onOpenChange={setOpen} title="Escanear livro">
           <Scanner onClose={close} />
         </Modal>
       )}

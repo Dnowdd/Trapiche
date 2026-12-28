@@ -27,7 +27,7 @@ export default function TicketRow({
           className="border"
         />
       ) : (
-        <span className="mt-0.5 w-9 h-9 shrink-0 rounded-full bg-(--cream-deep) flex items-center justify-center font-mono text-[11px] font-semibold text-(--ink-3)">
+        <span className="mt-0.5 w-9 h-9 shrink-0 rounded-full bg-(--cream-deep) flex items-center justify-center tabular-nums text-[12px] font-semibold text-(--ink-3)">
           #{t.number}
         </span>
       )}
@@ -40,30 +40,27 @@ export default function TicketRow({
             />
           )}
           <span
-            className={`text-[15px] tracking-[-0.005em] text-(--ink) truncate ${t.unread ? "font-bold" : "font-semibold"}`}
+            className={`text-[16px] tracking-[-0.005em] text-(--ink) truncate ${t.unread ? "font-bold" : "font-semibold"}`}
           >
             {t.subject}
           </span>
         </div>
-        <div className="mt-1 font-mono text-[10.5px] text-(--ink-4) tracking-[0.03em] flex gap-x-2 gap-y-0.5 flex-wrap">
+        <div className="mt-1 tabular-nums text-[12px] text-(--ink-4) flex gap-x-3.5 gap-y-0.5 flex-wrap">
           {t.user && (
             <>
               <span className="text-(--ink-3)">
-                #{t.number} · @{t.user.handle}
+                #{t.number}, @{t.user.handle}
               </span>
-              <span>·</span>
             </>
           )}
           <span>{TICKET_CATEGORIES[t.category as TicketCategoryId]}</span>
-          <span>·</span>
           <span>
             {t.messages} {t.messages === 1 ? "mensagem" : "mensagens"}
           </span>
-          <span>·</span>
           <span>{t.updated}</span>
         </div>
         {t.preview && (
-          <p className="m-0 mt-1.5 text-[13px] text-(--ink-3) line-clamp-1">
+          <p className="m-0 mt-1.5 text-[14px] text-(--ink-3) line-clamp-1">
             {t.preview}
           </p>
         )}

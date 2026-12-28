@@ -24,7 +24,6 @@ export default async function NewTicketPage({
 
   return (
     <SupportShell
-      eyebrow="Suporte"
       title={book ? "Corrigir dados de um livro" : "Abrir um ticket"}
       back={{ href: "/suporte", label: "Meus tickets" }}
     >

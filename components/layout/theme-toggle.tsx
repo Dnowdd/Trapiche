@@ -64,10 +64,10 @@ export default function ThemeToggle() {
       <DropdownMenuContent
         align="end"
         sideOffset={10}
-        className="min-w-48 p-1.5 rounded-[12px] bg-(--cream) border border-[rgba(var(--ink-rgb),0.10)] shadow-[0_16px_40px_-8px_rgba(var(--shadow-rgb),0.22),0_2px_8px_-2px_rgba(var(--shadow-rgb),0.10)]"
+        className="min-w-48 p-1.5 rounded-[14px] bg-(--cream) border border-[rgba(var(--ink-rgb),0.10)] shadow-[0_16px_40px_-8px_rgba(var(--shadow-rgb),0.22),0_2px_8px_-2px_rgba(var(--shadow-rgb),0.10)]"
       >
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="px-3 pt-1.5 pb-1 font-mono text-[9.5px] uppercase tracking-[0.08em] text-(--ink-4)">
+          <DropdownMenuLabel className="px-3 pt-1.5 pb-1 tabular-nums text-[12px] text-(--ink-4)">
             Tema
           </DropdownMenuLabel>
           <DropdownMenuRadioGroup
@@ -78,7 +78,7 @@ export default function ThemeToggle() {
               <DropdownMenuRadioItem
                 key={id}
                 value={id}
-                className="gap-2.5 cursor-pointer px-3 py-2 text-[13px] text-(--ink-2) rounded-[8px] focus:bg-[rgba(var(--ink-rgb),0.06)] focus:text-(--ink-2)"
+                className="gap-2.5 cursor-pointer px-3 py-2 text-[14px] text-(--ink-2) rounded-[8px] focus:bg-[rgba(var(--ink-rgb),0.06)] focus:text-(--ink-2)"
               >
                 <Icon size={14} aria-hidden />
                 {label}

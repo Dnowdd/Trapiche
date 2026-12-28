@@ -22,7 +22,7 @@ function Revoke({ id, name }: { id: string; name: string }) {
   return (
     <Button
       variant="danger"
-      className="h-8 px-3 text-[12px]"
+      className="h-8 px-3 text-[13px]"
       loading={pending}
       onClick={() => {
         if (
@@ -64,18 +64,17 @@ function CreateKey({ disabled }: { disabled: boolean }) {
         <Modal
           open
           onOpenChange={(o) => !o && close()}
-          eyebrow="API"
           title={key ? "Sua chave nova" : "Criar chave de API"}
           width={520}
         >
           {key ? (
             <>
-              <div className="rounded-[10px] bg-(--yellow-soft) border border-(--yellow-deep) px-3.5 py-3 text-[13px] text-(--ink-2) leading-normal mb-4">
+              <div className="rounded-[14px] bg-(--yellow-soft) border border-(--yellow-deep) px-3.5 py-3 text-[14px] text-(--ink-2) leading-normal mb-4">
                 Copie agora: <strong>ela não vai aparecer de novo</strong>. Se
                 perder, é só revogar e criar outra.
               </div>
               <div className="flex gap-2 items-center">
-                <code className="flex-1 min-w-0 break-all select-all rounded-lg bg-(--ink-2) text-(--yellow) px-3 py-2.5 font-mono text-[12.5px]">
+                <code className="flex-1 min-w-0 break-all select-all rounded-lg bg-(--ink-2) text-(--yellow) px-3 py-2.5 font-mono text-[13px]">
                   {key}
                 </code>
                 <CopyButton value={key} className="h-10" />
@@ -134,20 +133,20 @@ function CreateKey({ disabled }: { disabled: boolean }) {
 export default function ApiKeys({ keys }: { keys: DeveloperData["keys"] }) {
   const active = keys.filter((k) => !k.revoked).length;
   return (
-    <section className="rounded-[18px] border border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) overflow-hidden">
+    <section className="rounded-[22px] border border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) overflow-hidden">
       <div className="flex items-center justify-between gap-4 px-5 sm:px-6 py-4 border-b border-(--rule)">
         <div>
           <h2 className="m-0 text-[16px] font-bold text-(--ink)">
             Chaves de API
           </h2>
-          <div className="mt-0.5 font-mono text-[10.5px] text-(--ink-4)">
+          <div className="mt-0.5 font-mono text-[12px] text-(--ink-4)">
             {active} de {MAX_ACTIVE_KEYS} ativas
           </div>
         </div>
         <CreateKey disabled={active >= MAX_ACTIVE_KEYS} />
       </div>
       {keys.length === 0 ? (
-        <p className="m-0 px-5 sm:px-6 py-6 text-[13px] text-(--ink-4)">
+        <p className="m-0 px-5 sm:px-6 py-6 text-[14px] text-(--ink-4)">
           Nenhuma chave ainda. Crie uma pra começar.
         </p>
       ) : (
@@ -162,19 +161,19 @@ export default function ApiKeys({ keys }: { keys: DeveloperData["keys"] }) {
                   {k.name}
                 </span>
                 {k.revoked ? (
-                  <span className="font-mono text-[9px] uppercase tracking-[0.06em] bg-[rgba(var(--ink-rgb),0.08)] text-(--ink-4) px-1.5 py-px rounded">
+                  <span className="font-mono text-[12px] uppercase tracking-[0.06em] bg-[rgba(var(--ink-rgb),0.08)] text-(--ink-4) px-1.5 py-px rounded">
                     revogada
                   </span>
                 ) : (
                   <span
-                    className={`font-mono text-[9px] uppercase tracking-[0.06em] px-1.5 py-px rounded ${k.canWrite ? "bg-(--ink-2) text-(--yellow)" : "bg-[rgba(var(--ink-rgb),0.08)] text-(--ink-4)"}`}
+                    className={`font-mono text-[12px] uppercase tracking-[0.06em] px-1.5 py-px rounded ${k.canWrite ? "bg-(--ink-2) text-(--yellow)" : "bg-[rgba(var(--ink-rgb),0.08)] text-(--ink-4)"}`}
                   >
                     {k.canWrite ? "leitura e escrita" : "só leitura"}
                   </span>
                 )}
               </div>
-              <div className="font-mono text-[11px] text-(--ink-4)">
-                {k.prefix}… · criada em {k.created} ·{" "}
+              <div className="font-mono text-[12px] text-(--ink-4)">
+                {k.prefix}…, criada em {k.created} ·{" "}
                 {k.lastUsed ? `usada ${k.lastUsed}` : "nunca usada"}
               </div>
             </div>

@@ -13,7 +13,7 @@ export default async function DevelopersPage() {
   const data = await getDeveloper(session.user.id);
 
   return (
-    <SupportShell eyebrow="API · beta" title="Desenvolvedores">
+    <SupportShell title="Desenvolvedores">
       <p className="m-0 -mt-2 mb-6 text-[14px] text-(--ink-3) max-w-150 leading-[1.55]">
         Leia e atualize sua estante, suas leituras, resenhas, citações, tags e
         listas do Trapiche a partir do seu código ou app, com uma chave de API.

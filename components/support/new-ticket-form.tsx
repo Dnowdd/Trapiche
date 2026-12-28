@@ -47,7 +47,7 @@ export default function NewTicketForm({
     >
       <FormError message={error} />
       <fieldset className="mb-5">
-        <legend className="block font-mono text-[10px] text-(--ink-3) tracking-[0.06em] uppercase mb-2">
+        <legend className="block tabular-nums text-[12px] text-(--ink-3) mb-2">
           Sobre o quê?
         </legend>
         <div className="flex flex-wrap gap-2">
@@ -58,7 +58,7 @@ export default function NewTicketForm({
               aria-pressed={category === id}
               onClick={() => setCategory(id)}
               className={cn(
-                "h-9 px-3.5 rounded-full border text-[13px] font-medium cursor-pointer transition-colors duration-120",
+                "h-9 px-3.5 rounded-full border text-[14px] font-medium cursor-pointer transition-colors duration-120",
                 category === id
                   ? "bg-(--ink-2) text-(--yellow) border-(--ink-2)"
                   : "border-[rgba(var(--ink-rgb),0.15)] text-(--ink-3) hover:bg-(--yellow-soft)",
@@ -97,7 +97,7 @@ export default function NewTicketForm({
           disabled={files.busy}
           count={files.items.length}
         />
-        <span className="text-[12px] text-(--ink-4)">
+        <span className="text-[13px] text-(--ink-4)">
           Um print ajuda muito. Até 3 imagens.
         </span>
       </div>

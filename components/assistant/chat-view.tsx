@@ -156,7 +156,7 @@ function ConsentBox({
         onChange={(e) => onChange(e.target.checked)}
         className={cn(
           "peer absolute inset-0 m-0 appearance-none border-[1.5px] border-[rgba(var(--ink-rgb),0.4)] bg-(--cream-card) cursor-pointer transition-colors checked:border-(--ink-2) checked:bg-(--ink-2) disabled:cursor-wait focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ink-2)",
-          small ? "rounded-[4px]" : "rounded-[5px]",
+          small ? "rounded-[4px]" : "rounded-[8px]",
         )}
       />
       <Check
@@ -170,7 +170,7 @@ function ConsentBox({
 
 function SharingCard({ chat }: { chat: AssistantChat }) {
   return (
-    <label className="mt-6 flex cursor-pointer items-start gap-3 rounded-[14px] border border-dashed border-[rgba(var(--ink-rgb),0.22)] px-3.5 py-3 transition-colors hover:border-[rgba(var(--ink-rgb),0.4)]">
+    <label className="mt-6 flex cursor-pointer items-start gap-3 rounded-[22px] border border-dashed border-[rgba(var(--ink-rgb),0.22)] px-3.5 py-3 transition-colors hover:border-[rgba(var(--ink-rgb),0.4)]">
       <span className="mt-0.5">
         <ConsentBox
           checked={chat.shareData}
@@ -179,10 +179,10 @@ function SharingCard({ chat }: { chat: AssistantChat }) {
         />
       </span>
       <span className="min-w-0">
-        <span className="block text-[13.5px] font-semibold leading-snug text-(--ink-2)">
+        <span className="block text-[14px] font-semibold leading-snug text-(--ink-2)">
           Usar os dados da minha conta
         </span>
-        <span className="mt-0.5 block text-[12.5px] leading-normal text-(--ink-4)">
+        <span className="mt-0.5 block text-[13px] leading-normal text-(--ink-4)">
           {chat.shareData
             ? "Ele vê sua estante, notas, citações, metas e estatísticas para recomendar e responder sobre você. Desmarque quando quiser."
             : "Opcional. Marcando, ele passa a ver sua estante, notas, citações, metas e estatísticas. Desmarcado, só fala de livros em geral."}
@@ -243,7 +243,7 @@ function EmptyState({
       <h2
         className={cn(
           "m-0 mt-7 font-extrabold tracking-[-0.02em] text-(--ink)",
-          compact ? "text-[22px]" : "text-[28px]",
+          compact ? "text-[24px]" : "text-[28px]",
         )}
       >
         Oi, {firstName}.
@@ -260,18 +260,18 @@ function EmptyState({
             key={s.label}
             type="button"
             onClick={() => onPick(s.prompt)}
-            className="group flex items-center gap-3 rounded-[14px] border border-[rgba(var(--ink-rgb),0.12)] bg-(--cream-card) px-3.5 py-3 text-left cursor-pointer transition-[border-color,transform,box-shadow] duration-150 hover:-translate-y-px hover:border-[rgba(var(--ink-rgb),0.28)] hover:shadow-[0_12px_24px_-18px_rgba(var(--shadow-rgb),0.6)]"
+            className="group flex items-center gap-3 rounded-[22px] border border-[rgba(var(--ink-rgb),0.12)] bg-(--cream-card) px-3.5 py-3 text-left cursor-pointer transition-[border-color,transform,box-shadow] duration-150 hover:-translate-y-px hover:border-[rgba(var(--ink-rgb),0.28)] hover:shadow-[0_12px_24px_-18px_rgba(var(--shadow-rgb),0.6)]"
           >
-            <span className="size-8 shrink-0 rounded-[10px] bg-(--yellow) text-(--on-accent) flex items-center justify-center transition-transform duration-200 group-hover:rotate-[-6deg]">
+            <span className="size-8 shrink-0 rounded-[14px] bg-(--yellow) text-(--on-accent) flex items-center justify-center transition-transform duration-200 group-hover:rotate-[-6deg]">
               <s.icon size={15} aria-hidden />
             </span>
-            <span className="text-[13px] font-semibold leading-snug text-(--ink-2)">
+            <span className="text-[14px] font-semibold leading-snug text-(--ink-2)">
               {s.label}
             </span>
           </button>
         ))}
       </div>
-      <p className="m-0 mt-4 text-[11.5px] leading-normal text-(--ink-4)">
+      <p className="m-0 mt-4 text-[12px] leading-normal text-(--ink-4)">
         O {ASSISTANT_NAME} usa a OpenAI e pode errar.{" "}
         <Link
           prefetch={false}
@@ -288,7 +288,7 @@ function EmptyState({
 
 function StatusLine({ label }: { label: string }) {
   return (
-    <div className="flex items-center gap-2 text-[13px]" role="status">
+    <div className="flex items-center gap-2 text-[14px]" role="status">
       <span className="bg-[linear-gradient(90deg,var(--ink-4)_0%,var(--ink-4)_35%,var(--ink)_50%,var(--ink-4)_65%,var(--ink-4)_100%)] bg-size-[200%_100%] bg-clip-text text-transparent font-medium animate-[shine_1.8s_linear_infinite]">
         {label}
       </span>
@@ -310,7 +310,7 @@ function CopyButton({ text }: { text: string }) {
           setCopied(false);
         }
       }}
-      className="inline-flex w-fit items-center gap-1.5 h-7 px-2 -ml-2 rounded-md text-[11.5px] font-medium text-(--ink-4) hover:text-(--ink-2) hover:bg-[rgba(var(--ink-rgb),0.06)] cursor-pointer opacity-0 transition-opacity duration-150 group-hover/msg:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+      className="inline-flex w-fit items-center gap-1.5 h-7 px-2 -ml-2 rounded-md text-[12px] font-medium text-(--ink-4) hover:text-(--ink-2) hover:bg-[rgba(var(--ink-rgb),0.06)] cursor-pointer opacity-0 transition-opacity duration-150 group-hover/msg:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
     >
       {copied ? (
         <Check size={13} aria-hidden />
@@ -398,12 +398,12 @@ function AssistantMessage({
         )}
         {working && <StatusLine label={m.status ?? "Pensando…"} />}
         {m.stopped && (
-          <p className="m-0 text-[12.5px] italic text-(--ink-4)">
+          <p className="m-0 text-[13px] italic text-(--ink-4)">
             Você interrompeu a resposta.
           </p>
         )}
         {m.truncated && (
-          <p className="m-0 text-[12.5px] italic text-(--ink-4)">
+          <p className="m-0 text-[13px] italic text-(--ink-4)">
             A resposta ficou longa demais e foi cortada aqui. Peça para ele
             continuar.
           </p>
@@ -411,7 +411,7 @@ function AssistantMessage({
         {m.error && (
           <div
             role="alert"
-            className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[12px] border border-[rgba(154,74,42,0.25)] bg-[rgba(154,74,42,0.05)] px-3.5 py-2.5 text-[13px] text-(--danger)"
+            className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[14px] border border-[rgba(154,74,42,0.25)] bg-[rgba(154,74,42,0.05)] px-3.5 py-2.5 text-[14px] text-(--danger)"
           >
             <span className="flex items-start gap-2">
               <CircleAlert size={15} className="mt-0.5 shrink-0" aria-hidden />
@@ -481,7 +481,7 @@ export const Composer = forwardRef<
         submit();
       }}
     >
-      <div className="flex items-end gap-2 rounded-[18px] border-[1.5px] border-[rgba(var(--ink-rgb),0.14)] bg-(--cream-card) p-1.5 pl-4 transition-[border-color,box-shadow] duration-150 focus-within:border-(--ink-3) focus-within:shadow-[0_0_0_4px_rgba(var(--ink-rgb),0.06)]">
+      <div className="flex items-end gap-2 rounded-[22px] border-[1.5px] border-[rgba(var(--ink-rgb),0.14)] bg-(--cream-card) p-1.5 pl-4 transition-[border-color,box-shadow] duration-150 focus-within:border-(--ink-3) focus-within:shadow-[0_0_0_4px_rgba(var(--ink-rgb),0.06)]">
         <label htmlFor="pratico-input" className="sr-only">
           Mensagem para o {ASSISTANT_NAME}
         </label>
@@ -525,7 +525,7 @@ export const Composer = forwardRef<
           </button>
         )}
       </div>
-      <div className="mt-2 flex items-center justify-center gap-3 text-center text-[11px] leading-snug text-(--ink-4)">
+      <div className="mt-2 flex items-center justify-center gap-3 text-center text-[12px] leading-snug text-(--ink-4)">
         {near ? (
           <span className="tabular-nums">
             {value.length.toLocaleString("pt-BR")} de{" "}
@@ -599,13 +599,13 @@ export default function ChatView({
           </div>
         ) : chat.unopened ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 py-16 text-center">
-            <p role="alert" className="m-0 text-[13.5px] text-(--ink-3)">
+            <p role="alert" className="m-0 text-[14px] text-(--ink-3)">
               Não deu para abrir a conversa. Confira sua conexão.
             </p>
             <button
               type="button"
               onClick={() => void chat.open(chat.unopened!)}
-              className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-(--ink-2) underline underline-offset-[3px] cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-(--ink-2) underline underline-offset-[3px] cursor-pointer"
             >
               <RotateCcw size={13} aria-hidden />
               Tentar de novo
@@ -633,7 +633,7 @@ export default function ChatView({
             {chat.messages.map((m, i) =>
               m.role === "user" ? (
                 <div key={m.id} className="flex justify-end">
-                  <div className="max-w-[85%] rounded-[18px] rounded-br-[6px] bg-(--ink-2) text-(--cream) px-4 py-2.5 text-[14px] leading-normal whitespace-pre-wrap [overflow-wrap:anywhere] animate-[rise_0.25s_ease-out]">
+                  <div className="max-w-[85%] rounded-[22px] rounded-br-[8px] bg-(--ink-2) text-(--cream) px-4 py-2.5 text-[14px] leading-normal whitespace-pre-wrap [overflow-wrap:anywhere] animate-[rise_0.25s_ease-out]">
                     {m.content}
                   </div>
                 </div>

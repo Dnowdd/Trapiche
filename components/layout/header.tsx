@@ -31,11 +31,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 const itemCls =
-  "gap-2.5 cursor-pointer px-3 py-2 text-[13px] text-(--ink-2) rounded-[8px] focus:bg-[rgba(var(--ink-rgb),0.06)] focus:text-(--ink-2)";
+  "gap-2.5 cursor-pointer px-3 py-2 text-[14px] text-(--ink-2) rounded-[8px] focus:bg-[rgba(var(--ink-rgb),0.06)] focus:text-(--ink-2)";
 
 const sepCls = "bg-[rgba(var(--ink-rgb),0.08)] -mx-1.5 my-1.5";
-const labelCls =
-  "px-3 pt-1 pb-1 font-mono text-[9.5px] uppercase tracking-[0.08em] text-(--ink-4)";
+const labelCls = "px-3 pt-1 pb-1 tabular-nums text-[12px] text-(--ink-4)";
 
 export interface HeaderUser {
   name: string;
@@ -92,10 +91,10 @@ export default function Header({
             className="transition-opacity duration-150 group-data-[popup-open]/trigger:opacity-70"
           />
           <div className="hidden sm:flex flex-col items-start">
-            <div className="text-[13px] font-semibold text-(--ink-2) leading-[1.2]">
+            <div className="text-[14px] font-semibold text-(--ink-2) leading-[1.2]">
               {user.name}
             </div>
-            <div className="text-[10px] text-(--ink-3) font-mono">
+            <div className="text-[12px] text-(--ink-3) tabular-nums">
               @{user.handle}
             </div>
           </div>
@@ -104,15 +103,15 @@ export default function Header({
         <DropdownMenuContent
           align="end"
           sideOffset={10}
-          className="min-w-60 p-1.5 rounded-[12px] bg-(--cream) border border-[rgba(var(--ink-rgb),0.10)] shadow-[0_16px_40px_-8px_rgba(var(--shadow-rgb),0.22),0_2px_8px_-2px_rgba(var(--shadow-rgb),0.10)]"
+          className="min-w-60 p-1.5 rounded-[14px] bg-(--cream) border border-[rgba(var(--ink-rgb),0.10)] shadow-[0_16px_40px_-8px_rgba(var(--shadow-rgb),0.22),0_2px_8px_-2px_rgba(var(--shadow-rgb),0.10)]"
         >
           <div className="px-3 py-2.5 flex items-center gap-3">
             <Avatar name={user.name} image={user.image} size={40} />
             <div className="min-w-0">
-              <div className="text-[13px] font-semibold text-(--ink-2) leading-[1.2] truncate">
+              <div className="text-[14px] font-semibold text-(--ink-2) leading-[1.2] truncate">
                 {user.name}
               </div>
-              <div className="text-[11px] text-(--ink-4) truncate mt-0.5">
+              <div className="text-[12px] text-(--ink-4) truncate mt-0.5">
                 {user.email}
               </div>
             </div>
@@ -134,7 +133,7 @@ export default function Header({
               >
                 <ShipWheel size={15} aria-hidden />
                 <span className="flex-1">Prático</span>
-                <span className="rounded-full bg-(--yellow) px-1.5 py-px font-mono text-[9px] font-semibold uppercase tracking-[0.06em] text-(--on-accent)">
+                <span className="rounded-full bg-(--yellow) px-1.5 py-px tabular-nums text-[12px] font-semibold text-(--on-accent)">
                   IA
                 </span>
               </DropdownMenuItem>
@@ -204,7 +203,7 @@ export default function Header({
           <DropdownMenuSeparator className={sepCls} />
           <DropdownMenuItem
             variant="destructive"
-            className="gap-2.5 cursor-pointer px-3 py-2 text-[13px] rounded-[8px]"
+            className="gap-2.5 cursor-pointer px-3 py-2 text-[14px] rounded-[8px]"
             onClick={handleLogout}
           >
             <LogOut size={15} aria-hidden />

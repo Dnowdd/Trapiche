@@ -20,7 +20,7 @@ export default function Pager({
   return (
     <nav
       aria-label="Páginas"
-      className="mt-5 flex items-center justify-between text-[13px]"
+      className="mt-5 flex items-center justify-between text-[14px]"
     >
       {page > 0 ? (
         <Link prefetch={false} href={href(page - 1)} className={link}>
@@ -29,7 +29,7 @@ export default function Pager({
       ) : (
         <span />
       )}
-      <span className="font-mono text-[11px] text-(--ink-4)">
+      <span className="tabular-nums text-[12px] text-(--ink-4)">
         {page + 1} de {pages}
       </span>
       {page + 1 < pages ? (

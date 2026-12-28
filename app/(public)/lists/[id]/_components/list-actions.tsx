@@ -23,7 +23,7 @@ export default function ListActions({ list }: { list: ListPageData }) {
   const [modal, setModal] = useState<null | "edit" | "members">(null);
   const { pending, run } = useAction();
   const v = list.viewer;
-  const small = "h-9 px-3.5 text-[12px]";
+  const small = "h-9 px-3.5 text-[13px]";
 
   return (
     <div className="flex gap-2 flex-wrap md:justify-end">
@@ -57,7 +57,7 @@ export default function ListActions({ list }: { list: ListPageData }) {
           variant="ghost"
           onClick={() => setModal("members")}
         >
-          Pessoas · {list.members.length}
+          Pessoas, {list.members.length}
         </Button>
       )}
       {list.visibility !== "PRIVATE" && !list.hidden && (
@@ -125,7 +125,7 @@ export default function ListActions({ list }: { list: ListPageData }) {
         <ReportButton
           target={{ listId: list.id }}
           loggedIn={v.loggedIn}
-          className="h-9 px-2 text-[12px] text-(--ink-4) cursor-pointer hover:text-(--ink-2) hover:underline"
+          className="h-9 px-2 text-[13px] text-(--ink-4) cursor-pointer hover:text-(--ink-2) hover:underline"
         >
           Denunciar
         </ReportButton>
