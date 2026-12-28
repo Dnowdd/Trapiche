@@ -1,17 +1,17 @@
+import { cn } from "@/lib/utils";
+
 export default function Logo({ className }: { className: string }) {
   return (
-    <span
-      className={`inline-flex items-center gap-[0.3em] whitespace-nowrap font-display font-extrabold leading-none tracking-[-0.02em] ${className}`}
-    >
+    <span className={cn("inline-flex shrink-0 leading-none", className)}>
+      <span className="sr-only">Trapiche</span>
       <svg
         aria-hidden="true"
-        viewBox="0 0 100 100"
+        viewBox="0 0 592 128"
         fill="currentColor"
-        className="size-[1.25em] shrink-0"
+        className="block h-[1.3em] w-auto"
       >
-        <use href="/trapiche-mark.svg#mark" />
+        <use href="/trapiche.svg#logo" />
       </svg>
-      Trapiche
     </span>
   );
 }
