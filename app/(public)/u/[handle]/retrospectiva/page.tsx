@@ -8,6 +8,7 @@ import { MONTHS_LONG, today } from "@/lib/dates";
 import { getViewerId } from "@/lib/session";
 import { privacySelect, profileAccess } from "@/lib/privacy";
 import {
+  fmtHours,
   fmtMinutes,
   getRetrospective,
   type Retrospective,
@@ -463,7 +464,7 @@ export default async function RetrospectivePage({
               />
               <BigStat value={fmt(t.pages)} label="páginas" />
               <BigStat
-                value={t.minutes ? fmtMinutes(t.minutes) : "—"}
+                value={t.minutes ? fmtHours(t.minutes) : "—"}
                 label="de leitura"
                 hint={t.minutes ? undefined : "registre sessões no diário"}
               />

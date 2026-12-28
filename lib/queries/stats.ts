@@ -369,3 +369,8 @@ export function fmtMinutes(minutes: number) {
   const m = minutes % 60;
   return m ? `${h}h ${m}min` : `${h}h`;
 }
+
+export const fmtHours = (minutes: number) =>
+  minutes < 600
+    ? fmtMinutes(minutes)
+    : `${Math.round(minutes / 60).toLocaleString("pt-BR")}h`;
