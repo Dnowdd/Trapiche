@@ -92,6 +92,42 @@ test("edit and delete a quote", async ({ page }) => {
   await expect(card).toHaveCount(0);
 });
 
+test("change the edition of a book being read", async ({ page }) => {
+  await signUp(page);
+  await page.goto(`/book/${BOOK}`);
+  const change = page.getByRole("button", { name: "Trocar edição" });
+  await expect(change).toHaveCount(0);
+  const other = `e2e-edition-${Date.now()}`;
+  const publisher = `Editora ${other}`;
+  await sql(
+    `insert into "Book" (id, title, authors, categories, "workId", publisher, "pageCount", "curatedAt")
+     select $1, title, authors, categories, "workId", $2, 400, now() from "Book" where id = $3`,
+    [other, publisher, BOOK],
+  );
+  try {
+    await page
+      .getByRole("button", { name: "Outros status de leitura" })
+      .click();
+    await page.getByRole("menuitem", { name: "Lendo", exact: true }).click();
+    await page.getByRole("button", { name: "Comecei" }).click();
+    await page.getByRole("button", { name: "Editar progresso" }).click();
+    await page.getByRole("dialog").getByRole("spinbutton").first().fill("40");
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await change.click();
+    await page.getByRole("button", { name: publisher }).click();
+    await page.getByLabel("Em que página você está nesta edição?").fill("52");
+    await page.getByRole("button", { name: "Usar esta edição" }).click();
+    await expect(page).toHaveURL(new RegExp(other));
+    await expect(page.getByText("página 52 de 400")).toBeVisible();
+    await page.goto(`/book/${BOOK}`);
+    await expect(page.getByText("Você tem outra edição")).toBeVisible();
+  } finally {
+    for (const table of ["ReadingSession", "Activity", "Reading", "UserBook"])
+      await sql(`delete from "${table}" where "bookId" = $1`, [other]);
+    await sql(`delete from "Book" where id = $1`, [other]);
+  }
+});
+
 test("admins place a book in a series", async ({ page }) => {
   const user = await signUp(page);
   await sql(`update "User" set "isAdmin" = true where handle = $1`, [

@@ -69,6 +69,7 @@ export default function Editions({
     publisher: book.publisher,
     year: book.publishedDate?.slice(0, 4) ?? null,
     pages: book.pageCount,
+    isbn: book.isbn13 ?? book.isbn10,
     language: languageLabel,
     fromGoogle: false,
   };

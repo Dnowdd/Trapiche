@@ -99,19 +99,31 @@ async function workBySubtitle(book: LinkableBook, author: string) {
   );
 }
 
-export async function linkWork(book: LinkableBook) {
-  if (book.workId) return book.workId;
+function identify(book: LinkableBook) {
   const name = book.authors.find(
     (a) => a.trim() && !PLACEHOLDER_AUTHOR.test(a),
   );
   if (!name) return null;
   const author = cleanAuthor(name);
   const key = workKey(book.title, author);
-  if (!key.split("|")[0]) return null;
-  const work =
+  return key.split("|")[0] ? { author, key } : null;
+}
+
+async function relatedWork(book: LinkableBook, author: string, key: string) {
+  return (
     (await storedWork(book.title, author, key)) ??
     (await workOfSameIsbn(book, author)) ??
-    (await workBySubtitle(book, author)) ??
+    (await workBySubtitle(book, author))
+  );
+}
+
+export async function linkWork(book: LinkableBook) {
+  if (book.workId) return book.workId;
+  const identity = identify(book);
+  if (!identity) return null;
+  const { author, key } = identity;
+  const work =
+    (await relatedWork(book, author, key)) ??
     (await db.work.upsert({
       where: { key },
       create: { key, title: book.title, author },
@@ -136,3 +148,20 @@ export const editionIds = cache(async (bookId: string) => {
   const ids = siblings.map((b) => b.id);
   return ids.includes(bookId) ? ids : [bookId, ...ids];
 });
+
+export async function editionIdsOf(book: LinkableBook) {
+  const ids = await editionIds(book.id);
+  if (book.workId || ids.length > 1) return ids;
+  const identity = identify(book);
+  if (!identity) return ids;
+  const { author, key } = identity;
+  const work =
+    (await relatedWork(book, author, key)) ??
+    (await db.work.findUnique({ where: { key }, select: { id: true } }));
+  if (!work) return ids;
+  const siblings = await db.book.findMany({
+    where: { workId: work.id, id: { not: book.id } },
+    select: { id: true },
+  });
+  return [...ids, ...siblings.map((b) => b.id)];
+}

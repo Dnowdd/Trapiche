@@ -142,6 +142,7 @@ export function volumeToRow(v: GoogleBooksVolume) {
 
 export type BookData = ReturnType<typeof volumeToRow> & {
   syncedAt: Date;
+  workId?: string | null;
   curatedAt?: Date | null;
   addedById?: string | null;
 };

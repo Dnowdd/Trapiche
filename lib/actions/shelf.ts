@@ -13,8 +13,9 @@ import {
   today,
   type PartialDate,
 } from "../dates";
+import { editionsOf } from "../queries/book";
 import { getShelfPage } from "../queries/profile";
-import { fail, withUser } from "./result";
+import { fail, throttle, withUser } from "./result";
 import { parseReview, upsertReview, type ReviewInput } from "../reviews";
 import {
   fractionOf,
@@ -782,51 +783,115 @@ function pageInEdition(
     : pageFromFraction(fraction, toPages);
 }
 
-export async function switchEdition(fromBookId: string, toBookId: string) {
+type ShelfCopy = Prisma.UserBookGetPayload<{
+  include: { book: { select: { pageCount: true } } };
+}>;
+type OtherCopy = Prisma.UserBookGetPayload<{
+  include: { tags: { select: { tagId: true } } };
+}>;
+
+async function moveEntry(
+  tx: Tx,
+  from: ShelfCopy,
+  to: OtherCopy | null,
+  target: { id: string; pageCount: number | null },
+  page: number | null,
+) {
+  if (to) await tx.userBook.delete({ where: { id: to.id } });
+  if (to?.tags.length)
+    await tx.userBookTag.createMany({
+      data: to.tags.map(({ tagId }) => ({ userBookId: from.id, tagId })),
+      skipDuplicates: true,
+    });
+  await tx.userBook.update({
+    where: { id: from.id },
+    data: {
+      bookId: target.id,
+      currentPage:
+        page ?? pageInEdition(from, from.book.pageCount, target.pageCount),
+      liked: from.liked || Boolean(to?.liked),
+      likedAt: from.likedAt ?? to?.likedAt ?? null,
+      favoritePosition: from.favoritePosition ?? to?.favoritePosition ?? null,
+    },
+  });
+  if (from.favoritePosition != null && to?.favoritePosition != null)
+    await tx.userBook.updateMany({
+      where: {
+        userId: from.userId,
+        favoritePosition: { gt: to.favoritePosition },
+      },
+      data: { favoritePosition: { decrement: 1 } },
+    });
+}
+
+export async function loadEditions(bookId: string) {
+  return withUser(async (userId) => {
+    await throttle(userId, "editions", 60, 3_600_000);
+    const { editions, partial } = await editionsOf(await ensureBook(bookId));
+    const shelved = await db.userBook.findMany({
+      where: {
+        userId,
+        bookId: { in: editions.map((e) => e.cover.id) },
+        status: { not: null },
+      },
+      select: { bookId: true },
+    });
+    const onShelf = new Set(shelved.map((s) => s.bookId));
+    return {
+      partial,
+      editions: editions.map((e) => ({
+        ...e,
+        onShelf: onShelf.has(e.cover.id),
+      })),
+    };
+  });
+}
+
+async function isListedEdition(fromBookId: string, toBookId: string) {
+  const from = await db.book.findUnique({ where: { id: fromBookId } });
+  if (!from) return false;
+  const { editions } = await editionsOf(from);
+  return editions.some((e) => e.cover.id === toBookId);
+}
+
+export async function switchEdition(
+  fromBookId: string,
+  toBookId: string,
+  input: { currentPage?: number | string } = {},
+) {
   return withUser(async (userId) => {
     if (fromBookId === toBookId) return;
     const target = await ensureBook(toBookId);
     const ids = await editionIds(toBookId);
-    if (!ids.includes(fromBookId))
+    if (
+      !ids.includes(fromBookId) &&
+      !(await isListedEdition(fromBookId, toBookId))
+    )
       fail("Essas edições não são do mesmo livro.");
+    const page =
+      input.currentPage === undefined
+        ? null
+        : parsePage(input.currentPage, target.pageCount);
     await db.$transaction(async (tx) => {
       await lockUser(tx, userId);
       const from = await tx.userBook.findUnique({
         where: { userId_bookId: { userId, bookId: fromBookId } },
         include: { book: { select: { pageCount: true } } },
       });
-      if (!from) fail("Essa edição não está na sua estante.");
+      const mine = { userId, bookId: fromBookId };
+      if (
+        !from &&
+        !(await tx.review.count({ where: mine })) &&
+        !(await tx.quote.count({ where: mine }))
+      )
+        fail("Essa edição não está na sua estante.");
       const to = await tx.userBook.findUnique({
         where: { userId_bookId: { userId, bookId: toBookId } },
         include: { tags: { select: { tagId: true } } },
       });
-      if (to?.status) fail("Esta edição já está na sua estante.");
-      if (to) await tx.userBook.delete({ where: { id: to.id } });
-      if (to?.tags.length)
-        await tx.userBookTag.createMany({
-          data: to.tags.map(({ tagId }) => ({ userBookId: from.id, tagId })),
-          skipDuplicates: true,
-        });
-      await tx.userBook.update({
-        where: { id: from.id },
-        data: {
-          bookId: toBookId,
-          currentPage: pageInEdition(
-            from,
-            from.book.pageCount,
-            target.pageCount,
-          ),
-          liked: from.liked || Boolean(to?.liked),
-          likedAt: from.likedAt ?? to?.likedAt ?? null,
-          favoritePosition:
-            from.favoritePosition ?? to?.favoritePosition ?? null,
-        },
-      });
-      if (from.favoritePosition != null && to?.favoritePosition != null)
-        await tx.userBook.updateMany({
-          where: { userId, favoritePosition: { gt: to.favoritePosition } },
-          data: { favoritePosition: { decrement: 1 } },
-        });
+      if (from?.status && to?.status)
+        fail("Esta edição já está na sua estante.");
+      if (from) await moveEntry(tx, from, to, target, page);
       await tx.loan.updateMany({
         where: { userId, bookId: fromBookId },
         data: { bookId: toBookId },
@@ -847,6 +912,7 @@ export async function switchEdition(fromBookId: string, toBookId: string) {
           where: { userId, bookId: fromBookId },
           data: { bookId: toBookId },
         });
+      await tx.quote.updateMany({ where: mine, data: { bookId: toBookId } });
       await tx.activity.updateMany({
         where: { userId, bookId: fromBookId },
         data: { bookId: toBookId },

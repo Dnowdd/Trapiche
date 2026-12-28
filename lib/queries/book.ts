@@ -11,7 +11,7 @@ import {
   type BookSummary,
 } from "../books";
 import { bestCover } from "../cover-probe";
-import { editionIds } from "../works";
+import { editionIds, editionIdsOf } from "../works";
 import {
   authorSurname,
   cleanAuthor,
@@ -323,6 +323,7 @@ export async function editionsOf(book: BookData) {
         publisher: row.publisher,
         year: row.publishedDate?.slice(0, 4) ?? null,
         pages: row.pageCount,
+        isbn: isbnsOf(row).at(0) ?? null,
         language: languageLabel(row.language),
         fromGoogle: isGoogleBook(row.id),
       })),
@@ -385,7 +386,16 @@ async function viewerState(
       },
       select: {
         status: true,
-        book: { select: { id: true, publisher: true, publishedDate: true } },
+        format: true,
+        currentPage: true,
+        book: {
+          select: {
+            id: true,
+            publisher: true,
+            publishedDate: true,
+            pageCount: true,
+          },
+        },
       },
     }),
   ]);
@@ -457,6 +467,11 @@ async function viewerState(
 
   return {
     status: entry?.status ?? null,
+    marked:
+      entry?.status != null ||
+      Boolean(entry?.liked) ||
+      entry?.favoritePosition != null ||
+      review?.bookId === bookId,
     liked: entry?.liked ?? false,
     favorite: entry?.favoritePosition != null,
     currentPage: entry?.currentPage ?? 0,
@@ -479,6 +494,9 @@ async function viewerState(
     otherEditions: others.map((o) => ({
       id: o.book.id,
       status: o.status!,
+      format: o.format,
+      currentPage: o.currentPage,
+      pageCount: o.book.pageCount,
       label: [o.book.publisher, o.book.publishedDate?.slice(0, 4)]
         .filter(Boolean)
         .join(", "),
@@ -553,7 +571,9 @@ export async function getBookPage(id: string, viewerId: string | null) {
       },
     }),
     getReviews(id, viewerId, { take: 4, excludeViewer: true }),
-    viewerId ? viewerState(id, viewerId, book.pageCount, ids) : null,
+    viewerId
+      ? viewerState(id, viewerId, book.pageCount, await editionIdsOf(book))
+      : null,
   ]);
 
   const distribution: Record<1 | 2 | 3 | 4 | 5, number> = {

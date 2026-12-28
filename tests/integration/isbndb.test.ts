@@ -9,7 +9,10 @@ const { matchBook } = await import("@/lib/import/process");
 const { replaceIsbndbData } = await import("@/lib/maintenance");
 const { updateBookData } = await import("@/lib/actions/books");
 const { withTeamFixes } = await import("@/lib/queries/curated");
-const { editionsOf } = await import("@/lib/queries/book");
+const { editionsOf, getBookPage } = await import("@/lib/queries/book");
+const { loadEditions, setShelfStatus, switchEdition, updateProgress } =
+  await import("@/lib/actions/shelf");
+const { linkWork } = await import("@/lib/works");
 const { findIsbndbBook } = await import("@/lib/isbndb");
 const { apiBook } = await import("@/lib/api/serialize");
 
@@ -128,6 +131,42 @@ describe("books from ISBNdb", () => {
     const book = await ensureBook(`IDB${ISBNS.viewed}`);
     const { editions } = await editionsOf(book);
     expect(editions.map((e) => e.cover.id)).toEqual([`IDB${ISBNS.manual}`]);
+  });
+
+  it("take over what was marked on an edition from another source", async () => {
+    viewer.id = "user-test";
+    await testDb.book.create({
+      data: {
+        id: "mine",
+        title: "Livro viewed",
+        authors: ["Tradutora Teste"],
+        pageCount: 100,
+      },
+    });
+    await linkWork(
+      await testDb.book.findUniqueOrThrow({ where: { id: "mine" } }),
+    );
+    await setShelfStatus("mine", "READING");
+    await updateProgress("mine", { currentPage: 50 });
+    const target = `IDB${ISBNS.viewed}`;
+
+    const page = await getBookPage(target, "user-test");
+    expect(await saved(target)).toBeNull();
+    expect(page?.viewer).toMatchObject({
+      marked: false,
+      otherEditions: [{ id: "mine", currentPage: 50, pageCount: 100 }],
+    });
+
+    const listed = await loadEditions("mine");
+    expect(listed.ok && listed.data?.editions.map((e) => e.cover.id)).toContain(
+      target,
+    );
+    expect(await switchEdition("mine", target, { currentPage: 63 })).toEqual({
+      ok: true,
+    });
+    expect(await testDb.userBook.findMany()).toMatchObject([
+      { bookId: target, status: "READING", currentPage: 63 },
+    ]);
   });
 
   it("lose a bad cover everywhere once the team removes it", async () => {

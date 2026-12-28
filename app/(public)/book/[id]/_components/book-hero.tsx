@@ -8,6 +8,7 @@ import {
   ChevronDown,
   Heart,
   ImageDown,
+  LibraryBig,
   ListPlus,
   RotateCcw,
   Share2,
@@ -21,6 +22,9 @@ import StartModal from "@/components/reading/start-modal";
 import FinishModal from "@/components/reading/finish-modal";
 import { offerStory } from "@/components/reading/finished-story";
 import AbandonModal from "@/components/reading/abandon-modal";
+import SwitchEditionModal, {
+  type MarkedCopy,
+} from "@/components/reading/switch-edition-modal";
 import AddToListModal from "@/components/lists/add-to-list-modal";
 import { useAction } from "@/components/reading/use-action";
 import { shareLink } from "@/components/reading/share";
@@ -33,7 +37,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   setShelfStatus,
-  switchEdition,
   toggleBookLike,
   toggleFavorite,
 } from "@/lib/actions/shelf";
@@ -81,9 +84,9 @@ export default function BookHero({ data, today, children }: BookHeroProps) {
   const router = useRouter();
   const { book, rating, viewer } = data;
   const loggedIn = viewer != null;
-  const [modal, setModal] = useState<null | "finish" | "abandon" | "lists">(
-    null,
-  );
+  const [modal, setModal] = useState<
+    null | "finish" | "abandon" | "lists" | "edition" | "useThis"
+  >(null);
   const { pending, run } = useAction();
   const [starting, setStarting] = useState<"READING" | "REREADING" | null>(
     null,
@@ -126,6 +129,14 @@ export default function BookHero({ data, today, children }: BookHeroProps) {
       s === null ? () => toast("Livro removido da sua estante.") : undefined,
       toast,
     );
+  };
+
+  const ownCopy: MarkedCopy | null = viewer && {
+    id: book.id,
+    status: viewer.status,
+    format: viewer.format,
+    currentPage: viewer.currentPage,
+    pageCount: book.pageCount,
   };
 
   const categories = categoryLabels(book.categories);
@@ -173,6 +184,16 @@ export default function BookHero({ data, today, children }: BookHeroProps) {
             }}
           />
         </CoverMorph>
+        {viewer?.marked && (
+          <button
+            type="button"
+            onClick={() => setModal("edition")}
+            className="mt-4 mx-auto min-h-9 px-3 flex items-center gap-2 rounded-full text-[14px] font-medium text-(--ink-3) cursor-pointer transition-colors duration-120 hover:text-(--ink) hover:bg-(--yellow-soft)"
+          >
+            <LibraryBig className="w-4 h-4" />
+            Trocar edição
+          </button>
+        )}
       </div>
 
       <div className="flex flex-col min-w-0">
@@ -371,19 +392,7 @@ export default function BookHero({ data, today, children }: BookHeroProps) {
                 type="button"
                 disabled={pending}
                 className="shrink-0 self-start sm:self-auto h-8 px-3 rounded-full bg-(--ink-2) text-(--yellow) text-[13px] font-semibold cursor-pointer disabled:cursor-wait"
-                onClick={() => {
-                  if (
-                    !window.confirm(
-                      "Usar esta edição? Seu status, suas leituras, sua resenha e as listas passam pra ela.",
-                    )
-                  )
-                    return;
-                  run(
-                    () => switchEdition(viewer.otherEditions[0].id, book.id),
-                    () => toast("Agora esta é a sua edição."),
-                    toast,
-                  );
-                }}
+                onClick={() => setModal("useThis")}
               >
                 Usar esta edição
               </button>
@@ -454,6 +463,22 @@ export default function BookHero({ data, today, children }: BookHeroProps) {
           title={book.title}
           currentPage={viewer.currentPage}
           pageCount={book.pageCount}
+        />
+      )}
+      {ownCopy && modal === "edition" && (
+        <SwitchEditionModal from={ownCopy} onClose={() => setModal(null)} />
+      )}
+      {viewer?.otherEditions[0] && modal === "useThis" && (
+        <SwitchEditionModal
+          from={viewer.otherEditions[0]}
+          target={{
+            cover: book.cover,
+            publisher: book.publisher,
+            year: book.publishedDate?.slice(0, 4) ?? null,
+            pages: book.pageCount,
+            isbn: book.isbn13 ?? book.isbn10,
+          }}
+          onClose={() => setModal(null)}
         />
       )}
       {viewer && modal === "lists" && (

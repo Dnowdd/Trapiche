@@ -209,6 +209,48 @@ describe("format and edition", () => {
     expect(await testDb.userBookTag.count()).toBe(1);
     expect((await testDb.loan.findFirstOrThrow()).bookId).toBe("book-2");
   });
+
+  it("keeps the page the reader confirms, within the new edition", async () => {
+    await testDb.work.create({
+      data: { id: "work-1", key: "obra", title: "Obra" },
+    });
+    await testDb.book.update({
+      where: { id: BOOK },
+      data: { workId: "work-1" },
+    });
+    await addBook("book-2", { workId: "work-1", pageCount: 150 });
+    await setShelfStatus(BOOK, "READING");
+    await updateProgress(BOOK, { currentPage: 105 });
+
+    expect(
+      await switchEdition(BOOK, "book-2", { currentPage: 151 }),
+    ).toMatchObject({ ok: false });
+    expect((await entry()).currentPage).toBe(105);
+    expect(
+      await switchEdition(BOOK, "book-2", { currentPage: 105 }),
+    ).toMatchObject({ ok: true });
+    expect((await entry("book-2")).currentPage).toBe(105);
+  });
+
+  it("moves a review and quotes of a book that is not on the shelf", async () => {
+    await testDb.work.create({
+      data: { id: "work-1", key: "obra", title: "Obra" },
+    });
+    await testDb.book.update({
+      where: { id: BOOK },
+      data: { workId: "work-1" },
+    });
+    await addBook("book-2", { workId: "work-1" });
+    expect(await switchEdition(BOOK, "book-2")).toMatchObject({ ok: false });
+    await saveReview(BOOK, { rating: 4 });
+    await testDb.quote.create({
+      data: { userId: USER, bookId: BOOK, text: "Trecho" },
+    });
+
+    expect(await switchEdition(BOOK, "book-2")).toMatchObject({ ok: true });
+    expect((await testDb.review.findFirstOrThrow()).bookId).toBe("book-2");
+    expect((await testDb.quote.findFirstOrThrow()).bookId).toBe("book-2");
+  });
 });
 
 describe("finishes without a date", () => {
