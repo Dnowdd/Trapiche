@@ -25,6 +25,7 @@ test("signed-in screens have no accessibility violations", async ({ page }) => {
     `/u/${user.handle}`,
     `/u/${user.handle}?tab=estante`,
     `/u/${user.handle}?tab=citacoes`,
+    "/desafios",
     "/importar",
     "/suporte",
   ]) {

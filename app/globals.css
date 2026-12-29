@@ -563,6 +563,16 @@ body:has(.pratico-fab) footer {
   }
 }
 
+@keyframes award {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.9);
+  }
+  60% {
+    transform: translateY(-3px) scale(1.04);
+  }
+}
+
 @keyframes pop {
   40% {
     transform: scale(1.28);

@@ -4,6 +4,7 @@ import { getSessionCookie } from "better-auth/cookies";
 const PRIVATE_PREFIXES = [
   "/admin",
   "/assistente",
+  "/desafios",
   "/desenvolvedores",
   "/importar",
   "/livro",
@@ -42,6 +43,7 @@ export const config = {
   matcher: [
     "/admin/:path*",
     "/assistente/:path*",
+    "/desafios/:path*",
     "/desenvolvedores/:path*",
     "/importar/:path*",
     "/livro/:path*",

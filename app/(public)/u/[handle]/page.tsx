@@ -151,7 +151,7 @@ async function TabContent({
     case "inicio": {
       const pages = whole(sp.historico, 20) ?? 0;
       const full = pages > 0;
-      const [data, goal, challenges, tags] = await Promise.all([
+      const [data, goal, challenges] = await Promise.all([
         getInicio(uid, viewerId, full ? pages * 30 : 8, sections),
         full || !sections.goal
           ? Promise.resolve(null)
@@ -159,7 +159,6 @@ async function TabContent({
         full || !sections.goal
           ? Promise.resolve([])
           : getChallenges(uid, { isOwner: owner }),
-        owner ? getUserTags(uid, true) : Promise.resolve([]),
       ]);
       return (
         <InicioTab
@@ -167,7 +166,6 @@ async function TabContent({
           goal={goal}
           sections={sections}
           challenges={challenges}
-          tags={tags}
           shelf={profile.shelf!}
           handle={handle}
           isOwner={owner}

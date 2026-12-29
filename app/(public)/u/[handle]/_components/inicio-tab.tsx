@@ -258,13 +258,11 @@ export default function InicioTab({
   page,
   sections,
   challenges = [],
-  tags = [],
   openGoal = false,
   preview,
 }: {
   preview: boolean;
   challenges?: ChallengeItem[];
-  tags?: { id: string; name: string }[];
   data: Data;
   goal: GoalData | null;
   sections: ProfileData["access"]["sections"];
@@ -427,7 +425,7 @@ export default function InicioTab({
             />
           )}
           {showChallenges && (
-            <ChallengesCard items={challenges} isOwner={isOwner} tags={tags} />
+            <ChallengesCard items={challenges} isOwner={isOwner} />
           )}
           {show.shelf && (
             <ShelfCard shelf={shelf} handle={handle} visitante={visitante} />

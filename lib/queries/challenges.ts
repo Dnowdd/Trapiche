@@ -1,7 +1,7 @@
 import { db } from "../db";
 import { bookSummarySelect, toCover } from "../books";
 import { cleanAuthor, normalize } from "../editions";
-import { fmtDay, startOfDay, today } from "../dates";
+import { daysBetween, fmtDay, startOfDay, today } from "../dates";
 import { finishActivity, finishedOn } from "./stats";
 import {
   describeChallenge,
@@ -119,6 +119,9 @@ export async function getChallenges(
       startsAt: c.startsAt.toISOString().slice(0, 10),
       endsAt: c.endsAt.toISOString().slice(0, 10),
       until: fmtDay(c.endsAt),
+      from: fmtDay(c.startsAt),
+      upcoming: c.startsAt > now,
+      daysLeft: Math.max(0, daysBetween(now, c.endsAt)),
       books: unique.slice(0, 6).map((m) => toCover(m.book)),
     };
   });

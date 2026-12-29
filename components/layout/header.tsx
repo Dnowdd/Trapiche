@@ -11,6 +11,7 @@ import {
   LogOut,
   MessagesSquare,
   ShipWheel,
+  Trophy,
   UserRound,
 } from "lucide-react";
 import BottomNav from "./bottom-nav";
@@ -125,6 +126,13 @@ export default function Header({
             >
               <UserRound size={15} aria-hidden />
               Meu perfil
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className={itemCls}
+              onClick={() => router.push("/desafios")}
+            >
+              <Trophy size={15} aria-hidden />
+              Desafios
             </DropdownMenuItem>
             {assistant && (
               <DropdownMenuItem

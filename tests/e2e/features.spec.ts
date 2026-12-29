@@ -246,16 +246,35 @@ test("lend a book and get it back", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("create a challenge from a preset", async ({ page }) => {
+test("start a ready-made challenge from the home page", async ({ page }) => {
   await signUp(page);
   await page.goto("/");
-  await page.getByRole("button", { name: "Novo" }).click();
-  await page.getByRole("button", { name: "Encarar os calhamaços" }).click();
-  await page.getByRole("button", { name: "Criar desafio" }).click();
+  await page.getByRole("button", { name: /Encarar os calhamaços/ }).click();
+  await page.getByText("Puxado").click();
+  await page.getByRole("button", { name: "Começar desafio" }).click();
   await expect(page.getByText("Desafio criado. Boa sorte!")).toBeVisible();
-  const card = page.locator("section", { hasText: "Seus desafios" }).last();
+  const card = page.getByRole("region", { name: "Seus desafios" });
   await expect(card).toContainText("Encarar os calhamaços");
-  await expect(card).toContainText("0/3");
+  await expect(card).toContainText("de 6 livros");
+});
+
+test("create a custom challenge and delete it", async ({ page }) => {
+  await signUp(page);
+  await page.goto("/desafios");
+  await page
+    .getByRole("button", { name: "Criar desafio personalizado" })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByText("De um autor").click();
+  await dialog.getByPlaceholder("Clarice Lispector").fill("Lygia Bojunga");
+  await dialog.getByRole("button", { name: "Um livro a menos" }).click();
+  await dialog.getByRole("button", { name: "Criar desafio" }).click();
+  await expect(page.getByText("Desafio criado. Boa sorte!")).toBeVisible();
+  const title = "4 livros de Lygia Bojunga";
+  await expect(page.getByRole("heading", { name: title })).toBeVisible();
+  await page.getByRole("button", { name: `Apagar o desafio ${title}` }).click();
+  await page.getByRole("button", { name: "Apagar", exact: true }).click();
+  await expect(page.getByRole("heading", { name: title })).toHaveCount(0);
 });
 
 test("draw the next book from the pile and start it", async ({ page }) => {
@@ -347,7 +366,7 @@ test("the phone bar logs a session and opens the assistant", async ({
        returning "userId", "bookId"
      )
      insert into "Reading" (id, "userId", "bookId", number, status, "startedAt")
-     select 'r-' || $1, "userId", "bookId", 1, 'ACTIVE', now() from s`,
+     select 'r-' || $1, "userId", "bookId", 1, 'ACTIVE', (now() at time zone 'America/Sao_Paulo')::date from s`,
     [user.handle],
   );
 
@@ -405,7 +424,7 @@ test("finishing a book offers an image to share", async ({ page }) => {
        returning "userId", "bookId"
      )
      insert into "Reading" (id, "userId", "bookId", number, status, "startedAt")
-     select 'f-' || $1, "userId", "bookId", 1, 'ACTIVE', now() from s`,
+     select 'f-' || $1, "userId", "bookId", 1, 'ACTIVE', (now() at time zone 'America/Sao_Paulo')::date from s`,
     [user.handle],
   );
   await page.reload();
