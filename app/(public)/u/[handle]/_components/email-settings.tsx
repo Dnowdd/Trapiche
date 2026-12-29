@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Button, FormActions, FormError } from "@/components/shared/form";
+import { Button, FormError } from "@/components/shared/form";
 import Switch from "@/components/shared/switch";
 import { toast } from "@/components/shared/toast";
 import { useAction } from "@/components/reading/use-action";
 import { updateEmailPreferences } from "@/lib/actions/profile";
+import { SettingsFooter, settingsForm, settingsTitle } from "./settings-layout";
 
 export default function EmailSettings({
   initial,
@@ -29,9 +30,10 @@ export default function EmailSettings({
   };
 
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={submit} className={settingsForm}>
       <FormError message={error} />
-      <p className="m-0 mb-2 text-[14px] text-(--ink-3) leading-normal">
+      <h3 className={settingsTitle}>E-mails que você recebe</h3>
+      <p className="m-0 mt-1 mb-3 text-[14px] text-(--ink-3) leading-normal">
         E-mails de conta e segurança (confirmação, senha, suporte) sempre
         chegam. Estes aqui são opcionais e você pode desligar quando quiser,
         aqui ou pelo link no próprio e-mail.
@@ -50,11 +52,11 @@ export default function EmailSettings({
           onChange={(v) => setValue((p) => ({ ...p, inactivityReminder: v }))}
         />
       </div>
-      <FormActions>
+      <SettingsFooter>
         <Button type="submit" loading={pending}>
           Salvar
         </Button>
-      </FormActions>
+      </SettingsFooter>
     </form>
   );
 }

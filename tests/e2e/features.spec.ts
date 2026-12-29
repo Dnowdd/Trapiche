@@ -50,6 +50,35 @@ test("renaming the profile updates the header right away", async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`/u/${handle}$`));
 });
 
+test("feature a trophy on the profile", async ({ page, browser }) => {
+  const user = await signUp(page);
+  await sql(
+    `with b as (
+       insert into "Book" (id, title, authors) values ('t-' || $1::text, 'Livro do troféu', '{Autora}')
+       returning id
+     ), u as (select id from "User" where handle = $1),
+     c as (
+       insert into "Challenge" (id, "userId", title, kind, target, "startsAt", "endsAt")
+       select 'c-' || $1, id, 'Primeiro passo', 'ANY', 1, now() - interval '30 days', now() + interval '30 days' from u
+     )
+     insert into "Reading" (id, "userId", "bookId", number, status, "endedAt")
+     select 'r-' || $1, u.id, b.id, 1, 'FINISHED', now() - interval '3 days' from u, b`,
+    [user.handle],
+  );
+  await page.goto(`/u/${user.handle}`);
+  await page.getByRole("button", { name: "Destacar um troféu" }).click();
+  await page.getByRole("radio", { name: "Primeiro passo, bronze" }).check();
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect(page.getByText("Perfil atualizado.")).toBeVisible();
+
+  const visitor = await browser.newContext();
+  const anon = await visitor.newPage();
+  await anon.goto(`/u/${user.handle}`);
+  await anon.getByRole("button", { name: /Troféu em destaque/ }).click();
+  await expect(anon.getByRole("dialog")).toContainText("Primeiro passo");
+  await visitor.close();
+});
+
 test("manage tags from the shelf", async ({ page }) => {
   const user = await signUp(page);
   await page.goto(`/book/${BOOK}`);

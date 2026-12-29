@@ -8,7 +8,15 @@ import type { ProfileData } from "@/lib/queries/profile";
 import EditProfileModal from "./edit-profile-modal";
 import AvatarEditor from "./avatar-editor";
 import ReportButton from "@/components/moderation/report-button";
+import Medal from "@/components/challenges/medal";
+import { TIER_LABEL } from "@/lib/challenges";
 import { VISIBILITY_LABEL } from "@/lib/privacy";
+import {
+  ringOf,
+  TrophyCollection,
+  TrophyStat,
+  type WonTrophy,
+} from "./profile-trophies";
 
 const avatarCls = "max-sm:size-20! max-sm:text-[28px]!";
 
@@ -17,10 +25,12 @@ const btn =
 
 export default function ProfileCard({
   profile,
+  trophies,
   autoEdit,
   preview = false,
 }: {
   profile: ProfileData;
+  trophies: WonTrophy[];
   autoEdit?: string;
   preview?: boolean;
 }) {
@@ -33,6 +43,8 @@ export default function ProfileCard({
         ? "perfil"
         : false,
   );
+  const [collection, setCollection] = useState(false);
+  const featured = trophies.find((t) => t.featured);
   const u = profile.user;
   const owner = profile.isOwner && !preview;
 
@@ -63,9 +75,35 @@ export default function ProfileCard({
             />
           )}
           <div className="min-w-0">
-            <h1 className="m-0 text-[28px] sm:text-[40px] font-extrabold tracking-[-0.03em] text-(--ink) leading-[1.02] wrap-break-word">
-              {u.name}
-            </h1>
+            <div className="flex items-center gap-3 sm:gap-3.5">
+              <h1 className="m-0 min-w-0 text-[28px] sm:text-[40px] font-extrabold tracking-[-0.03em] text-(--ink) leading-[1.02] wrap-break-word">
+                {u.name}
+              </h1>
+              {featured ? (
+                <button
+                  type="button"
+                  title={`${featured.title}, ${TIER_LABEL[featured.tier]}`}
+                  aria-label={`Troféu em destaque: ${featured.title}, ${TIER_LABEL[featured.tier]}`}
+                  onClick={() => setCollection(true)}
+                  className="insignia-solo w-10 sm:w-12 shrink-0 rounded-full cursor-pointer"
+                >
+                  <Medal trophy={featured.trophy} ring={ringOf(featured)} />
+                </button>
+              ) : (
+                owner &&
+                trophies.length > 0 && (
+                  <button
+                    type="button"
+                    title="Destacar um troféu"
+                    aria-label="Destacar um troféu"
+                    onClick={() => setEditing("perfil")}
+                    className="size-9 sm:size-10 shrink-0 rounded-full border-[1.5px] border-dashed border-(--ink-5) text-[18px] leading-none text-(--ink-4) hover:text-(--ink) hover:border-(--ink-3) cursor-pointer"
+                  >
+                    +
+                  </button>
+                )
+              )}
+            </div>
             <div className="mt-2 tabular-nums text-[14px] text-(--ink-3) flex gap-x-4 gap-y-1 items-center flex-wrap">
               <span className="text-(--ink-2) font-semibold">@{u.handle}</span>
               {u.city && <span>{u.city}</span>}
@@ -182,14 +220,30 @@ export default function ProfileCard({
             <div key={s.label}>{body}</div>
           );
         })}
+        {trophies.length > 0 && (
+          <TrophyStat trophies={trophies} onOpen={() => setCollection(true)} />
+        )}
       </div>
 
+      {collection && (
+        <TrophyCollection
+          trophies={trophies}
+          owner={owner}
+          name={u.name}
+          onClose={() => setCollection(false)}
+          onFeature={() => {
+            setCollection(false);
+            setEditing("perfil");
+          }}
+        />
+      )}
       {editing && profile.privacy && (
         <EditProfileModal
           open
           onOpenChange={(open) => !open && setEditing(false)}
           initialTab={editing}
-          user={{ name: u.name, handle: u.handle, bio: u.bio, city: u.city }}
+          user={u}
+          trophies={trophies}
           privacy={profile.privacy}
           account={profile.account!}
         />

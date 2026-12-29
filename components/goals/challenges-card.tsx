@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Trophy from "@/components/challenges/trophy";
-import { TIER_LABEL, tierOf, trophyOf } from "@/lib/challenges";
+import { tierOf, trophyOf } from "@/lib/challenges";
 import type { ChallengeItem } from "@/lib/queries/challenges";
 
 export default function ChallengesCard({
@@ -10,11 +10,10 @@ export default function ChallengesCard({
   items: ChallengeItem[];
   isOwner: boolean;
 }) {
-  if (!isOwner && !items.length) return null;
   const pending = items
     .filter((c) => !c.complete)
     .sort((a, b) => Number(a.ended) - Number(b.ended));
-  const conquered = items.filter((c) => c.complete);
+  if (!isOwner && !pending.length) return null;
 
   return (
     <section className="px-1">
@@ -28,11 +27,11 @@ export default function ChallengesCard({
             href="/desafios"
             className="text-[14px] text-(--ink-3) border-b border-(--ink-4) pb-px hover:text-(--ink)"
           >
-            {items.length ? "Ver todos" : "Escolher um"}
+            {pending.length ? "Ver todos" : "Escolher um"}
           </Link>
         )}
       </div>
-      {!items.length && (
+      {!pending.length && (
         <p className="m-0 text-[14px] text-(--ink-3) leading-normal">
           Um livro por mês, três calhamaços, uma temporada de Machado. O
           progresso conta sozinho.
@@ -68,26 +67,6 @@ export default function ChallengesCard({
             </li>
           ))}
         </ul>
-      )}
-      {conquered.length > 0 && (
-        <div className={pending.length ? "mt-5" : ""}>
-          <h3 className="m-0 mb-2 text-[14px] font-semibold text-(--ink-3)">
-            Troféus conquistados
-          </h3>
-          <ul className="m-0 p-0 list-none flex flex-wrap gap-2">
-            {conquered.map((c) => (
-              <li
-                key={c.id}
-                title={`${c.title}, troféu de ${TIER_LABEL[tierOf(c)]}`}
-              >
-                <Trophy id={trophyOf(c)} tier={tierOf(c)} className="w-14" />
-                <span className="sr-only">
-                  {c.title}, troféu de {TIER_LABEL[tierOf(c)]}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
       )}
     </section>
   );

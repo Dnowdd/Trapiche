@@ -11,6 +11,8 @@ import { toast } from "@/components/shared/toast";
 import { authClient } from "@/lib/auth-client";
 import type { ProfileData } from "@/lib/queries/profile";
 import { authErrorMessage } from "@/app/auth/_components/errors";
+import { cn } from "@/lib/utils";
+import { settingsTitle } from "./settings-layout";
 import PasswordStrength, {
   scorePassword,
 } from "@/app/auth/_components/password-strength";
@@ -32,7 +34,7 @@ async function attempt(
   }
 }
 
-const sectionTitle = "tabular-nums text-[12px] text-(--ink-3) mb-3";
+const sectionTitle = cn(settingsTitle, "mb-3");
 
 type Account = NonNullable<ProfileData["account"]>;
 
@@ -74,7 +76,7 @@ function PasswordForm() {
 
   return (
     <form onSubmit={submit}>
-      <div className={sectionTitle}>Trocar senha</div>
+      <h3 className={sectionTitle}>Trocar senha</h3>
       <FormError message={error} />
       <FormField label="Senha atual">
         <TextInput
@@ -147,7 +149,7 @@ function EmailForm({ account }: { account: Account }) {
 
   return (
     <form onSubmit={submit}>
-      <div className={sectionTitle}>Trocar e-mail</div>
+      <h3 className={sectionTitle}>Trocar e-mail</h3>
       <p className="m-0 mb-3 text-[14px] text-(--ink-3)">
         E-mail atual:{" "}
         <strong className="text-(--ink-2) font-semibold">{current}</strong>
@@ -210,7 +212,7 @@ export default function AccountSettings({ account }: { account: Account }) {
         <PasswordForm />
       ) : (
         <div>
-          <div className={sectionTitle}>Senha</div>
+          <h3 className={sectionTitle}>Senha</h3>
           <p className="m-0 text-[14px] text-(--ink-3) leading-normal">
             Você entra com o Google, então não há senha do Trapiche para trocar.
           </p>

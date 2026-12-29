@@ -1,45 +1,35 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Eye, KeyRound, Mail, UserRound } from "lucide-react";
 import Modal from "@/components/shared/modal";
-import {
-  Button,
-  FormActions,
-  FormError,
-  FormField,
-  TextArea,
-  TextInput,
-} from "@/components/shared/form";
 import { useAction } from "@/components/reading/use-action";
-import { toast } from "@/components/shared/toast";
-import { deleteAccount, updateProfile } from "@/lib/actions/profile";
-import { refreshSession, signOut } from "@/lib/auth-client";
+import { deleteAccount } from "@/lib/actions/profile";
+import { signOut } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 import AccountSettings from "./account-settings";
 import ConfirmModal from "./confirm-modal";
 import PrivacySettings from "./privacy-settings";
 import EmailSettings from "./email-settings";
+import ProfileForm, { type EditableUser } from "./profile-form";
+import type { WonTrophy } from "./profile-trophies";
+import { settingsTitle } from "./settings-layout";
 import type { ProfileData } from "@/lib/queries/profile";
 
 type ModalTab = "perfil" | "privacidade" | "emails" | "conta";
 
 const MODAL_TABS = [
-  ["perfil", "Perfil"],
-  ["privacidade", "Privacidade"],
-  ["emails", "E-mails"],
-  ["conta", "Conta"],
+  ["perfil", "Perfil", UserRound],
+  ["privacidade", "Privacidade", Eye],
+  ["emails", "E-mails", Mail],
+  ["conta", "Conta", KeyRound],
 ] as const;
 
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  user: {
-    name: string;
-    handle: string;
-    bio: string | null;
-    city: string | null;
-  };
+  user: EditableUser;
+  trophies: WonTrophy[];
   privacy: NonNullable<ProfileData["privacy"]>;
   account: NonNullable<ProfileData["account"]>;
   initialTab?: ModalTab;
@@ -49,81 +39,68 @@ export default function EditProfileModal({
   open,
   onOpenChange,
   user,
+  trophies,
   privacy,
   account,
   initialTab = "perfil",
 }: Props) {
-  const router = useRouter();
-  const [name, setName] = useState(user.name);
-  const [handle, setHandle] = useState(user.handle);
-  const [city, setCity] = useState(user.city ?? "");
-  const [bio, setBio] = useState(user.bio ?? "");
   const [tab, setTab] = useState<ModalTab>(initialTab);
   const { inactivityReminder, monthlyDigest, ...privacyInput } = privacy;
-  const { pending, error, run } = useAction();
   const removing = useAction();
   const [confirming, setConfirming] = useState(false);
   const [removed, setRemoved] = useState(false);
 
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    run(
-      () => updateProfile({ name, handle, city, bio }),
-      (data) => {
-        onOpenChange(false);
-        toast("Perfil atualizado.");
-        void refreshSession().then(() => {
-          if (data && data.handle !== user.handle)
-            router.replace(`/u/${data.handle}`);
-          router.refresh();
-        });
-      },
-    );
-  };
+  const nav = (
+    <div
+      role="tablist"
+      aria-label="Configurações do perfil"
+      onKeyDown={(e) => {
+        const step = ["ArrowRight", "ArrowDown"].includes(e.key)
+          ? 1
+          : ["ArrowLeft", "ArrowUp"].includes(e.key)
+            ? -1
+            : 0;
+        if (!step) return;
+        e.preventDefault();
+        const at = MODAL_TABS.findIndex(([id]) => id === tab);
+        const next = (at + step + MODAL_TABS.length) % MODAL_TABS.length;
+        setTab(MODAL_TABS[next][0]);
+        e.currentTarget
+          .querySelectorAll<HTMLElement>('[role="tab"]')
+          [next].focus();
+      }}
+      className="grid grid-cols-4 gap-1 sm:flex sm:flex-col"
+    >
+      {MODAL_TABS.map(([id, label, Icon]) => (
+        <button
+          key={id}
+          type="button"
+          role="tab"
+          aria-selected={tab === id}
+          tabIndex={tab === id ? 0 : -1}
+          onClick={() => setTab(id)}
+          className={cn(
+            "flex items-center gap-2.5 rounded-[14px] font-semibold cursor-pointer transition-colors duration-120 max-sm:flex-col max-sm:gap-1 max-sm:py-2 max-sm:text-[12px] sm:h-10.5 sm:px-3 sm:text-[14px]",
+            tab === id
+              ? "bg-(--yellow) text-(--ink)"
+              : "text-(--ink-3) hover:bg-[rgba(var(--ink-rgb),0.06)] hover:text-(--ink)",
+          )}
+        >
+          <Icon size={17} aria-hidden />
+          {label}
+        </button>
+      ))}
+    </div>
+  );
 
   return (
     <Modal
       open={open}
       onOpenChange={onOpenChange}
       title="Editar perfil"
-      width={540}
+      width={780}
+      aside={nav}
     >
-      <div
-        role="tablist"
-        aria-label="Configurações do perfil"
-        onKeyDown={(e) => {
-          const step =
-            e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-          if (!step) return;
-          e.preventDefault();
-          const at = MODAL_TABS.findIndex(([id]) => id === tab);
-          const next = (at + step + MODAL_TABS.length) % MODAL_TABS.length;
-          setTab(MODAL_TABS[next][0]);
-          e.currentTarget
-            .querySelectorAll<HTMLElement>('[role="tab"]')
-            [next].focus();
-        }}
-        className="flex gap-1 p-1 mb-5 rounded-[14px] bg-[rgba(var(--ink-rgb),0.06)] overflow-x-auto [scrollbar-width:none]"
-      >
-        {MODAL_TABS.map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            tabIndex={tab === id ? 0 : -1}
-            onClick={() => setTab(id)}
-            className={cn(
-              "flex-1 h-9 px-3 whitespace-nowrap rounded-full text-[14px] font-semibold cursor-pointer transition-colors duration-120",
-              tab === id
-                ? "bg-(--cream) text-(--ink) shadow-[0_1px_2px_rgba(var(--shadow-rgb),0.12)]"
-                : "text-(--ink-4) hover:text-(--ink-2)",
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
       {tab === "privacidade" ? (
         <PrivacySettings
           initial={privacyInput}
@@ -138,63 +115,17 @@ export default function EditProfileModal({
       ) : tab === "conta" ? (
         <AccountSettings account={account} />
       ) : (
-        <form onSubmit={submit}>
-          <FormError message={error} />
-          <div className="grid sm:grid-cols-2 gap-x-3.5">
-            <FormField label="Nome">
-              <TextInput
-                value={name}
-                maxLength={60}
-                required
-                onChange={(e) => setName(e.target.value)}
-              />
-            </FormField>
-            <FormField label="Usuário" hint="Muda o endereço do seu perfil.">
-              <TextInput
-                value={handle}
-                maxLength={30}
-                required
-                onChange={(e) => setHandle(e.target.value)}
-              />
-            </FormField>
-          </div>
-          <FormField label="Cidade" hint="Opcional">
-            <TextInput
-              value={city}
-              maxLength={60}
-              placeholder="Ex.: Recife, PE"
-              onChange={(e) => setCity(e.target.value)}
-            />
-          </FormField>
-          <FormField label="Bio" hint={`Opcional, ${bio.length}/400`}>
-            <TextArea
-              value={bio}
-              maxLength={400}
-              placeholder="O que você gosta de ler?"
-              onChange={(e) => setBio(e.target.value)}
-            />
-          </FormField>
-          <FormActions>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => onOpenChange(false)}
-            >
-              Cancelar
-            </Button>
-            <Button type="submit" loading={pending}>
-              Salvar
-            </Button>
-          </FormActions>
-        </form>
+        <ProfileForm
+          user={user}
+          trophies={trophies}
+          onDone={() => onOpenChange(false)}
+        />
       )}
 
       {tab === "conta" && (
         <section className="mt-7 pt-5 border-t border-(--rule)">
-          <div className="tabular-nums text-[12px] text-(--ink-3) mb-2">
-            Seus dados
-          </div>
-          <div className="flex flex-col sm:flex-row gap-2.5">
+          <h3 className={cn(settingsTitle, "mb-3")}>Seus dados</h3>
+          <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2.5">
             <a
               href="/api/me/export"
               className="h-9 px-3.5 rounded-full border border-[rgba(var(--ink-rgb),0.2)] text-[13px] font-medium text-(--ink-2) inline-flex items-center justify-center hover:bg-(--yellow-soft)"

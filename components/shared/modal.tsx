@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { Dialog } from "@base-ui/react/dialog";
+import { cn } from "@/lib/utils";
 
 export const backdropCls =
   "fixed inset-0 z-50 bg-[rgba(52,54,0,0.35)] backdrop-blur-[2px] transition-opacity duration-150 data-starting-style:opacity-0 data-ending-style:opacity-0";
@@ -59,6 +60,7 @@ interface ModalProps {
   detail?: string;
   description?: ReactNode;
   children: ReactNode;
+  aside?: ReactNode;
   width?: number;
 }
 
@@ -69,6 +71,7 @@ export default function Modal({
   detail,
   description,
   children,
+  aside,
   width = 480,
 }: ModalProps) {
   const popup = useRef<HTMLDivElement>(null);
@@ -87,7 +90,11 @@ export default function Modal({
         <Dialog.Backdrop className={backdropCls} />
         <Dialog.Popup
           ref={popup}
-          className={popupCls}
+          className={cn(
+            popupCls,
+            aside &&
+              "flex max-sm:flex-col overflow-hidden p-0 sm:p-0 h-182 max-sm:h-200",
+          )}
           style={{ maxWidth: width, ...area }}
           initialFocus={(openedBy) => {
             const el = popup.current;
@@ -96,20 +103,36 @@ export default function Modal({
             return el?.querySelector<HTMLElement>(FIELD) ?? true;
           }}
         >
-          <Dialog.Title className="m-0 text-[24px] font-bold tracking-[-0.015em] text-(--ink) leading-tight">
-            {title}
-          </Dialog.Title>
-          {detail && (
-            <p className="m-0 mt-1 text-[14px] font-medium text-(--ink-3)">
-              {detail}
-            </p>
+          {aside ? (
+            <>
+              <div className="shrink-0 bg-(--yellow-soft) px-4 pt-5 pb-3 sm:w-50 sm:py-7">
+                <Dialog.Title className="m-0 px-2 text-[20px] font-bold tracking-[-0.015em] text-(--ink) leading-tight">
+                  {title}
+                </Dialog.Title>
+                <div className="mt-4 sm:mt-6">{aside}</div>
+              </div>
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain scroll-pb-24 px-5 py-6 sm:px-9 sm:py-9">
+                {children}
+              </div>
+            </>
+          ) : (
+            <>
+              <Dialog.Title className="m-0 text-[24px] font-bold tracking-[-0.015em] text-(--ink) leading-tight">
+                {title}
+              </Dialog.Title>
+              {detail && (
+                <p className="m-0 mt-1 text-[14px] font-medium text-(--ink-3)">
+                  {detail}
+                </p>
+              )}
+              {description && (
+                <Dialog.Description className="mt-1.5 mb-0 text-[14px] text-(--ink-3) leading-[1.55]">
+                  {description}
+                </Dialog.Description>
+              )}
+              <div className="mt-5">{children}</div>
+            </>
           )}
-          {description && (
-            <Dialog.Description className="mt-1.5 mb-0 text-[14px] text-(--ink-3) leading-[1.55]">
-              {description}
-            </Dialog.Description>
-          )}
-          <div className="mt-5">{children}</div>
           <Dialog.Close
             aria-label="Fechar"
             className="absolute top-4 right-4 w-8 h-8 rounded-lg flex items-center justify-center text-(--ink-4) hover:text-(--ink-2) hover:bg-[rgba(var(--ink-rgb),0.06)] cursor-pointer"

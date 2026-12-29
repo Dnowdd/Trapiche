@@ -579,10 +579,23 @@ body:has(.pratico-fab) footer {
   gap: 8px;
   max-width: 300px;
 }
-.insignias > li {
+.insignias > :is(li, .insignia) {
   position: relative;
   animation: insignia-in 0.55s cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
   animation-delay: calc(var(--i) * 35ms);
+}
+.insignias-row {
+  display: flex;
+  gap: 7px;
+  max-width: none;
+}
+.insignias-row > .insignia {
+  width: 40px;
+}
+.insignias-row > .insignia > .insignia-tip {
+  --x: -50%;
+  left: 50%;
+  right: auto;
 }
 .insignias[data-seen="false"] > li {
   animation-play-state: paused;
@@ -642,6 +655,14 @@ body:has(.pratico-fab) footer {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+.insignia-solo .insignia-chip::after {
+  animation: insignia-shine 0.8s ease-in-out 0.5s;
+}
+@media (hover: hover) {
+  .insignia-solo:hover .insignia-chip {
+    transform: scale(1.12);
+  }
+}
 .insignia-tip {
   position: absolute;
   left: 50%;
@@ -664,13 +685,13 @@ body:has(.pratico-fab) footer {
     transform 0.2s ease-out;
   pointer-events: none;
 }
-.insignias > li:nth-child(6n + 1) .insignia-tip,
-.insignias > li:nth-child(6n + 2) .insignia-tip {
+.insignias > :is(li, .insignia):nth-child(6n + 1) .insignia-tip,
+.insignias > :is(li, .insignia):nth-child(6n + 2) .insignia-tip {
   --x: 0;
   left: 0;
 }
-.insignias > li:nth-child(6n + 5) .insignia-tip,
-.insignias > li:nth-child(6n) .insignia-tip {
+.insignias > :is(li, .insignia):nth-child(6n + 5) .insignia-tip,
+.insignias > :is(li, .insignia):nth-child(6n) .insignia-tip {
   --x: 0;
   left: auto;
   right: 0;
@@ -683,21 +704,23 @@ body:has(.pratico-fab) footer {
   transform: scale(1.4);
 }
 @media (hover: hover) {
-  .insignias > li:hover {
+  .insignias > :is(li, .insignia):hover {
     z-index: 2;
   }
-  .insignias > li:hover .insignia-chip {
+  .insignias > :is(li, .insignia):hover .insignia-chip {
     transform: scale(1.4);
   }
-  .insignias > li:hover .insignia-chip::after {
+  .insignias > :is(li, .insignia):hover .insignia-chip::after {
     transform: translateX(110%);
     transition: transform 0.6s ease-out;
   }
-  .insignias > li:not(:nth-child(6n)):hover + li .insignia-chip,
-  .insignias > li:not(:nth-child(6n)):has(+ li:hover) .insignia-chip {
+  .insignias > :is(li, .insignia):not(:nth-child(6n)):hover + * .insignia-chip,
+  .insignias
+    > :is(li, .insignia):not(:nth-child(6n)):has(+ :hover)
+    .insignia-chip {
     transform: scale(1.16);
   }
-  .insignias > li:hover .insignia-tip {
+  .insignias > :is(li, .insignia):hover .insignia-tip {
     opacity: 1;
     transform: translate(var(--x), 0);
   }

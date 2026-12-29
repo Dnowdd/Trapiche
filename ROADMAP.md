@@ -58,7 +58,7 @@ _Atualizado em 28/12/2026._
 - Exportação da estante em CSV no formato do Goodreads.
 - Modo escuro (sistema, claro ou escuro), sem piscar ao carregar, sem violações de acessibilidade.
 - “Onde encontrar” no livro: Amazon (com tag de afiliado opcional), Estante Virtual e Google Play Livros.
-- Desafios pessoais além da meta anual (por tag, autor, idioma, formato, livros longos ou curtos), com progresso automático, no painel, no perfil e em `/desafios`. 28 desafios prontos com três níveis (bronze, prata e ouro) e um troféu próprio para cada um; o personalizado fica à parte.
+- Desafios pessoais além da meta anual (por tag, autor, idioma, formato, livros longos ou curtos), com progresso automático, no painel, no perfil e em `/desafios`. 28 desafios prontos com três níveis (bronze, prata e ouro) e um troféu próprio para cada um; o personalizado fica à parte. No perfil, um troféu em destaque ao lado do nome e a coleção com todos.
 - “Não sei o que ler”: sorteio da pilha com filtros de tamanho, tag e autor, e botão para começar a ler.
 - Empréstimos: com quem, desde quando, prazo, devolução; lembrete por notificação quando atrasa; selo na estante e card no painel.
 - Retrospectiva com páginas por mês, distribuição e média das notas, idiomas, formatos e décadas de publicação.

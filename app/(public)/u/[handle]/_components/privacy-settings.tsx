@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Button, FormActions, FormError } from "@/components/shared/form";
+import { Button, FormError } from "@/components/shared/form";
 import Switch from "@/components/shared/switch";
 import { toast } from "@/components/shared/toast";
 import { useAction } from "@/components/reading/use-action";
 import { updatePrivacy, type PrivacyInput } from "@/lib/actions/profile";
 import { cn } from "@/lib/utils";
+import { SettingsFooter, settingsForm, settingsTitle } from "./settings-layout";
 
 const OPTIONS = [
   {
@@ -63,8 +64,8 @@ const SECTIONS = [
   },
   {
     key: "showGoal",
-    label: "Meta de leitura",
-    description: "Sua meta anual e o progresso até ela.",
+    label: "Meta e desafios",
+    description: "Sua meta anual, seus desafios e seus troféus.",
   },
   {
     key: "showLikes",
@@ -105,12 +106,14 @@ export default function PrivacySettings({
   };
 
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={submit} className={settingsForm}>
       <FormError message={error} />
-      <div className="tabular-nums text-[12px] text-(--ink-3) mb-2.5">
-        Quem pode ver seu perfil
-      </div>
-      <div role="radiogroup" className="grid gap-2">
+      <h3 className={cn(settingsTitle, "mb-3")}>Quem pode ver seu perfil</h3>
+      <div
+        role="radiogroup"
+        aria-label="Quem pode ver seu perfil"
+        className="grid gap-2"
+      >
         {OPTIONS.map((o) => {
           const active = value.profileVisibility === o.id;
           return (
@@ -175,9 +178,9 @@ export default function PrivacySettings({
         })}
       </div>
 
-      <div className="mt-6 tabular-nums text-[12px] text-(--ink-3) ">
+      <h3 className={cn(settingsTitle, "mt-8")}>
         O que aparece para os outros
-      </div>
+      </h3>
       <p className="m-0 mt-1 text-[13px] text-(--ink-4)">
         {closed
           ? "Com o perfil fechado, nada disso aparece para ninguém."
@@ -196,9 +199,7 @@ export default function PrivacySettings({
         ))}
       </div>
 
-      <div className="mt-6 tabular-nums text-[12px] text-(--ink-3) ">
-        Buscadores
-      </div>
+      <h3 className={cn(settingsTitle, "mt-8")}>Buscadores</h3>
       <div className="divide-y divide-(--rule)">
         <Switch
           label="Aparecer no Google e em outros buscadores"
@@ -216,7 +217,7 @@ export default function PrivacySettings({
         a visibilidade dela.
       </div>
 
-      <FormActions>
+      <SettingsFooter>
         <a
           href={`/u/${handle}?visitante=1`}
           className="mr-auto self-center text-[13px] text-(--ink-3) border-b border-(--ink-4) pb-px hover:text-(--ink)"
@@ -226,7 +227,7 @@ export default function PrivacySettings({
         <Button type="submit" loading={pending}>
           Salvar privacidade
         </Button>
-      </FormActions>
+      </SettingsFooter>
     </form>
   );
 }

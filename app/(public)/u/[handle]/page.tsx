@@ -34,7 +34,8 @@ import ListasTab from "./_components/listas-tab";
 import CurtidasTab from "./_components/curtidas-tab";
 import CitacoesTab from "./_components/citacoes-tab";
 import { getUserTags } from "@/lib/queries/tags";
-import { getChallenges } from "@/lib/queries/challenges";
+import { getChallenges, type ChallengeItem } from "@/lib/queries/challenges";
+import { tierOf, TIERS, trophyOf } from "@/lib/challenges";
 import { TabSkeleton } from "./_components/skeletons";
 import PrivateProfile from "./_components/private-profile";
 import VisitorPreviewBar from "./_components/visitor-preview-bar";
@@ -135,7 +136,9 @@ async function TabContent({
   profile,
   viewerId,
   preview,
+  challenges,
 }: {
+  challenges: ChallengeItem[];
   tab: Tab;
   sp: SearchParams;
   handle: string;
@@ -151,21 +154,18 @@ async function TabContent({
     case "inicio": {
       const pages = whole(sp.historico, 20) ?? 0;
       const full = pages > 0;
-      const [data, goal, challenges] = await Promise.all([
+      const [data, goal] = await Promise.all([
         getInicio(uid, viewerId, full ? pages * 30 : 8, sections),
         full || !sections.goal
           ? Promise.resolve(null)
           : getGoal(uid, today().getUTCFullYear()),
-        full || !sections.goal
-          ? Promise.resolve([])
-          : getChallenges(uid, { isOwner: owner }),
       ]);
       return (
         <InicioTab
           data={data}
           goal={goal}
           sections={sections}
-          challenges={challenges}
+          challenges={full ? [] : challenges}
           shelf={profile.shelf!}
           handle={handle}
           isOwner={owner}
@@ -273,6 +273,23 @@ async function TabContent({
   }
 }
 
+const wonTrophies = (challenges: ChallengeItem[]) =>
+  challenges
+    .filter((c) => c.complete)
+    .map((c) => ({
+      id: c.id,
+      title: c.title,
+      trophy: trophyOf(c),
+      tier: tierOf(c),
+      target: c.target,
+      featured: c.featured,
+    }))
+    .sort(
+      (a, b) =>
+        Number(b.featured) - Number(a.featured) ||
+        TIERS.indexOf(b.tier) - TIERS.indexOf(a.tier),
+    );
+
 export default async function ProfilePage({ params, searchParams }: Props) {
   const { handle } = await params;
   const sp = await searchParams;
@@ -305,6 +322,9 @@ export default async function ProfilePage({ params, searchParams }: Props) {
       </div>
     );
 
+  const challenges = profile.access.sections.goal
+    ? await getChallenges(profile.user.id, { isOwner: profile.isOwner })
+    : [];
   const tab: Tab = profile.tabs.includes(sp.tab as Tab)
     ? (sp.tab as Tab)
     : "inicio";
@@ -315,6 +335,7 @@ export default async function ProfilePage({ params, searchParams }: Props) {
       {preview && <VisitorPreviewBar handle={handle} />}
       <ProfileCard
         profile={profile}
+        trophies={wonTrophies(challenges)}
         autoEdit={profile.isOwner ? sp.editar : undefined}
         preview={preview}
       />
@@ -337,6 +358,7 @@ export default async function ProfilePage({ params, searchParams }: Props) {
             profile={profile}
             viewerId={viewerId}
             preview={preview}
+            challenges={challenges}
           />
         </Suspense>
       </div>

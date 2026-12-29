@@ -12,7 +12,8 @@ import {
   type TrophyId,
 } from "@/lib/challenges";
 import type { ChallengeItem } from "@/lib/queries/challenges";
-import Trophy, { TIER_COLOR, TINT } from "./trophy";
+import Medal from "./medal";
+import { TIER_COLOR } from "./trophy";
 import { useChallengeDialog, type TagOption } from "./use-challenge-dialog";
 
 const SHOWN = 17;
@@ -78,21 +79,7 @@ function badgesOf(items: ChallengeItem[]): Badge[] {
 function Chip({ badge: b }: { badge: Badge }) {
   return (
     <>
-      <span
-        className="insignia-chip"
-        style={
-          {
-            "--tint": TINT[b.trophy],
-            "--ring": b.ring?.color,
-            "--done": `${b.ring?.percent ?? 0}%`,
-          } as CSSProperties
-        }
-        data-ring={b.ring ? "" : undefined}
-      >
-        <span className="insignia-face">
-          <Trophy id={b.trophy} className="w-[72%]" />
-        </span>
-      </span>
+      <Medal trophy={b.trophy} ring={b.ring} />
       <span className="insignia-tip">
         <b className="block font-semibold">{b.title}</b>
         {b.note}
