@@ -284,19 +284,27 @@ export async function refreshBook(id: string) {
   if (err) throw err;
 }
 
+const LANGUAGE_NAMES: Record<string, string> = {
+  pt: "Português",
+  por: "Português",
+  en: "Inglês",
+  eng: "Inglês",
+  es: "Espanhol",
+  spa: "Espanhol",
+  fr: "Francês",
+  fre: "Francês",
+  fra: "Francês",
+  it: "Italiano",
+  ita: "Italiano",
+  de: "Alemão",
+  ger: "Alemão",
+  deu: "Alemão",
+};
+
 export function languageLabel(code: string | null) {
   if (!code) return null;
-  const names: Record<string, string> = {
-    pt: "Português",
-    "pt-BR": "Português (Brasil)",
-    "pt-PT": "Português (Portugal)",
-    en: "Inglês",
-    es: "Espanhol",
-    fr: "Francês",
-    it: "Italiano",
-    de: "Alemão",
-  };
-  return names[code] ?? code;
+  const base = code.trim().toLowerCase().split(/[-_]/)[0];
+  return LANGUAGE_NAMES[base] ?? base;
 }
 
 export function yearOf(publishedDate: string | null) {
