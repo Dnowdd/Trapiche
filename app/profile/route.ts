@@ -12,6 +12,9 @@ export async function GET(request: NextRequest) {
     : null;
   const url = request.nextUrl.clone();
   url.pathname = user ? `/u/${user.handle}` : "/auth";
-  if (!user) url.search = "";
+  if (!user)
+    url.search = new URLSearchParams({
+      next: `/profile${request.nextUrl.search}`,
+    }).toString();
   return NextResponse.redirect(url);
 }

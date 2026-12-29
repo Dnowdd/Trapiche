@@ -11,12 +11,12 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Política de Privacidade" updated="26 de dezembro de 2026">
+    <LegalPage title="Política de Privacidade" updated="29 de dezembro de 2026">
       <p>
         Esta página explica, em linguagem simples, quais dados o Trapiche
         guarda, por que guarda, o que fica público, com quem compartilha e como
         você exerce seus direitos pela Lei Geral de Proteção de Dados (LGPD, Lei
-        13.709/2018).
+        13.709/2018). Ela vale para o site e para o app do Trapiche no Android.
       </p>
 
       <h2>Quem cuida dos seus dados</h2>
@@ -66,6 +66,16 @@ export default function PrivacyPage() {
           confirmação) e um contador diário de mensagens e de uso.
         </li>
         <li>
+          <strong>Bloqueios:</strong> quem você bloqueou e quando. A pessoa
+          bloqueada não é avisada.
+        </li>
+        <li>
+          <strong>Denúncias:</strong> o que você denunciou, o motivo e o detalhe
+          que você escrever. Ao denunciar uma resposta do Prático, guardamos
+          também uma cópia dela e da sua pergunta, para a moderação analisar
+          mesmo se a conversa for apagada. O resto da conversa não vai junto.
+        </li>
+        <li>
           <strong>Suporte:</strong> os tickets, as mensagens e as imagens que
           você anexar.
         </li>
@@ -86,6 +96,29 @@ export default function PrivacyPage() {
           <strong>Dados técnicos:</strong> um cookie de sessão que mantém você
           conectado, o endereço IP e o navegador da sessão. Não usamos cookies
           de publicidade nem rastreamento de terceiros.
+        </li>
+      </ul>
+
+      <h2 id="app">No app Android</h2>
+      <ul>
+        <li>
+          <strong>Câmera:</strong> usada só para ler o código de barras (ISBN)
+          dos livros, quando você abre o leitor. A imagem é processada no
+          aparelho: não é guardada nem enviada. Só o número do ISBN vai para a
+          busca.
+        </li>
+        <li>
+          <strong>Fotos:</strong> o app só recebe as imagens que você escolher,
+          para a foto do perfil ou para anexar no suporte.
+        </li>
+        <li>
+          <strong>Sessão:</strong> o que mantém você conectado fica no
+          armazenamento seguro do aparelho.
+        </li>
+        <li>
+          <strong>Relatórios de erro:</strong> se o app falhar, enviamos ao
+          Sentry o erro, o modelo do aparelho, a versão e um identificador da
+          instalação. Seu e-mail não vai junto.
         </li>
       </ul>
 
@@ -126,6 +159,11 @@ export default function PrivacyPage() {
         como “só eu vejo” ficam só com você; listas compartilhadas, com quem
         participa delas.
       </p>
+      <p>
+        Se você bloquear alguém, vocês deixam de ver o que o outro publica
+        enquanto estiverem conectados. O que é público continua visível para
+        quem não entrou em uma conta.
+      </p>
 
       <h2>Com quem compartilhamos</h2>
       <p>
@@ -154,7 +192,8 @@ export default function PrivacyPage() {
         <li>
           <strong>Sentry:</strong> recebe relatórios de erro e avisos do
           servidor, que podem incluir a página, o navegador e o identificador da
-          conta. Não envia o conteúdo das suas resenhas.
+          conta, e os relatórios de erro do app Android descritos acima. Não
+          envia o conteúdo das suas resenhas.
         </li>
         <li>
           <strong>OpenAI:</strong> gera as respostas do Prático, só quando você
@@ -217,7 +256,8 @@ export default function PrivacyPage() {
       <p>
         O assistente só muda a sua conta quando você confirma um cartão. As
         conversas ficam guardadas no Trapiche para você voltar a elas, e só você
-        vê. Dá para apagar uma conversa ou todas, quando quiser, na página do{" "}
+        vê, a não ser que você denuncie uma resposta. Dá para apagar uma
+        conversa ou todas, quando quiser, na página do{" "}
         <Link prefetch={false} href="/assistente">
           Prático
         </Link>
@@ -229,14 +269,20 @@ export default function PrivacyPage() {
         Guardamos seus dados enquanto a conta existir. Ao excluir a conta,
         apagamos na hora o perfil, a foto, a estante, o diário, as resenhas, as
         citações, as tags, as listas que você criou, as importações, as
-        conversas com o assistente, as notificações e os tickets de suporte com
-        os anexos. Livros que você cadastrou continuam no catálogo, sem ligação
-        com você, porque outros leitores podem estar usando. Se a moderação
-        suspender sua conta, os dados ficam guardados, fora do ar, e você pode
-        pedir uma cópia ou a exclusão por e-mail. Cópias de segurança
-        automáticas do banco podem manter esses dados por poucos dias, até serem
-        sobrescritas. Relatórios de erro expiram conforme a retenção do Sentry,
-        de até 90 dias.
+        conversas com o assistente, as denúncias do Prático com as cópias, os
+        bloqueios, as notificações e os tickets de suporte com os anexos. Livros
+        que você cadastrou e livros que você adicionou a listas de outras
+        pessoas continuam lá, sem ligação com você. As denúncias que você fez
+        sobre outros leitores ficam para a moderação, sem o seu nome. O passo a
+        passo está em{" "}
+        <Link prefetch={false} href="/excluir-conta">
+          Excluir a conta
+        </Link>
+        . Se a moderação suspender sua conta, os dados ficam guardados, fora do
+        ar, e você pode pedir uma cópia ou a exclusão por e-mail. Cópias de
+        segurança automáticas do banco podem manter esses dados por poucos dias,
+        até serem sobrescritas. Relatórios de erro expiram conforme a retenção
+        do Sentry, de até 90 dias.
       </p>
 
       <h2>Seus direitos</h2>
@@ -255,15 +301,20 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Limitar o que aparece:</strong> ajuste a privacidade do perfil
-          e de cada citação, tag ou lista.
+          e de cada citação, tag ou lista, e bloqueie quem você não quer
+          encontrar.
         </li>
         <li>
           <strong>Revogar consentimentos:</strong> desligue os e-mails opcionais
           e desconecte o Google na sua conta Google.
         </li>
         <li>
-          <strong>Excluir:</strong> em “Editar perfil → Conta”, apague a conta
-          de vez.
+          <strong>Excluir:</strong> apague a conta de vez no site ou no app. A
+          página{" "}
+          <Link prefetch={false} href="/excluir-conta">
+            Excluir a conta
+          </Link>{" "}
+          mostra como.
         </li>
         <li>
           <strong>Pedir informações</strong> sobre o tratamento e{" "}

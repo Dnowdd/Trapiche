@@ -7,4 +7,5 @@ export const SPLIT_PAGES = [
   "/citacao/:id",
   "/termos",
   "/privacidade",
+  "/excluir-conta",
 ];

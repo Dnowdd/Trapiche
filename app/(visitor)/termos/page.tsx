@@ -10,11 +10,12 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Termos de uso" updated="26 de dezembro de 2026">
+    <LegalPage title="Termos de uso" updated="29 de dezembro de 2026">
       <p>
         O Trapiche é um diário de leituras: você registra o que lê, guarda
         citações, escreve resenhas e monta listas. Ao criar uma conta ou usar o
-        site, você concorda com estes termos. Eles valem junto com a{" "}
+        Trapiche, no site ou no app para Android, você concorda com estes
+        termos. Eles valem junto com a{" "}
         <Link prefetch={false} href="/privacidade">
           Política de Privacidade
         </Link>
@@ -52,18 +53,36 @@ export default function TermsPage() {
       <p>Não é permitido publicar:</p>
       <ul>
         <li>conteúdo ilegal, discurso de ódio, assédio ou ameaças;</li>
+        <li>
+          conteúdo sexual explícito, e qualquer conteúdo que sexualize ou
+          explore menores de idade;
+        </li>
+        <li>incentivo à violência, à automutilação ou ao suicídio;</li>
         <li>spoilers sem marcar a resenha como spoiler;</li>
         <li>spam, propaganda ou links para pirataria;</li>
         <li>dados pessoais de outras pessoas.</li>
       </ul>
+
+      <h2 id="moderacao">Denúncia, bloqueio e suspensão</h2>
       <p>
-        Quem tem conta pode denunciar resenhas, comentários, citações, listas e
-        perfis. Quem não tem pode escrever para o e-mail abaixo. A moderação
-        pode ocultar conteúdo que desrespeite estas regras, remover foto e bio
-        de um perfil e, em casos graves ou repetidos, suspender a conta. Com a
-        conta suspensa, a pessoa não consegue entrar e o que ela publicou sai do
-        ar. Avisamos por e-mail, e dá para contestar escrevendo para o e-mail
-        abaixo.
+        <strong>Denunciar:</strong> quem tem conta pode denunciar resenhas,
+        comentários, citações, listas, perfis e respostas do Prático. Quem não
+        tem pode escrever para o e-mail abaixo. A pessoa denunciada não fica
+        sabendo quem denunciou.
+      </p>
+      <p>
+        <strong>Bloquear:</strong> no perfil, em uma resenha ou em um
+        comentário, você pode bloquear alguém. Vocês deixam de ver o que o outro
+        publica, de interagir e de participar das listas compartilhadas um do
+        outro. A pessoa não é avisada, e você desbloqueia quando quiser em
+        “Editar perfil → Privacidade”.
+      </p>
+      <p>
+        <strong>Suspender:</strong> a moderação pode ocultar conteúdo que
+        desrespeite estas regras, remover foto e bio de um perfil e, em casos
+        graves ou repetidos, suspender a conta. Com a conta suspensa, a pessoa
+        não consegue entrar e o que ela publicou sai do ar. Avisamos por e-mail,
+        e dá para contestar escrevendo para o e-mail abaixo.
       </p>
 
       <h2>Citações e direitos autorais</h2>

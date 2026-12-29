@@ -75,6 +75,13 @@ const Footer = () => {
           >
             Privacidade
           </Link>
+          <Link
+            prefetch={false}
+            href="/excluir-conta"
+            className="hover:text-(--ink)"
+          >
+            Excluir conta
+          </Link>
         </div>
       </div>
     </footer>

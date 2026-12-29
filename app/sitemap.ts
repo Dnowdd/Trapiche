@@ -81,6 +81,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: url("/search"), changeFrequency: "monthly", priority: 0.3 },
     { url: url("/termos"), changeFrequency: "yearly", priority: 0.2 },
     { url: url("/privacidade"), changeFrequency: "yearly", priority: 0.2 },
+    { url: url("/excluir-conta"), changeFrequency: "yearly", priority: 0.2 },
     ...books.map((b) => ({
       url: url(`/book/${b.id}`),
       lastModified: b.syncedAt,

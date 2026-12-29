@@ -21,7 +21,7 @@ export default function LegalPage({
         <div className="mt-2 text-[13px] text-(--ink-4)">
           Atualizado em {updated}
         </div>
-        <div className="mt-8 text-[16px] leading-[1.7] text-(--ink-2) [&_h2]:mt-9 [&_h2]:mb-2 [&_h2]:text-[18px] [&_h2]:font-bold [&_h2]:text-(--ink) [&_p]:my-3 [&_ul]:my-3 [&_ul]:pl-5 [&_ul]:list-disc [&_li]:my-1 [&_a]:underline [&_a]:underline-offset-2">
+        <div className="mt-8 text-[16px] leading-[1.7] text-(--ink-2) [&_h2]:mt-9 [&_h2]:mb-2 [&_h2]:text-[18px] [&_h2]:font-bold [&_h2]:text-(--ink) [&_p]:my-3 [&_ul]:my-3 [&_ul]:pl-5 [&_ul]:list-disc [&_ol]:my-3 [&_ol]:pl-5 [&_ol]:list-decimal [&_li]:my-1 [&_a]:underline [&_a]:underline-offset-2">
           {children}
         </div>
       </article>
