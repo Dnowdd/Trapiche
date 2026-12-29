@@ -12,7 +12,7 @@ async function audit(page: import("@playwright/test").Page) {
   );
 }
 
-for (const path of ["/", "/auth", "/privacidade", `/book/${BOOK}`])
+for (const path of ["/", "/auth", "/sobre", "/privacidade", `/book/${BOOK}`])
   test(`${path} has no accessibility violations`, async ({ page }) => {
     await page.goto(path, { waitUntil: "networkidle" });
     expect(await audit(page)).toEqual([]);
@@ -36,7 +36,7 @@ test("signed-in screens have no accessibility violations", async ({ page }) => {
 
 test.describe("dark theme", () => {
   test.use({ colorScheme: "dark" });
-  for (const path of ["/", "/auth", `/book/${BOOK}`])
+  for (const path of ["/", "/auth", "/sobre", `/book/${BOOK}`])
     test(`${path} has no accessibility violations in dark mode`, async ({
       page,
     }) => {

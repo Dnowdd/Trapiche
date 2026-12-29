@@ -6,7 +6,7 @@ export default function LegalPage({
   children,
 }: {
   title: string;
-  updated: string;
+  updated?: string;
   children: ReactNode;
 }) {
   return (
@@ -18,9 +18,11 @@ export default function LegalPage({
         <h1 className="m-0 text-[32px] md:text-[40px] font-extrabold tracking-[-0.025em] text-(--ink) leading-[1.05]">
           {title}
         </h1>
-        <div className="mt-2 text-[13px] text-(--ink-4)">
-          Atualizado em {updated}
-        </div>
+        {updated && (
+          <div className="mt-2 text-[13px] text-(--ink-4)">
+            Atualizado em {updated}
+          </div>
+        )}
         <div className="mt-8 text-[16px] leading-[1.7] text-(--ink-2) [&_h2]:mt-9 [&_h2]:mb-2 [&_h2]:text-[18px] [&_h2]:font-bold [&_h2]:text-(--ink) [&_p]:my-3 [&_ul]:my-3 [&_ul]:pl-5 [&_ul]:list-disc [&_ol]:my-3 [&_ol]:pl-5 [&_ol]:list-decimal [&_li]:my-1 [&_a]:underline [&_a]:underline-offset-2">
           {children}
         </div>

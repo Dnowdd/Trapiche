@@ -79,3 +79,24 @@ test("the landing scenes advance alone, pause and play the chat", async ({
   await expect(page.getByText("Guardado em Quero ler")).toBeVisible();
   await expect(tab(/^Alguém/)).toHaveAttribute("aria-selected", "true");
 });
+
+test("the about page is indexable and linked from the footer and the sitemap", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/");
+  await page.locator("footer").getByRole("link", { name: "Sobre" }).click();
+  await expect(page).toHaveURL(/\/sobre$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "O que é o Trapiche" }),
+  ).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    "index, follow",
+  );
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    /\/sobre$/,
+  );
+  expect(await (await request.get("/sitemap.xml")).text()).toContain("/sobre<");
+});

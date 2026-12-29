@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { cn } from "@/lib/utils";
 import type { Metadata, Viewport } from "next";
-import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from "@/lib/seo";
 import { Bricolage_Grotesque, Libre_Franklin } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/shared/toast";
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
   ),
   title: {
-    default: "Trapiche — seu diário de leituras",
+    default: SITE_TITLE,
     template: "%s · Trapiche",
   },
   description: SITE_DESCRIPTION,
@@ -48,12 +48,12 @@ export const metadata: Metadata = {
     type: "website",
     siteName: SITE_NAME,
     locale: "pt_BR",
-    title: "Trapiche — seu diário de leituras",
+    title: SITE_TITLE,
     description: SITE_DESCRIPTION,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Trapiche — seu diário de leituras",
+    title: SITE_TITLE,
     description: SITE_DESCRIPTION,
   },
   appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: "default" },

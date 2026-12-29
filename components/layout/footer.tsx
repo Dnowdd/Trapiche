@@ -32,6 +32,13 @@ const Footer = () => {
         <nav className="flex flex-wrap gap-x-6 gap-y-3 text-[14px] font-medium text-(--ink-2)">
           <Link
             prefetch={false}
+            href="/sobre"
+            className="hover:underline underline-offset-[3px]"
+          >
+            Sobre
+          </Link>
+          <Link
+            prefetch={false}
             href="/#como-funciona"
             className="hover:underline underline-offset-[3px]"
           >

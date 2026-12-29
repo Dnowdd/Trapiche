@@ -5,6 +5,7 @@ export const SPLIT_PAGES = [
   "/publisher/:name",
   "/serie/:slug",
   "/citacao/:id",
+  "/sobre",
   "/termos",
   "/privacidade",
   "/excluir-conta",

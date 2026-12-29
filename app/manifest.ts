@@ -1,9 +1,9 @@
 import type { MetadataRoute } from "next";
-import { SITE_DESCRIPTION } from "@/lib/seo";
+import { SITE_DESCRIPTION, SITE_TITLE } from "@/lib/seo";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Trapiche — seu diário de leituras",
+    name: SITE_TITLE,
     short_name: "Trapiche",
     description: SITE_DESCRIPTION,
     lang: "pt-BR",

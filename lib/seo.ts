@@ -1,10 +1,12 @@
 import { createElement } from "react";
+import { SUPPORT_EMAIL } from "./contact";
 import { authorHref } from "./links";
 
 export const SITE_NAME = "Trapiche";
+export const SITE_TITLE = "Trapiche: diário de leituras e estante virtual";
 export const SITE_TAGLINE = "O porto seguro das suas leituras";
 export const SITE_DESCRIPTION =
-  "Diário de leituras em português: catalogue o que você lê, acompanhe o progresso, guarde citações, escreva resenhas e monte listas de livros.";
+  "O Trapiche é um diário de leituras gratuito: organize sua estante, acompanhe o progresso, guarde citações, escreva resenhas e monte listas de livros.";
 
 export function siteUrl(path = "") {
   const base = (
@@ -32,15 +34,21 @@ export function JsonLd({ data }: { data: Json | Json[] }) {
   });
 }
 
+const WEBSITE_ID = () => siteUrl("/#website");
+const ORGANIZATION_ID = () => siteUrl("/#organization");
+
 export function websiteJsonLd(): Json[] {
   return [
     {
       "@context": "https://schema.org",
       "@type": "WebSite",
+      "@id": WEBSITE_ID(),
       name: SITE_NAME,
+      alternateName: ["Trapiche Livros", "trapiche.app"],
       url: siteUrl("/"),
       inLanguage: "pt-BR",
       description: SITE_DESCRIPTION,
+      publisher: { "@id": ORGANIZATION_ID() },
       potentialAction: {
         "@type": "SearchAction",
         target: {
@@ -53,11 +61,45 @@ export function websiteJsonLd(): Json[] {
     {
       "@context": "https://schema.org",
       "@type": "Organization",
+      "@id": ORGANIZATION_ID(),
       name: SITE_NAME,
       url: siteUrl("/"),
+      logo: siteUrl("/icon"),
+      email: SUPPORT_EMAIL,
       slogan: SITE_TAGLINE,
+      description: SITE_DESCRIPTION,
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "@id": siteUrl("/#app"),
+      name: SITE_NAME,
+      url: siteUrl("/"),
+      applicationCategory: "LifestyleApplication",
+      operatingSystem: "Web",
+      inLanguage: "pt-BR",
+      isAccessibleForFree: true,
+      offers: { "@type": "Offer", price: 0, priceCurrency: "BRL" },
+      publisher: { "@id": ORGANIZATION_ID() },
     },
   ];
+}
+
+export function aboutJsonLd(page: {
+  name: string;
+  description: string;
+  path: string;
+}): Json {
+  return {
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    name: page.name,
+    description: page.description,
+    url: siteUrl(page.path),
+    inLanguage: "pt-BR",
+    isPartOf: { "@id": WEBSITE_ID() },
+    about: { "@id": ORGANIZATION_ID() },
+  };
 }
 
 export function breadcrumbJsonLd(items: { name: string; path?: string }[]) {
