@@ -118,3 +118,24 @@ export async function cachedValue<T>(
     throw err;
   }
 }
+
+export const RANKING_TTL = 60 * 60;
+
+// Nested unstable_cache calls skip the inner cache, so `load` must only query the database.
+// Keep ids and counts here and read the content fresh: edits, removals and privacy then apply at once.
+export async function cachedRanking<T>(
+  name: string,
+  key: string[],
+  load: () => Promise<T[]>,
+  ttl = RANKING_TTL,
+): Promise<T[]> {
+  const rows = await cachedValue(
+    ["ranking", name, ...key].join(":"),
+    async () => {
+      const found = await load();
+      return found.length ? found : null;
+    },
+    ttl,
+  );
+  return rows ?? [];
+}

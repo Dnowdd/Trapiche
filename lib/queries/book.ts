@@ -1,3 +1,4 @@
+import { cachedRanking } from "../api-cache";
 import { publicListWhere } from "../privacy";
 import { db } from "../db";
 import { fmtDuration, progressOf } from "../progress";
@@ -144,6 +145,27 @@ export type ReviewItem = Awaited<
   ReturnType<typeof getReviews>
 >["items"][number];
 
+async function rankAlsoRead(ids: string[]) {
+  const readers = await db.userBook.findMany({
+    where: { bookId: { in: ids }, status: { in: ACTIVE_STATUSES } },
+    select: { userId: true },
+    take: 500,
+  });
+  if (!readers.length) return [];
+  const groups = await db.userBook.groupBy({
+    by: ["bookId"],
+    where: {
+      userId: { in: readers.map((r) => r.userId) },
+      bookId: { notIn: ids },
+      status: { in: ACTIVE_STATUSES },
+    },
+    _count: { bookId: true },
+    orderBy: { _count: { bookId: "desc" } },
+    take: 10,
+  });
+  return groups.map((g) => g.bookId);
+}
+
 export async function relatedBooks(
   id: string,
   categories: string[],
@@ -151,29 +173,18 @@ export async function relatedBooks(
 ) {
   const { state, optional } = trackFailures();
   const ids = await editionIds(id);
-  const readers = await db.userBook.findMany({
-    where: { bookId: { in: ids }, status: { in: ACTIVE_STATUSES } },
-    select: { userId: true },
-    take: 500,
-  });
+  const alsoRead = await cachedRanking("also-read", [...ids].sort(), () =>
+    rankAlsoRead(ids),
+  );
   let books: BookSummary[] = [];
-  if (readers.length) {
-    const groups = await db.userBook.groupBy({
-      by: ["bookId"],
-      where: {
-        userId: { in: readers.map((r) => r.userId) },
-        bookId: { notIn: ids },
-        status: { in: ACTIVE_STATUSES },
-      },
-      _count: { bookId: true },
-      orderBy: { _count: { bookId: "desc" } },
-      take: 10,
-    });
+  if (alsoRead.length) {
     const rows = await db.book.findMany({
-      where: { id: { in: groups.map((g) => g.bookId) } },
+      where: { id: { in: alsoRead } },
       select: bookSummarySelect,
     });
-    books = groups.flatMap((g) => rows.find((r) => r.id === g.bookId) ?? []);
+    books = alsoRead.flatMap(
+      (bookId) => rows.find((r) => r.id === bookId) ?? [],
+    );
   }
   if (books.length < 10) {
     const queries: string[] = [];

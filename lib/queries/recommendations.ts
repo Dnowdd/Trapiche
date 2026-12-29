@@ -1,3 +1,4 @@
+import { cachedRanking } from "../api-cache";
 import { db } from "../db";
 import { bookSummarySelect, cleanAuthors, toCover } from "../books";
 import { cleanAuthor, workKey } from "../editions";
@@ -186,13 +187,31 @@ async function rankCandidates(userId: string, authors: string[], take: number) {
   `;
 }
 
+async function shelfVersion(userId: string) {
+  const summary = {
+    where: { userId },
+    _count: { _all: true },
+    _max: { updatedAt: true },
+  } as const;
+  const [books, reviews] = await Promise.all([
+    db.userBook.aggregate(summary),
+    db.review.aggregate(summary),
+  ]);
+  return [books, reviews].map(
+    (s) => `${s._count._all}@${s._max.updatedAt?.getTime() ?? 0}`,
+  );
+}
+
 export async function getRecommendations(
   userId: string,
   take = 8,
   { fallback = true } = {},
 ): Promise<Recommendation[]> {
-  const authors = await favoriteAuthors(userId);
-  const ranked = await rankCandidates(userId, authors, take * 2);
+  const ranked = await cachedRanking(
+    "recommendations",
+    [userId, String(take), ...(await shelfVersion(userId))],
+    async () => rankCandidates(userId, await favoriteAuthors(userId), take * 2),
+  );
   const rows = await db.book.findMany({
     where: { id: { in: ranked.map((r) => r.bookId) } },
     select: bookSummarySelect,
@@ -201,7 +220,7 @@ export async function getRecommendations(
   const reasonOf = new Map(ranked.map((r) => [r.bookId, r.reason]));
   const fresh = await dropOwned(
     userId,
-    ranked.map((r) => coverOf.get(r.bookId)!),
+    ranked.flatMap((r) => coverOf.get(r.bookId) ?? []),
   );
   const result = fresh
     .slice(0, take)

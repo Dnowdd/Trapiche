@@ -18,6 +18,7 @@ import {
   saveReview,
   toggleReviewLike,
 } from "../actions/reviews";
+import { cachedRanking } from "../api-cache";
 import { db } from "../db";
 import type { Prisma } from "../generated/prisma/client";
 import { publicListWhere } from "../privacy";
@@ -194,6 +195,36 @@ const POPULAR = [
   { updatedAt: "desc" },
 ] satisfies Prisma.ListOrderByWithRelationInput[];
 
+const COMMUNITY_POOL = 100;
+
+const community: Method = async (ctx) => {
+  const limit = ctx.params.limit(3, 30);
+  const where = {
+    ...publicListWhere,
+    items: { some: {} },
+    ownerId: { not: ctx.userId },
+  };
+  const ranked = await cachedRanking("community-lists", [], async () => {
+    const top = await db.list.findMany({
+      where: { ...publicListWhere, items: { some: {} } },
+      orderBy: POPULAR,
+      take: COMMUNITY_POOL,
+      select: { id: true },
+    });
+    return top.map((l) => l.id);
+  });
+  const visible = await db.list.findMany({
+    where: { ...where, id: { in: ranked } },
+    select: { id: true },
+  });
+  const allowed = new Set(visible.map((l) => l.id));
+  const ids = ranked.filter((id) => allowed.has(id)).slice(0, limit);
+  if (ids.length < limit)
+    return lists(ctx, { where, orderBy: POPULAR, take: limit });
+  const shown = await lists(ctx, { where: { id: { in: ids } } });
+  return shown.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+};
+
 const listsOf: Method = async (ctx) => {
   const owner = ctx.params.id("userId");
   const member = { members: { some: { userId: owner } } };
@@ -251,16 +282,7 @@ export const listMethods = {
     });
     return list ?? null;
   },
-  "lists.community": (ctx) =>
-    lists(ctx, {
-      where: {
-        ...publicListWhere,
-        items: { some: {} },
-        ownerId: { not: ctx.userId },
-      },
-      orderBy: POPULAR,
-      take: ctx.params.limit(3, 30),
-    }),
+  "lists.community": community,
   "lists.containing": async (ctx) =>
     lists(ctx, {
       where: {

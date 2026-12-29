@@ -1,4 +1,4 @@
-import { cacheLife } from "next/cache";
+import { cachedRanking } from "../api-cache";
 import { db } from "../db";
 import { bookSummarySelect, toCover } from "../books";
 import { dayOf, fmtDay } from "../dates";
@@ -10,26 +10,21 @@ export const HOME_POPULAR = 8;
 const POPULAR_SAMPLE = 5000;
 const POPULAR_MAX = 24;
 
-const POPULAR_MEMO_MS = 10 * 60_000;
-
-let popularMemo: {
-  until: number;
-  books: ReturnType<typeof queryPopular>;
-} | null = null;
-
 async function popularBooks() {
-  "use cache";
-  cacheLife("hours");
-  if (!popularMemo || popularMemo.until < Date.now()) {
-    const books = queryPopular();
-    popularMemo = { until: Date.now() + POPULAR_MEMO_MS, books };
-    books.catch(() => (popularMemo = null));
-  }
-  return popularMemo.books;
+  const top = await cachedRanking("popular", [], rankPopular);
+  const rows = await db.book.findMany({
+    where: { id: { in: top.map((t) => t.bookId) } },
+    select: bookSummarySelect,
+  });
+  const bookOf = new Map(rows.map((r) => [r.id, toCover(r)]));
+  return top.flatMap(({ bookId, readers }) => {
+    const book = bookOf.get(bookId);
+    return book ? [{ book, readers }] : [];
+  });
 }
 
-async function queryPopular() {
-  const top = await db.$queryRaw<{ bookId: string; readers: number }[]>`
+function rankPopular() {
+  return db.$queryRaw<{ bookId: string; readers: number }[]>`
     WITH entries AS (
       SELECT "userId", "bookId", "statusChangedAt"
       FROM "UserBook"
@@ -64,15 +59,6 @@ async function queryPopular() {
     FROM works w
     ORDER BY w."readers" DESC, w."latest" DESC
   `;
-  const rows = await db.book.findMany({
-    where: { id: { in: top.map((t) => t.bookId) } },
-    select: bookSummarySelect,
-  });
-  const bookOf = new Map(rows.map((r) => [r.id, toCover(r)]));
-  return top.map((t) => ({
-    book: bookOf.get(t.bookId)!,
-    readers: t.readers,
-  }));
 }
 
 export async function getHomePopular(limit = HOME_POPULAR) {
