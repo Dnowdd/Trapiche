@@ -63,7 +63,7 @@ function Drop({ books, cols }: { books: Book[]; cols: string }) {
   return (
     <div className={cn("mt-8 grid gap-x-3 gap-y-6", cols)}>
       {books.map((b, i) => (
-        <div key={b.id} className="shelf-board">
+        <div key={b.id}>
           <m.div
             initial={{ y: -70, opacity: 0, rotate: i % 2 ? 7 : -7 }}
             animate={{ y: 0, opacity: 1, rotate: 0 }}

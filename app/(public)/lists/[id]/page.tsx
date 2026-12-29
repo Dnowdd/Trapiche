@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import BookCover from "@/components/shared/book-cover";
 import CoverMorph from "@/components/shared/cover-morph";
-import { EmptyShelf, OnShelf, ShelfGrid } from "@/components/shared/shelf";
+import { EmptyShelf, LiftCover, ShelfGrid } from "@/components/shared/shelf";
 import { VISIBILITY_LABEL } from "@/components/lists/visibility";
 import { getListPage } from "@/lib/queries/lists";
 import { getViewerId } from "@/lib/session";
@@ -166,7 +166,7 @@ export default async function ListPage({ params }: Props) {
                   href={`/book/${it.book.id}`}
                   className="flex flex-col min-w-0"
                 >
-                  <OnShelf>
+                  <LiftCover>
                     <CoverMorph id={it.book.id}>
                       <BookCover
                         book={it.book}
@@ -174,7 +174,7 @@ export default async function ListPage({ params }: Props) {
                         style={{ width: "100%", aspectRatio: "2/3" }}
                       />
                     </CoverMorph>
-                  </OnShelf>
+                  </LiftCover>
                   <div className="text-[14px] font-semibold text-(--ink-2) tracking-[-0.005em] leading-tight">
                     {it.book.title}
                   </div>

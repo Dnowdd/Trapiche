@@ -12,7 +12,7 @@ export function ShelfGrid({
   return (
     <div
       className={cn(
-        "shelf-grid -mx-2.25 -mt-2 px-2.25 pt-2 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-x-3 sm:gap-x-4.5 gap-y-8 sm:gap-y-10",
+        "grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-x-3 sm:gap-x-4.5 gap-y-8 sm:gap-y-10",
         className,
       )}
     >
@@ -21,14 +21,10 @@ export function ShelfGrid({
   );
 }
 
-export function OnShelf({ children }: { children: ReactNode }) {
+export function LiftCover({ children }: { children: ReactNode }) {
   return (
-    <div className="shelf-board mb-5">
-      <div>
-        <div className="relative transition-transform duration-200 ease-out group-hover:-translate-y-1.5">
-          {children}
-        </div>
-      </div>
+    <div className="mb-3 transition-transform duration-200 ease-out group-hover:-translate-y-1.5">
+      {children}
     </div>
   );
 }

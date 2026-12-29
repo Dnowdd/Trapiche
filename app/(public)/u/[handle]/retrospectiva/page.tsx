@@ -18,7 +18,7 @@ import RetroStory, {
   type RetroShare,
   type Scene,
 } from "./_components/retro-story";
-import { OnShelf, ShelfGrid } from "@/components/shared/shelf";
+import { LiftCover, ShelfGrid } from "@/components/shared/shelf";
 import Voyage from "@/components/shared/voyage";
 import RetroCharts from "./_components/retro-charts";
 import { getGoal } from "@/lib/queries/stats";
@@ -519,14 +519,14 @@ export default async function RetrospectivePage({
                       href={`/book/${b.id}`}
                       className="group flex flex-col min-w-0"
                     >
-                      <OnShelf>
+                      <LiftCover>
                         <BookCover
                           book={b}
                           size="sm"
                           sizes="(max-width: 640px) 30vw, 200px"
                           style={{ width: "100%", aspectRatio: "2/3" }}
                         />
-                      </OnShelf>
+                      </LiftCover>
                       <div className="text-[14px] font-semibold text-(--ink-2) leading-tight line-clamp-2">
                         {b.title}
                       </div>

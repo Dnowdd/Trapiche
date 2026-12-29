@@ -4,7 +4,7 @@ import Link from "next/link";
 import Chips from "@/components/shared/chips";
 import BookCover from "@/components/shared/book-cover";
 import CoverMorph from "@/components/shared/cover-morph";
-import { EmptyShelf, OnShelf, ShelfGrid } from "@/components/shared/shelf";
+import { EmptyShelf, LiftCover, ShelfGrid } from "@/components/shared/shelf";
 import type { LikesPage } from "@/lib/queries/profile";
 import Pager from "./pager";
 import { useFilters } from "./use-filters";
@@ -59,7 +59,7 @@ export default function CurtidasTab({
               className="group flex flex-col min-w-0"
               key={it.book.id}
             >
-              <OnShelf>
+              <LiftCover>
                 <CoverMorph id={it.book.id}>
                   <BookCover
                     book={it.book}
@@ -67,7 +67,7 @@ export default function CurtidasTab({
                     style={{ width: "100%", aspectRatio: "2/3" }}
                   />
                 </CoverMorph>
-              </OnShelf>
+              </LiftCover>
               <div className="text-[14px] font-semibold text-(--ink-2) leading-tight line-clamp-2">
                 {it.book.title}
               </div>

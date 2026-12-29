@@ -5,7 +5,7 @@ import Link from "next/link";
 import Chips from "@/components/shared/chips";
 import BookCover from "@/components/shared/book-cover";
 import CoverMorph from "@/components/shared/cover-morph";
-import { EmptyShelf, OnShelf, ShelfGrid } from "@/components/shared/shelf";
+import { EmptyShelf, LiftCover, ShelfGrid } from "@/components/shared/shelf";
 import { useAction } from "@/components/reading/use-action";
 import { toast } from "@/components/shared/toast";
 import { returnToPile } from "@/lib/actions/shelf";
@@ -112,7 +112,7 @@ function CoverTile({ it, withStatus }: { it: Item; withStatus?: boolean }) {
       href={`/book/${it.book.id}`}
       className="group flex flex-col min-w-0"
     >
-      <OnShelf>
+      <LiftCover>
         <CoverMorph id={it.book.id}>
           <BookCover
             book={it.book}
@@ -133,7 +133,7 @@ function CoverTile({ it, withStatus }: { it: Item; withStatus?: boolean }) {
             />
           </div>
         )}
-      </OnShelf>
+      </LiftCover>
       <div>
         <div className="text-[14px] font-semibold text-(--ink-2) tracking-[-0.005em] leading-tight line-clamp-2">
           {it.book.title}

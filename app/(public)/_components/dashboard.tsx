@@ -128,7 +128,7 @@ export default function Dashboard({ data }: { data: Data }) {
                   </Link>
                 </div>
               </div>
-              <div className="shelf-board grid grid-cols-3 sm:grid-cols-6 gap-x-3 sm:gap-x-4 gap-y-6">
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-x-3 sm:gap-x-4 gap-y-6">
                 {data.pile.map(({ book }) => (
                   <Link
                     prefetch={false}

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import BookCover from "@/components/shared/book-cover";
 import CoverMorph from "@/components/shared/cover-morph";
-import { OnShelf, ShelfGrid } from "@/components/shared/shelf";
+import { LiftCover, ShelfGrid } from "@/components/shared/shelf";
 import type { PersonWork } from "@/lib/queries/people";
 
 export default function WorksGrid({
@@ -20,7 +20,7 @@ export default function WorksGrid({
           key={cover.id}
           className="group flex flex-col min-w-0"
         >
-          <OnShelf>
+          <LiftCover>
             <CoverMorph id={cover.id}>
               <BookCover
                 book={cover}
@@ -29,7 +29,7 @@ export default function WorksGrid({
                 style={{ width: "100%", aspectRatio: "2/3" }}
               />
             </CoverMorph>
-          </OnShelf>
+          </LiftCover>
           <div className="text-[14px] font-semibold text-(--ink-2) leading-tight line-clamp-2">
             {cover.title}
           </div>
