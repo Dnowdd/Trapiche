@@ -7,6 +7,7 @@
   },
   "scripts": {
     "dev": "NODE_OPTIONS='--dns-result-order=ipv4first --no-network-family-autoselection' next dev",
+    "dev:app": "scripts/dev-app.sh",
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
