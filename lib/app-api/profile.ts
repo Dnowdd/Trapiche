@@ -6,12 +6,14 @@ import {
   updateProfile,
   uploadAvatar,
 } from "../actions/profile";
+import { blockUser, unblockUser } from "../actions/blocks";
 import { setReadingGoal } from "../actions/goals";
 import { DAILY_MESSAGE_LIMIT, assistantEnabled } from "../assistant/config";
 import { categoryLabels } from "../categories";
 import { today } from "../dates";
 import { cleanAuthor } from "../editions";
 import { ApiError } from "../api/http";
+import { getBlockedUsers, hasBlocked, isBlocked } from "../blocks";
 import { db } from "../db";
 import { privacySelect } from "../privacy";
 import { visibleListsWhere } from "../queries/lists";
@@ -23,7 +25,7 @@ import {
   periodReadings,
   periodSessions,
 } from "../queries/stats";
-import { canSee, iso, type Method } from "./context";
+import { canSee, iso, type CallContext, type Method } from "./context";
 import { unreadNotifications } from "./inbox";
 
 const EMPTY_COUNTS = {
@@ -70,22 +72,33 @@ const me: Method = async ({ userId, out }) => {
   };
 };
 
-const byId: Method = async ({ params, out }) => {
-  const id = params.id("userId");
+async function reader({ userId, out }: CallContext, id: string | undefined) {
+  if (!id) return null;
+  if (await hasBlocked(userId, id)) return out.blockedUser(id);
+  return (await isBlocked(userId, id)) ? null : out.user(id);
+}
+
+const byId: Method = async (ctx) => {
   const user = await db.user.findFirst({
-    where: { id, suspendedAt: null },
+    where: { id: ctx.params.id("userId"), suspendedAt: null },
     select: { id: true },
   });
-  return user && out.user(user.id);
+  return reader(ctx, user?.id);
 };
 
-const byHandle: Method = async ({ params, out }) => {
-  const handle = await findHandle(params.id("handle"));
+const byHandle: Method = async (ctx) => {
+  const handle = await findHandle(ctx.params.id("handle"), ctx.userId);
   const user = handle
     ? await db.user.findUnique({ where: { handle }, select: { id: true } })
     : null;
-  return user && out.user(user.id);
+  return reader(ctx, user?.id);
 };
+
+const blocked: Method = async ({ userId, out }) =>
+  (await getBlockedUsers(userId)).map((b) => ({
+    userId: out.blockedUser(b.blocked.id),
+    createdAt: iso(b.createdAt),
+  }));
 
 const firstSteps: Method = async ({ userId }) => {
   const year = today().getUTCFullYear();
@@ -287,6 +300,10 @@ export const profileMethods = {
     act(() => deleteAccount(params.requiredText("handle"))),
   "users.byId": byId,
   "users.byHandle": byHandle,
+  "users.block": ({ params, act }) => act(() => blockUser(params.id("userId"))),
+  "users.unblock": ({ params, act }) =>
+    act(() => unblockUser(params.id("userId"))),
+  "users.blocked": blocked,
   "users.goal": goal,
   "users.activity": activity,
   "users.statusCounts": statusCounts,

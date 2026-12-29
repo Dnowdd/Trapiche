@@ -1,3 +1,4 @@
+import { unblocked } from "../blocks";
 import { db } from "../db";
 import { bookSummarySelect, toCover } from "../books";
 import { dayOf, fmtDay } from "../dates";
@@ -42,6 +43,13 @@ export async function getBookQuotes(
   take = 6,
 ) {
   const ids = await editionIds(bookId);
+  const fromOthers = {
+    bookId: { in: ids },
+    private: false,
+    hiddenAt: null,
+    user: unblocked(viewerId),
+    ...(viewerId ? { userId: { not: viewerId } } : {}),
+  };
   const [mine, community, total] = await Promise.all([
     viewerId
       ? db.quote.findMany({
@@ -51,23 +59,13 @@ export async function getBookQuotes(
         })
       : Promise.resolve([]),
     db.quote.findMany({
-      where: {
-        bookId: { in: ids },
-        private: false,
-        hiddenAt: null,
-        ...(viewerId ? { userId: { not: viewerId } } : {}),
-      },
+      where: fromOthers,
       orderBy: { createdAt: "desc" },
       take,
       include: quoteInclude,
     }),
     db.quote.count({
-      where: {
-        bookId: { in: ids },
-        private: false,
-        hiddenAt: null,
-        ...(viewerId ? { userId: { not: viewerId } } : {}),
-      },
+      where: fromOthers,
     }),
   ]);
   return {
@@ -117,7 +115,12 @@ export async function getQuotesPage(
 ) {
   const ids = await editionIds(bookId);
   const per = 30;
-  const where = { bookId: { in: ids }, private: false, hiddenAt: null };
+  const where = {
+    bookId: { in: ids },
+    private: false,
+    hiddenAt: null,
+    user: unblocked(viewerId),
+  };
   const [rows, total] = await Promise.all([
     db.quote.findMany({
       where,
@@ -133,6 +136,13 @@ export async function getQuotesPage(
     total,
     pages: Math.max(1, Math.ceil(total / per)),
   };
+}
+
+export async function canSeeQuote(id: string, viewerId: string) {
+  const visible = await db.quote.count({
+    where: { id, user: unblocked(viewerId) },
+  });
+  return visible > 0;
 }
 
 export async function getPublicQuote(id: string) {

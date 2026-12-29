@@ -19,6 +19,7 @@ import {
   toggleReviewLike,
 } from "../actions/reviews";
 import { cachedRanking } from "../api-cache";
+import { blockedAmong, unblocked } from "../blocks";
 import { db } from "../db";
 import type { Prisma } from "../generated/prisma/client";
 import { publicListWhere } from "../privacy";
@@ -33,7 +34,7 @@ const reviewInclude = (viewerId: string) =>
     _count: { select: { likes: true } },
     likes: { where: { userId: viewerId }, select: { userId: true } },
     comments: {
-      where: { hiddenAt: null },
+      where: { hiddenAt: null, user: unblocked(viewerId) },
       orderBy: { createdAt: "asc" },
       take: 100,
       select: { id: true, userId: true, text: true, createdAt: true },
@@ -96,6 +97,7 @@ export const reviewMethods = {
         text: { not: null },
         hiddenAt: null,
         userId: { not: ctx.userId },
+        user: unblocked(ctx.userId),
       },
       orderBy: [{ likes: { _count: "desc" } }, { createdAt: "desc" }],
       take: ctx.params.limit(100),
@@ -111,7 +113,11 @@ export const reviewMethods = {
   },
   "reviews.latest": (ctx) =>
     reviews(ctx, {
-      where: { text: { not: null }, hiddenAt: null },
+      where: {
+        text: { not: null },
+        hiddenAt: null,
+        user: unblocked(ctx.userId),
+      },
       orderBy: { createdAt: "desc" },
       take: ctx.params.limit(6, 30),
     }),
@@ -162,14 +168,20 @@ type ListRow = Prisma.ListGetPayload<{
   include: ReturnType<typeof listInclude>;
 }>;
 
-function shapeList(l: ListRow, { userId, out }: CallContext) {
+function shapeList(
+  l: ListRow,
+  { userId, out }: CallContext,
+  blocked: Set<string>,
+) {
   return {
     id: l.id,
     title: l.title,
     note: l.note,
     visibility: l.visibility,
     ownerId: out.user(l.ownerId),
-    members: l.members.map((m) => ({ id: out.user(m.userId), role: m.role })),
+    members: l.members
+      .filter((m) => !blocked.has(m.userId))
+      .map((m) => ({ id: out.user(m.userId), role: m.role })),
     bookIds: l.items.map((i) => out.book(i.bookId)),
     followers: l._count.followers,
     followedByMe: l.followers.length > 0,
@@ -187,7 +199,11 @@ async function lists(
     ...query,
     include: listInclude(ctx.userId),
   });
-  return rows.map((l) => shapeList(l, ctx));
+  const blocked = await blockedAmong(
+    ctx.userId,
+    rows.flatMap((l) => l.members.map((m) => m.userId)),
+  );
+  return rows.map((l) => shapeList(l, ctx, blocked));
 }
 
 const POPULAR = [
@@ -203,6 +219,7 @@ const community: Method = async (ctx) => {
     ...publicListWhere,
     items: { some: {} },
     ownerId: { not: ctx.userId },
+    owner: unblocked(ctx.userId),
   };
   const ranked = await cachedRanking("community-lists", [], async () => {
     const top = await db.list.findMany({
@@ -231,6 +248,7 @@ const listsOf: Method = async (ctx) => {
   if (owner === ctx.userId)
     return lists(ctx, {
       where: {
+        owner: unblocked(owner),
         OR: [
           member,
           { followers: { some: { userId: owner } }, ...publicListWhere },
@@ -287,6 +305,7 @@ export const listMethods = {
     lists(ctx, {
       where: {
         ...publicListWhere,
+        owner: unblocked(ctx.userId),
         items: {
           some: { bookId: { in: await editionIds(ctx.params.id("bookId")) } },
         },
@@ -296,7 +315,10 @@ export const listMethods = {
     }),
   "lists.editable": (ctx) =>
     lists(ctx, {
-      where: { members: { some: { userId: ctx.userId } } },
+      where: {
+        owner: unblocked(ctx.userId),
+        members: { some: { userId: ctx.userId } },
+      },
       orderBy: { updatedAt: "desc" },
     }),
   "lists.create": (ctx) => ctx.act(() => createList(listInput(ctx))),
@@ -337,6 +359,7 @@ const quoteInput = ({ params }: CallContext) => ({
 });
 
 const visibleTo = (userId: string): Prisma.QuoteWhereInput => ({
+  user: unblocked(userId),
   OR: [{ userId }, { private: false, hiddenAt: null }],
 });
 
@@ -354,6 +377,7 @@ export const quoteMethods = {
           private: false,
           hiddenAt: null,
           userId: { not: ctx.userId },
+          user: unblocked(ctx.userId),
         },
         orderBy: { createdAt: "desc" },
         take: 100,

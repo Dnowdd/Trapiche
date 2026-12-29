@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import Avatar from "@/components/shared/avatar";
 import { Button, FormError } from "@/components/shared/form";
 import Switch from "@/components/shared/switch";
 import { toast } from "@/components/shared/toast";
 import { useAction } from "@/components/reading/use-action";
 import { updatePrivacy, type PrivacyInput } from "@/lib/actions/profile";
+import type { ProfileData } from "@/lib/queries/profile";
 import { cn } from "@/lib/utils";
+import UnblockButton from "./unblock-button";
 import { SettingsFooter, settingsForm, settingsTitle } from "./settings-layout";
 
 const OPTIONS = [
@@ -82,10 +85,12 @@ const SECTIONS = [
 export default function PrivacySettings({
   initial,
   handle,
+  blocked,
   onDone,
 }: {
   initial: PrivacyInput;
   handle: string;
+  blocked: ProfileData["blocked"];
   onDone: () => void;
 }) {
   const [value, setValue] = useState<PrivacyInput>(initial);
@@ -209,6 +214,36 @@ export default function PrivacySettings({
           onChange={(v) => set("searchIndexing", v)}
         />
       </div>
+
+      <h3 className={cn(settingsTitle, "mt-8")}>Pessoas bloqueadas</h3>
+      {blocked.length === 0 ? (
+        <p className="m-0 mt-1 text-[13px] leading-normal text-(--ink-4)">
+          Você não bloqueou ninguém. Para bloquear, use o botão no perfil ou o
+          menu de uma resenha ou comentário.
+        </p>
+      ) : (
+        <ul className="m-0 mt-1 p-0 list-none divide-y divide-(--rule)">
+          {blocked.map((b) => (
+            <li key={b.id} className="flex items-center gap-3 py-3">
+              <Avatar name={b.name} image={b.image} size={36} />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[14px] font-semibold text-(--ink-2)">
+                  {b.name}
+                </div>
+                <div className="truncate text-[12px] text-(--ink-4)">
+                  @{b.handle}
+                </div>
+                <div className="text-[12px] text-(--ink-4)">{b.since}</div>
+              </div>
+              <UnblockButton
+                id={b.id}
+                handle={b.handle}
+                className="h-9 px-3.5 text-[13px]"
+              />
+            </li>
+          ))}
+        </ul>
+      )}
 
       <div className="mt-5 rounded-[14px] bg-[rgba(var(--ink-rgb),0.05)] px-4 py-3 text-[13px] leading-normal text-(--ink-3)">
         Mesmo com o perfil fechado, suas resenhas, seus comentários e suas

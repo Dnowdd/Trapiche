@@ -1,16 +1,17 @@
 import { act } from "@/lib/api/http";
 import { str } from "@/lib/api/write";
 import { addBookToList } from "@/lib/actions/lists";
+import { blockedAmong } from "@/lib/blocks";
 import { db } from "@/lib/db";
 import { ApiError, apiRoute, pageParams, paginated } from "@/lib/api/http";
-import { visibleTo } from "@/lib/api/lists";
+import { visibleListsWhere } from "@/lib/queries/lists";
 import { apiBook, apiBookSelect, iso } from "@/lib/api/serialize";
 
 export const GET = apiRoute<{ id: string }>(
   async ({ userId, params }, { id }) => {
     const page = pageParams(params);
     const list = await db.list.findFirst({
-      where: { id, ...visibleTo(userId) },
+      where: { id, ...visibleListsWhere(userId) },
       select: { id: true },
     });
     if (!list) throw new ApiError(404, "not_found", "Lista não encontrada.");
@@ -22,16 +23,21 @@ export const GET = apiRoute<{ id: string }>(
         take: page.take,
         select: {
           createdAt: true,
-          addedBy: { select: { handle: true } },
+          addedBy: { select: { id: true, handle: true } },
           book: { select: apiBookSelect },
         },
       }),
       db.listItem.count({ where: { listId: id } }),
     ]);
+    const blocked = await blockedAmong(
+      userId,
+      rows.flatMap((r) => r.addedBy?.id ?? []),
+    );
     return paginated(
       rows.map((r) => ({
         addedAt: iso(r.createdAt),
-        addedBy: r.addedBy?.handle ?? null,
+        addedBy:
+          r.addedBy && !blocked.has(r.addedBy.id) ? r.addedBy.handle : null,
         book: apiBook(r.book),
       })),
       total,

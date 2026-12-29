@@ -5,6 +5,7 @@ import {
   setTicketClosed,
 } from "../actions/support";
 import { ApiError } from "../api/http";
+import { visibleNotices } from "../blocks";
 import { db } from "../db";
 import type { Prisma } from "../generated/prisma/client";
 import {
@@ -17,7 +18,7 @@ import { iso, type CallContext, type Method } from "./context";
 
 // The app has no staff area, so staff notices would lead nowhere.
 const inApp = (userId: string): Prisma.NotificationWhereInput => ({
-  userId,
+  ...visibleNotices(userId),
   kind: { not: "SUPPORT_MESSAGE" },
 });
 

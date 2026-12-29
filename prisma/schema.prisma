@@ -68,6 +68,20 @@ model User {
   loans            Loan[]
   assistantThreads AssistantThread[]
   assistantUsage   AssistantUsage[]
+  blocksMade       UserBlock[]       @relation("BlocksMade")
+  blocksReceived   UserBlock[]       @relation("BlocksReceived")
+}
+
+model UserBlock {
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  blocker User @relation("BlocksMade", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("BlocksReceived", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
 }
 
 enum ProfileVisibility {
@@ -478,6 +492,7 @@ enum ReportStatus {
   OPEN
   HIDDEN
   DISMISSED
+  RESOLVED
 }
 
 model Report {
@@ -492,6 +507,10 @@ model Report {
   status     ReportStatus @default(OPEN)
   createdAt  DateTime     @default(now())
   resolvedAt DateTime?
+
+  assistantMessageId String?
+  assistantQuestion  String?
+  assistantAnswer    String?
 
   reporter User?          @relation("ReportsMade", fields: [reporterId], references: [id], onDelete: SetNull)
   review   Review?        @relation(fields: [reviewId], references: [id], onDelete: Cascade)

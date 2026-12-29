@@ -2,6 +2,7 @@
 
 import { revalidate } from "../revalidate";
 import { expireBooks, expireList, expireListBooks } from "../cache-tags";
+import { hasBlocked, isBlocked } from "../blocks";
 import { db } from "../db";
 import { ensureBook } from "../books";
 import { fail, throttle, withUser } from "./result";
@@ -35,7 +36,11 @@ async function membership(listId: string, userId: string) {
     include: { members: { where: { userId } } },
   });
   const member = list?.members[0] ?? null;
-  if (!list || (!member && (list.visibility !== "PUBLIC" || list.hiddenAt)))
+  if (
+    !list ||
+    (!member && (list.visibility !== "PUBLIC" || list.hiddenAt)) ||
+    (await isBlocked(userId, list.ownerId))
+  )
     fail("Essa lista não existe mais.", "not_found");
   return { list, member };
 }
@@ -213,7 +218,10 @@ export async function addCollaborator(listId: string, handle: string) {
       where: { handle: clean },
       select: { id: true },
     });
-    if (!user) fail(`Não encontramos ninguém com o usuário @${clean}.`);
+    if (user && (await hasBlocked(userId, user.id)))
+      fail(`Você bloqueou @${clean}. Desbloqueie para convidar.`);
+    if (!user || (await isBlocked(userId, user.id)))
+      fail(`Não encontramos ninguém com o usuário @${clean}.`);
     if (user.id === userId) fail("Você já é dono dessa lista.");
     const [added] = await db.$transaction([
       db.listMember.createMany({

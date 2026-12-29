@@ -1,3 +1,4 @@
+import { visibleNotices } from "../blocks";
 import { db } from "../db";
 import { fmtAgo } from "../dates";
 import { initialsOf } from "./book";
@@ -5,7 +6,7 @@ import { initialsOf } from "./book";
 export async function getNotifications(userId: string, take = 30) {
   const [rows, unread] = await Promise.all([
     db.notification.findMany({
-      where: { userId },
+      where: visibleNotices(userId),
       orderBy: { createdAt: "desc" },
       take,
       include: {
@@ -29,7 +30,9 @@ export async function getNotifications(userId: string, take = 30) {
         },
       },
     }),
-    db.notification.count({ where: { userId, readAt: null } }),
+    db.notification.count({
+      where: { ...visibleNotices(userId), readAt: null },
+    }),
   ]);
   return {
     unread,

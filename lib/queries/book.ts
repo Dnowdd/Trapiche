@@ -1,4 +1,5 @@
 import { cachedRanking } from "../api-cache";
+import { unblocked } from "../blocks";
 import { publicListWhere } from "../privacy";
 import { db } from "../db";
 import { fmtDuration, progressOf } from "../progress";
@@ -94,6 +95,7 @@ export async function getReviews(
     bookId: { in: ids },
     text: { not: null },
     hiddenAt: null,
+    user: unblocked(viewerId),
     ...(opts.excludeViewer && viewerId ? { NOT: { userId: viewerId } } : {}),
   };
   const [rows, total] = await Promise.all([
@@ -121,6 +123,7 @@ export async function getReviews(
     total,
     items: rows.map((r) => ({
       id: r.id,
+      userId: r.userId,
       user: r.user.name,
       handle: r.user.handle,
       initials: initialsOf(r.user.name),
@@ -570,6 +573,7 @@ export async function getBookPage(id: string, viewerId: string | null) {
       where: {
         ...publicListWhere,
         items: { some: { bookId: { in: ids } } },
+        owner: unblocked(viewerId),
         ...(viewerId ? { members: { none: { userId: viewerId } } } : {}),
       },
       orderBy: [{ followers: { _count: "desc" } }, { updatedAt: "desc" }],
@@ -615,6 +619,7 @@ export async function getBookPage(id: string, viewerId: string | null) {
         where: {
           ...publicListWhere,
           items: { some: { bookId: { in: ids } } },
+          owner: unblocked(viewerId),
           members: { none: { userId: viewerId } },
         },
       })

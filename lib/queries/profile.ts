@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { getBlockedUsers, hasBlocked, isBlocked, unblocked } from "../blocks";
 import { db } from "../db";
 import { bookSummarySelect, toCover } from "../books";
 import { normalize } from "../editions";
@@ -23,7 +24,7 @@ import {
 import { initialsOf } from "./book";
 import { ratingsByWork, workOf } from "./ratings";
 import { finishedCount } from "./stats";
-import { byLine } from "./lists";
+import { byLine, visibleListsWhere } from "./lists";
 import {
   privacySelect,
   profileAccess,
@@ -74,17 +75,9 @@ function listsWhereForProfile(
   viewerId: string | null,
 ): Prisma.ListWhereInput {
   const memberOfProfile = { members: { some: { userId } } };
-  if (viewerId === userId) return memberOfProfile;
-  return {
-    AND: [
-      memberOfProfile,
-      viewerId
-        ? {
-            OR: [publicListWhere, { members: { some: { userId: viewerId } } }],
-          }
-        : publicListWhere,
-    ],
-  };
+  if (viewerId === userId)
+    return { ...memberOfProfile, owner: unblocked(viewerId) };
+  return { AND: [memberOfProfile, visibleListsWhere(viewerId)] };
 }
 
 const profileUser = cache((handle: string) =>
@@ -107,21 +100,25 @@ const profileUser = cache((handle: string) =>
   }),
 );
 
-export async function findHandle(handle: string) {
+export async function findHandle(handle: string, viewerId: string | null) {
   if (handle.length > MAX_HANDLE_LENGTH) return null;
   const wanted = handle.toLowerCase();
-  const [match] = await db.$queryRaw<{ handle: string }[]>`
-    SELECT "handle" FROM "User"
+  const [match] = await db.$queryRaw<{ id: string; handle: string }[]>`
+    SELECT "id", "handle" FROM "User"
     WHERE lower("handle") = ${wanted} AND "suspendedAt" IS NULL
     ORDER BY ("handle" = ${wanted}) DESC, "createdAt"
     LIMIT 1
   `;
-  return match?.handle ?? null;
+  if (!match) return null;
+  const hidden =
+    (await isBlocked(viewerId, match.id)) &&
+    !(await hasBlocked(viewerId!, match.id));
+  return hidden ? null : match.handle;
 }
 
-export async function getProfileCard(handle: string) {
+export async function getProfileCard(handle: string, viewerId: string | null) {
   const user = await profileUser(handle);
-  if (!user) return null;
+  if (!user || (await isBlocked(viewerId, user.id))) return null;
   const access = profileAccess(user, false, false);
   const bio = access.canView ? user.bio : null;
   return {
@@ -141,7 +138,7 @@ export async function getProfileCard(handle: string) {
 
 export async function getProfile(handle: string, viewerId: string | null) {
   const user = await profileUser(handle);
-  if (!user) return null;
+  if (!user || (await isBlocked(viewerId, user.id))) return null;
   const userId = user.id;
   const isOwner = viewerId === userId;
   const access = profileAccess(user, isOwner, viewerId != null);
@@ -174,6 +171,12 @@ export async function getProfile(handle: string, viewerId: string | null) {
     account: isOwner
       ? { email: user.email, emailVerified: user.emailVerified }
       : null,
+    blocked: isOwner
+      ? (await getBlockedUsers(userId)).map((b) => ({
+          ...b.blocked,
+          since: `Desde ${fmtDay(dayOf(b.createdAt))}`,
+        }))
+      : [],
     visibility: user.profileVisibility,
     access,
     isOwner,
@@ -250,6 +253,17 @@ export async function getProfile(handle: string, viewerId: string | null) {
       const section = TAB_SECTION[t];
       return !section || sec[section];
     }),
+  };
+}
+
+export async function getBlockedProfile(handle: string, viewerId: string) {
+  const user = await profileUser(handle);
+  if (!user || !(await hasBlocked(viewerId, user.id))) return null;
+  return {
+    id: user.id,
+    name: user.name,
+    handle: user.handle,
+    image: user.image,
   };
 }
 
@@ -962,7 +976,11 @@ export async function getListas(userId: string, viewerId: string | null) {
     }),
     viewerId === userId
       ? db.list.findMany({
-          where: { followers: { some: { userId } }, ...publicListWhere },
+          where: {
+            followers: { some: { userId } },
+            owner: unblocked(userId),
+            ...publicListWhere,
+          },
           orderBy: { updatedAt: "desc" },
           include: listCard,
         })

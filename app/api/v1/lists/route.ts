@@ -1,3 +1,4 @@
+import { unblocked } from "@/lib/blocks";
 import { db } from "@/lib/db";
 import {
   act,
@@ -17,6 +18,7 @@ export const GET = apiRoute(async ({ userId, params }) => {
   const page = pageParams(params);
   const visibility = enumParam(params, "visibility", VISIBILITY);
   const where: Prisma.ListWhereInput = {
+    owner: unblocked(userId),
     members: { some: { userId } },
     ...(visibility ? { visibility: { in: visibility } } : {}),
   };

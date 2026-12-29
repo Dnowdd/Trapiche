@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { getViewerId } from "@/lib/session";
 import {
   findHandle,
+  getBlockedProfile,
   getDiario,
   getInicio,
   getLikesPage,
@@ -37,6 +38,7 @@ import { getUserTags } from "@/lib/queries/tags";
 import { getChallenges, type ChallengeItem } from "@/lib/queries/challenges";
 import { tierOf, TIERS, trophyOf } from "@/lib/challenges";
 import { TabSkeleton } from "./_components/skeletons";
+import BlockedProfile from "./_components/blocked-profile";
 import PrivateProfile from "./_components/private-profile";
 import VisitorPreviewBar from "./_components/visitor-preview-bar";
 
@@ -63,7 +65,7 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { handle } = await params;
-  const card = await getProfileCard(handle);
+  const card = await getProfileCard(handle, await getViewerId());
   if (!card) return {};
   const title = `${card.name} (@${card.handle})`;
   const description = cardDescription(card);
@@ -93,6 +95,9 @@ function cardDescription(
     ? `${card.name} já leu ${card.read} ${card.read === 1 ? "livro" : "livros"}. Veja a estante, as resenhas e as listas no Trapiche.`
     : `Leituras, resenhas e listas de ${card.name} no Trapiche.`;
 }
+
+const shell =
+  "bg-(--cream) rounded-[22px] md:rounded-[30px] border-8 md:border-15 border-(--yellow) mx-2 md:mx-3.75 overflow-hidden";
 
 const MAX_PAGE = 10_000;
 
@@ -298,7 +303,17 @@ export default async function ProfilePage({ params, searchParams }: Props) {
   const realViewerId = await getViewerId();
   const own = await getProfile(handle, realViewerId);
   if (!own) {
-    const match = await findHandle(handle);
+    const match = await findHandle(handle, realViewerId);
+    const blocked =
+      match === handle &&
+      realViewerId &&
+      (await getBlockedProfile(handle, realViewerId));
+    if (blocked)
+      return (
+        <div data-responsive className={shell}>
+          <BlockedProfile user={blocked} />
+        </div>
+      );
     if (!match || match === handle) notFound();
     const query = new URLSearchParams(
       Object.entries(sp).filter((e): e is [string, string] => {
@@ -310,9 +325,6 @@ export default async function ProfilePage({ params, searchParams }: Props) {
   const preview = own.isOwner && sp.visitante === "1";
   const viewerId = preview ? null : realViewerId;
   const profile = preview ? (await getProfile(handle, null))! : own;
-
-  const shell =
-    "bg-(--cream) rounded-[22px] md:rounded-[30px] border-8 md:border-15 border-(--yellow) mx-2 md:mx-3.75 overflow-hidden";
 
   if (!profile.access.canView || !profile.counts)
     return (

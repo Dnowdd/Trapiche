@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { blockedAmong, unblocked } from "../blocks";
 import { db } from "../db";
 import { bookSummarySelect, toCover } from "../books";
 import { fmtAgo } from "../dates";
@@ -11,6 +12,7 @@ export function visibleListsWhere(
 ): Prisma.ListWhereInput {
   if (!viewerId) return publicListWhere;
   return {
+    owner: unblocked(viewerId),
     OR: [publicListWhere, { members: { some: { userId: viewerId } } }],
   };
 }
@@ -43,7 +45,7 @@ export const getListPage = cache(async function getListPage(
         orderBy: { createdAt: "desc" },
         include: {
           book: { select: bookSummarySelect },
-          addedBy: { select: { name: true, handle: true } },
+          addedBy: { select: { id: true, name: true } },
         },
       },
     },
@@ -53,13 +55,17 @@ export const getListPage = cache(async function getListPage(
   const me = viewerId
     ? list.members.find((m) => m.userId === viewerId)
     : undefined;
-  const [followers, follow] = await Promise.all([
+  const [followers, follow, blocked] = await Promise.all([
     db.listFollow.count({ where: { listId: id } }),
     viewerId && !me
       ? db.listFollow.findUnique({
           where: { listId_userId: { listId: id, userId: viewerId } },
         })
       : null,
+    blockedAmong(
+      viewerId,
+      list.items.flatMap((i) => i.addedBy?.id ?? []),
+    ),
   ]);
 
   return {
@@ -85,7 +91,7 @@ export const getListPage = cache(async function getListPage(
     })),
     items: list.items.map((i) => ({
       book: toCover(i.book),
-      addedBy: i.addedBy?.name ?? null,
+      addedBy: i.addedBy && !blocked.has(i.addedBy.id) ? i.addedBy.name : null,
       when: fmtAgo(i.createdAt),
     })),
     viewer: {

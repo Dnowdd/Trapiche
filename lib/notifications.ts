@@ -1,3 +1,4 @@
+import { isBlocked } from "./blocks";
 import { db } from "./db";
 import type { NotificationKind } from "./generated/prisma/client";
 
@@ -12,7 +13,7 @@ interface Notice {
 }
 
 export async function notify(n: Notice) {
-  if (n.userId === n.actorId) return;
+  if (n.userId === n.actorId || (await isBlocked(n.actorId, n.userId))) return;
   await db.notification.create({ data: n }).catch(() => null);
 }
 

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import BookCover from "@/components/shared/book-cover";
 import Stars from "@/components/shared/stars";
+import { unblocked } from "@/lib/blocks";
 import { db } from "@/lib/db";
 import { MONTHS_LONG, today } from "@/lib/dates";
 import { getViewerId } from "@/lib/session";
@@ -42,9 +43,9 @@ function parsePeriod(sp: { ano?: string; mes?: string }) {
   return { year, month };
 }
 
-const userOf = (handle: string) =>
+const userOf = (handle: string, viewerId: string | null) =>
   db.user.findUnique({
-    where: { handle, suspendedAt: null },
+    where: { handle, suspendedAt: null, ...unblocked(viewerId) },
     select: { id: true, name: true, handle: true, ...privacySelect },
   });
 
@@ -52,8 +53,12 @@ export async function generateMetadata({
   params,
   searchParams,
 }: Props): Promise<Metadata> {
-  const [{ handle }, sp] = await Promise.all([params, searchParams]);
-  const user = await userOf(handle);
+  const [{ handle }, sp, viewerId] = await Promise.all([
+    params,
+    searchParams,
+    getViewerId(),
+  ]);
+  const user = await userOf(handle, viewerId);
   const period = parsePeriod(sp);
   if (!user || !period) return {};
   const access = profileAccess(user, false, false);
@@ -357,7 +362,7 @@ export default async function RetrospectivePage({
     searchParams,
     getViewerId(),
   ]);
-  const user = await userOf(handle);
+  const user = await userOf(handle, viewerId);
   const period = parsePeriod(sp);
   if (!user || !period) notFound();
   const owner = viewerId === user.id;

@@ -33,6 +33,7 @@ const ABOUT_OTHERS: Record<string, string> = {
     "likes, comments and follows already cover what they did",
   "Report.profile":
     "who reported a reader is confidential and belongs to the reporter",
+  "UserBlock.blocked": "a blocked reader is never told about it",
   "SupportMessage.author": "staff replies belong to another reader's ticket",
 };
 

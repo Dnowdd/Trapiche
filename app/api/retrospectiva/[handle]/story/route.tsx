@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { unblocked } from "@/lib/blocks";
 import { db } from "@/lib/db";
 import { MONTHS_LONG, today } from "@/lib/dates";
 import { privacySelect, profileAccess } from "@/lib/privacy";
@@ -40,11 +41,11 @@ export async function GET(
 ) {
   const { handle } = await params;
   const p = period(req.nextUrl.searchParams);
+  const viewerId = await getViewerId();
   const user = await db.user.findUnique({
-    where: { handle, suspendedAt: null },
+    where: { handle, suspendedAt: null, ...unblocked(viewerId) },
     select: { id: true, name: true, handle: true, ...privacySelect },
   });
-  const viewerId = await getViewerId();
   if (
     !user ||
     !p ||

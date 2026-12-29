@@ -1,4 +1,5 @@
 import { cachedRanking } from "../api-cache";
+import { unblocked } from "../blocks";
 import { db } from "../db";
 import { bookSummarySelect, toCover } from "../books";
 import { dayOf, fmtDay } from "../dates";
@@ -73,9 +74,13 @@ export async function getHomePopular(limit = HOME_POPULAR) {
   return [...popular, ...fill];
 }
 
-export async function getHomeLists(limit = 3) {
+export async function getHomeLists(limit = 3, viewerId: string | null = null) {
   const lists = await db.list.findMany({
-    where: { ...publicListWhere, items: { some: {} } },
+    where: {
+      ...publicListWhere,
+      items: { some: {} },
+      owner: unblocked(viewerId),
+    },
     orderBy: [{ followers: { _count: "desc" } }, { updatedAt: "desc" }],
     take: limit,
     select: {
@@ -104,9 +109,16 @@ export async function getHomeLists(limit = 3) {
   }));
 }
 
-export async function getHomeReviews(limit = 6) {
+export async function getHomeReviews(
+  limit = 6,
+  viewerId: string | null = null,
+) {
   const reviews = await db.review.findMany({
-    where: { text: { not: null }, hiddenAt: null },
+    where: {
+      text: { not: null },
+      hiddenAt: null,
+      user: unblocked(viewerId),
+    },
     orderBy: { createdAt: "desc" },
     take: limit,
     select: {

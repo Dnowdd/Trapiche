@@ -1,11 +1,5 @@
-import type { Prisma } from "../generated/prisma/client";
-import { publicListWhere } from "../privacy";
 import { appUrl } from "../emails/layout";
 import { iso } from "./serialize";
-
-export const visibleTo = (userId: string): Prisma.ListWhereInput => ({
-  OR: [publicListWhere, { members: { some: { userId } } }],
-});
 
 export const apiListSelect = {
   id: true,

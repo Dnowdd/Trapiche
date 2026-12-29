@@ -1,4 +1,5 @@
 import { isGoogleBook } from "../book-source";
+import { blockedAmong } from "../blocks";
 import { cleanAuthors, type BookData } from "../books";
 import { categoryLabels } from "../categories";
 import { db } from "../db";
@@ -71,9 +72,13 @@ function shapeBook(b: BookRow, viewerId: string) {
   };
 }
 
-function shapeUser(u: UserRow, viewerId: string) {
+function shapeUser(u: UserRow, viewerId: string, blockedByMe: boolean) {
   const isOwner = u.id === viewerId;
-  const access = profileAccess(u, isOwner, viewerId !== "");
+  const access = profileAccess(
+    blockedByMe ? { ...u, profileVisibility: "PRIVATE" } : u,
+    isOwner,
+    viewerId !== "",
+  );
   return {
     id: u.id,
     name: u.name,
@@ -83,6 +88,7 @@ function shapeUser(u: UserRow, viewerId: string) {
     city: access.showCity ? u.city : null,
     createdAt: u.createdAt.toISOString(),
     canView: access.canView,
+    blockedByMe,
     privacy: {
       profileVisibility: u.profileVisibility,
       searchIndexing: isOwner && u.searchIndexing,
@@ -126,6 +132,7 @@ function rowFromCover(id: string, c: CoverBook): BookRow {
 export class Entities {
   private bookIds = new Set<string>();
   private userIds = new Set<string>();
+  private blockedIds = new Set<string>();
   private rows = new Map<string, BookRow>();
   private complete = new Set<string>();
 
@@ -139,6 +146,11 @@ export class Entities {
   user(id: string) {
     this.userIds.add(id);
     return id;
+  }
+
+  blockedUser(id: string) {
+    this.blockedIds.add(id);
+    return this.user(id);
   }
 
   cover(cover: CoverBook & { googleId?: string }) {
@@ -155,7 +167,7 @@ export class Entities {
 
   async load() {
     const bookIds = [...this.bookIds].filter((id) => !this.complete.has(id));
-    const [stored, users] = await Promise.all([
+    const [stored, users, hidden] = await Promise.all([
       bookIds.length
         ? db.book.findMany({
             where: { id: { in: bookIds } },
@@ -168,6 +180,7 @@ export class Entities {
             select: userSelect,
           })
         : [],
+      blockedAmong(this.viewerId, [...this.userIds]),
     ]);
     const books = new Map([
       ...this.rows,
@@ -178,7 +191,9 @@ export class Entities {
         const row = books.get(id);
         return row ? [shapeBook(row, this.viewerId)] : [];
       }),
-      users: users.map((u) => shapeUser(u, this.viewerId)),
+      users: users
+        .filter((u) => !hidden.has(u.id) || this.blockedIds.has(u.id))
+        .map((u) => shapeUser(u, this.viewerId, this.blockedIds.has(u.id))),
     };
   }
 }

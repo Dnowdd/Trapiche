@@ -7,6 +7,7 @@ import Avatar from "@/components/shared/avatar";
 import type { ProfileData } from "@/lib/queries/profile";
 import EditProfileModal from "./edit-profile-modal";
 import AvatarEditor from "./avatar-editor";
+import BlockButton from "@/components/moderation/block-button";
 import ReportButton from "@/components/moderation/report-button";
 import Medal from "@/components/challenges/medal";
 import { TIER_LABEL } from "@/lib/challenges";
@@ -39,10 +40,13 @@ export default function ProfileCard({
   >(
     autoEdit === "privacidade" || autoEdit === "emails" || autoEdit === "conta"
       ? autoEdit
-      : autoEdit
-        ? "perfil"
-        : false,
+      : autoEdit === "excluir"
+        ? "conta"
+        : autoEdit
+          ? "perfil"
+          : false,
   );
+  const [deleting, setDeleting] = useState(autoEdit === "excluir");
   const [collection, setCollection] = useState(false);
   const featured = trophies.find((t) => t.featured);
   const u = profile.user;
@@ -185,13 +189,20 @@ export default function ProfileCard({
             </svg>
           </button>
           {!owner && !preview && (
-            <ReportButton
-              target={{ profileId: u.id }}
-              loggedIn={profile.loggedIn}
-              className={`${btn} px-2! text-(--ink-4) hover:text-(--ink-2) hover:underline`}
-            >
-              Denunciar
-            </ReportButton>
+            <>
+              <ReportButton
+                target={{ profileId: u.id }}
+                loggedIn={profile.loggedIn}
+                className={`${btn} px-2! text-(--ink-4) hover:text-(--ink-2) hover:underline`}
+              >
+                Denunciar
+              </ReportButton>
+              <BlockButton
+                person={u}
+                loggedIn={profile.loggedIn}
+                className={`${btn} px-2! text-(--ink-4) hover:text-(--ink-2) hover:underline`}
+              />
+            </>
           )}
         </div>
       </div>
@@ -240,8 +251,14 @@ export default function ProfileCard({
       {editing && profile.privacy && (
         <EditProfileModal
           open
-          onOpenChange={(open) => !open && setEditing(false)}
+          onOpenChange={(open) => {
+            if (open) return;
+            setEditing(false);
+            setDeleting(false);
+          }}
           initialTab={editing}
+          deleting={deleting}
+          blocked={profile.blocked}
           user={u}
           trophies={trophies}
           privacy={profile.privacy}

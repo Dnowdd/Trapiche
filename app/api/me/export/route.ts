@@ -59,6 +59,7 @@ export async function GET() {
     addedBooks,
     activities,
     listItemsAdded,
+    blocks,
   ] = await Promise.all([
     db.user.findUniqueOrThrow({
       where: { id: userId },
@@ -220,6 +221,9 @@ export async function GET() {
         reviewId: true,
         commentId: true,
         quoteId: true,
+        assistantMessageId: true,
+        assistantQuestion: true,
+        assistantAnswer: true,
       },
     }),
     db.supportTicket.findMany({
@@ -450,6 +454,11 @@ export async function GET() {
       orderBy: { createdAt: "asc" },
       select: { createdAt: true, book, list },
     }),
+    db.userBlock.findMany({
+      where: { blockerId: userId },
+      orderBy: { createdAt: "asc" },
+      select: { createdAt: true, blocked: { select: { handle: true } } },
+    }),
   ]);
 
   const dataUri = (mimeType: string, data: Uint8Array) =>
@@ -499,6 +508,10 @@ export async function GET() {
         readAt: n.readAt,
       })),
       reports,
+      blockedReaders: blocks.map((b) => ({
+        handle: b.blocked.handle,
+        blockedAt: b.createdAt,
+      })),
       supportTickets: tickets.map((t) => ({
         ...t,
         messages: t.messages.map((m) => ({

@@ -1,6 +1,7 @@
 import type { ActionResult } from "../actions/result";
 import { act, ApiError } from "../api/http";
 import { partialToISO, type Precision } from "../dates";
+import { unblocked } from "../blocks";
 import { db } from "../db";
 import { privacySelect, profileAccess, type Section } from "../privacy";
 import { rateLimited } from "../rate-limit";
@@ -33,7 +34,7 @@ export const partial = (date: Date | null, precision: Precision) =>
 
 export async function readerAccess(userId: string, viewerId: string) {
   const user = await db.user.findFirst({
-    where: { id: userId, suspendedAt: null },
+    where: { id: userId, suspendedAt: null, ...unblocked(viewerId) },
     select: privacySelect,
   });
   if (!user) return null;

@@ -32,7 +32,9 @@ interface Props {
   trophies: WonTrophy[];
   privacy: NonNullable<ProfileData["privacy"]>;
   account: NonNullable<ProfileData["account"]>;
+  blocked: ProfileData["blocked"];
   initialTab?: ModalTab;
+  deleting?: boolean;
 }
 
 export default function EditProfileModal({
@@ -42,12 +44,14 @@ export default function EditProfileModal({
   trophies,
   privacy,
   account,
+  blocked,
   initialTab = "perfil",
+  deleting = false,
 }: Props) {
   const [tab, setTab] = useState<ModalTab>(initialTab);
   const { inactivityReminder, monthlyDigest, ...privacyInput } = privacy;
   const removing = useAction();
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState(deleting);
   const [removed, setRemoved] = useState(false);
 
   const nav = (
@@ -105,6 +109,7 @@ export default function EditProfileModal({
         <PrivacySettings
           initial={privacyInput}
           handle={user.handle}
+          blocked={blocked}
           onDone={() => onOpenChange(false)}
         />
       ) : tab === "emails" ? (

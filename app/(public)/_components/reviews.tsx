@@ -16,11 +16,21 @@ const REVIEW_BOOK_STYLE: CSSProperties = {
   padding: "6px 5px",
 };
 
+type HomeReviews = Awaited<ReturnType<typeof getHomeReviews>>;
+
 const Reviews = async () => {
   "use cache";
   cacheLife("hours");
   const reviews = await getHomeReviews(6);
   tagWith(reviews.flatMap((r) => [reviewTag(r.id), readerTag(r.handle)]));
+  return <ReviewsSection reviews={reviews} />;
+};
+
+export async function ReaderReviews({ viewerId }: { viewerId: string }) {
+  return <ReviewsSection reviews={await getHomeReviews(6, viewerId)} />;
+}
+
+function ReviewsSection({ reviews }: { reviews: HomeReviews }) {
   if (reviews.length === 0) return null;
 
   return (
@@ -101,6 +111,6 @@ const Reviews = async () => {
       </div>
     </section>
   );
-};
+}
 
 export default Reviews;

@@ -31,12 +31,27 @@ const STACK_POSITIONS: CSSProperties[] = [
   },
 ];
 
+type HomeLists = Awaited<ReturnType<typeof getHomeLists>>;
+
 const Lists = async ({ invite = true }: { invite?: boolean }) => {
   "use cache";
   cacheLife("hours");
   const lists = await getHomeLists(3);
   tagWith(lists.flatMap((l) => [listTag(l.id), readerTag(l.byHandle)]));
+  return <ListsSection lists={lists} invite={invite} />;
+};
 
+export async function ReaderLists({ viewerId }: { viewerId: string }) {
+  return <ListsSection lists={await getHomeLists(3, viewerId)} invite />;
+}
+
+function ListsSection({
+  lists,
+  invite,
+}: {
+  lists: HomeLists;
+  invite: boolean;
+}) {
   if (!lists.length && !invite) return null;
 
   return (
@@ -128,6 +143,6 @@ const Lists = async ({ invite = true }: { invite?: boolean }) => {
       )}
     </section>
   );
-};
+}
 
 export default Lists;

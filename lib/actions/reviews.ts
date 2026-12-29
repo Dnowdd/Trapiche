@@ -2,6 +2,7 @@
 
 import { revalidate } from "../revalidate";
 import { expireBooks, expireReview } from "../cache-tags";
+import { unblocked } from "../blocks";
 import { db } from "../db";
 import { ensureBook } from "../books";
 import { editionIds } from "../works";
@@ -40,9 +41,9 @@ export async function deleteReview(bookId: string) {
   });
 }
 
-async function visibleReview(id: string) {
+async function visibleReview(id: string, viewerId: string) {
   const review = await db.review.findFirst({
-    where: { id, hiddenAt: null },
+    where: { id, hiddenAt: null, user: unblocked(viewerId) },
     select: { userId: true, bookId: true },
   });
   if (!review) fail("Essa resenha não existe mais.", "not_found");
@@ -52,7 +53,7 @@ async function visibleReview(id: string) {
 export async function toggleReviewLike(reviewId: string) {
   return withUser(async (userId) => {
     await throttle(userId, "like", 300, 3_600_000);
-    const review = await visibleReview(reviewId);
+    const review = await visibleReview(reviewId, userId);
     if (review.userId === userId)
       fail("Você não pode curtir a própria resenha.");
     const key = { userId_reviewId: { userId, reviewId } };
@@ -83,7 +84,7 @@ export async function addReviewComment(reviewId: string, text: string) {
     if (!value) fail("Escreva um comentário.");
     if (value.length > 1000)
       fail("O comentário pode ter no máximo 1.000 caracteres.");
-    const review = await visibleReview(reviewId);
+    const review = await visibleReview(reviewId, userId);
     const comment = await db.reviewComment.create({
       data: { reviewId, userId, text: value },
     });
@@ -117,18 +118,19 @@ export async function deleteReviewComment(commentId: string) {
 export async function getReviewComments(reviewId: string) {
   const viewerId = await getViewerId();
   const review = await db.review.findFirst({
-    where: { id: reviewId, hiddenAt: null },
+    where: { id: reviewId, hiddenAt: null, user: unblocked(viewerId) },
     select: { userId: true },
   });
   if (!review) return [];
   const rows = await db.reviewComment.findMany({
-    where: { reviewId, hiddenAt: null },
+    where: { reviewId, hiddenAt: null, user: unblocked(viewerId) },
     orderBy: { createdAt: "asc" },
     take: 200,
     include: { user: { select: { name: true, handle: true, image: true } } },
   });
   return rows.map((c) => ({
     id: c.id,
+    userId: c.userId,
     text: c.text,
     user: c.user.name,
     handle: c.user.handle,

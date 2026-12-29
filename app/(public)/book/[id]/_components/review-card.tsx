@@ -3,7 +3,7 @@
 import Avatar from "@/components/shared/avatar";
 import { loginHref } from "@/lib/links";
 import Stars from "@/components/shared/stars";
-import { Flag, Heart, MessageCircle } from "lucide-react";
+import { Heart, MessageCircle } from "lucide-react";
 import { useOptimistic, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -18,6 +18,7 @@ import {
 } from "@/lib/actions/reviews";
 import type { ReviewItem } from "@/lib/queries/book";
 import SpoilerText from "@/components/shared/spoiler-text";
+import PersonMenu from "@/components/moderation/person-menu";
 import ReportModal from "@/components/moderation/report-modal";
 
 type Comment = Awaited<ReturnType<typeof getReviewComments>>[number];
@@ -158,15 +159,14 @@ export default function ReviewCard({
           </span>
         )}
         {!r.mine && (
-          <button
-            type="button"
-            title="Denunciar resenha"
-            aria-label="Denunciar resenha"
-            onClick={() => report({ reviewId: r.id })}
-            className={`${r.days != null ? "" : "ml-auto "}inline-flex items-center cursor-pointer hover:text-(--ink-2)`}
-          >
-            <Flag className="w-3.5 h-3.5" />
-          </button>
+          <PersonMenu
+            person={{ id: r.userId, handle: r.handle }}
+            loggedIn={loggedIn}
+            label={`Opções da resenha de ${r.user}`}
+            reportLabel="Denunciar resenha"
+            onReport={() => report({ reviewId: r.id })}
+            className={r.days != null ? "-my-1.5" : "-my-1.5 ml-auto"}
+          />
         )}
       </div>
 
@@ -214,20 +214,21 @@ export default function ReviewCard({
                           apagar
                         </button>
                       )}
-                      {!c.mine && loggedIn && (
-                        <button
-                          type="button"
-                          onClick={() => report({ commentId: c.id })}
-                          className="ml-2 text-(--ink-4) underline underline-offset-2 cursor-pointer hover:text-(--ink-2)"
-                        >
-                          denunciar
-                        </button>
-                      )}
                     </div>
                     <p className="m-0 mt-0.5 text-[14px] text-(--ink-3) leading-normal whitespace-pre-line">
                       {c.text}
                     </p>
                   </div>
+                  {!c.mine && loggedIn && (
+                    <PersonMenu
+                      person={{ id: c.userId, handle: c.handle }}
+                      loggedIn={loggedIn}
+                      label={`Opções do comentário de ${c.user}`}
+                      reportLabel="Denunciar comentário"
+                      onReport={() => report({ commentId: c.id })}
+                      onBlocked={load}
+                    />
+                  )}
                 </li>
               ))}
             </ul>
