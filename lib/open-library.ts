@@ -346,10 +346,16 @@ interface OLSearchDoc {
   };
 }
 
+const letters = (title: string) => normalize(title).replaceAll(" ", "");
+
+// Some editions lost an accent and gained a space: "Capita es da areia".
+const editionTitle = (edition: string | undefined, work: string) =>
+  edition && letters(edition) !== letters(work) ? edition : work;
+
 export async function searchOpenLibrary(
   query: string,
   limit = 20,
-  sort?: "editions",
+  sort?: "editions" | "readinglog",
 ): Promise<GoogleBooksVolume[]> {
   const params = new URLSearchParams({
     q: query,
@@ -370,7 +376,7 @@ export async function searchOpenLibrary(
       {
         id: idOf(e.key),
         volumeInfo: {
-          title: e.title ?? d.title,
+          title: editionTitle(e.title, d.title),
           subtitle: e.subtitle,
           authors,
           publisher: e.publisher?.[0],

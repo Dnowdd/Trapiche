@@ -127,6 +127,15 @@ export default async function SearchPage({ searchParams }: Props) {
           </div>
         )}
 
+        {result?.corrected && (
+          <p className="m-0 mt-4 text-[14px] text-(--ink-3)">
+            Mostrando resultados para{" "}
+            <strong className="font-semibold text-(--ink-2)">
+              {result.corrected}
+            </strong>
+          </p>
+        )}
+
         {result && result.authors.length > 0 && (
           <section className="mt-8">
             <div className="tabular-nums text-[12px] text-(--ink-4) mb-3">

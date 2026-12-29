@@ -192,6 +192,42 @@ describe("book search", () => {
     });
   }
 
+  it("searches the same thing in any case and spacing", async () => {
+    openLibrary([], [doc(41, "Vento norte", "Autora Dali", 3)]);
+    const asked = () => fetchMock.mock.calls.map(([url]) => String(url)).sort();
+    const upper = await smartSearch("  VENTO   NORTE ");
+    const first = asked();
+    fetchMock.mockClear();
+    const lower = await smartSearch("vento norte");
+    expect(lower).toEqual(upper);
+    expect(first.length).toBeGreaterThan(0);
+    expect(asked().every((url) => first.includes(url))).toBe(true);
+  });
+
+  it("does not lose a book whose edition has a broken accent", async () => {
+    const broken = doc(43, "Canções do cais", "Autora Dali", 23);
+    broken.editions.docs[0].title = "Canço es do cais";
+    openLibrary([], [broken, doc(44, "Canções do cais", "Outra Pessoa", 1)]);
+    const found = await smartSearch("canções do cais");
+    expect(found.works[0].main.volumeInfo).toMatchObject({
+      title: "Canções do cais",
+      authors: ["Autora Dali"],
+    });
+  });
+
+  it("finds a book whose name was mistyped", async () => {
+    fetchMock.mockImplementation(async (url) => {
+      const q = new URL(String(url)).searchParams.get("q") ?? "";
+      const hit = q.includes("*") || q.startsWith("farol submerso");
+      return reply(200, {
+        docs: hit ? [doc(42, "Farol submerso", "Autora Dali", 3)] : [],
+      });
+    });
+    const found = await smartSearch("farl submerzo");
+    expect(found.corrected).toBe("farol submerso");
+    expect(found.works[0].main.volumeInfo.title).toBe("Farol submerso");
+  });
+
   it("puts the books an author wrote before the books about them", async () => {
     openLibrary(
       [doc(11, "Mar morto", "Clara Teste", 7)],

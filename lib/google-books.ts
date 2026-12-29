@@ -4,6 +4,7 @@ import type {
   GoogleBooksResponse,
   GoogleBooksVolume,
 } from "./types/book";
+import { getCatalog } from "@/app/catalog";
 import { UnavailableError } from "./action-error";
 import { cachedJson, GOOGLE_TTL } from "./api-cache";
 import { findCblBook } from "./cbl";
@@ -25,6 +26,7 @@ import {
   workKey,
   type Work,
 } from "./editions";
+import { correctQuery, prefixQuery } from "./spelling";
 
 const API_BASE = "https://www.googleapis.com/books/v1";
 
@@ -110,6 +112,7 @@ export interface SearchAuthor {
 
 const SEARCH_TIMEOUT_MS = 4000;
 const SHORT_TIMEOUT_MS = 2500;
+const LAST_RESORT_TIMEOUT_MS = 8000;
 const GOOGLE_RESULTS = 3;
 const ENOUGH_RESULTS = 3;
 
@@ -147,6 +150,8 @@ export interface SearchOutcome {
   authors: SearchAuthor[];
   google: GoogleBooksVolume[];
   degraded: boolean;
+  /** What was searched instead, when the query had a typo. */
+  corrected?: string;
 }
 
 const mostEditions = (works: Work[]) =>
@@ -191,18 +196,41 @@ async function searchByIsbn(isbn: string): Promise<SearchOutcome> {
   };
 }
 
+const respellFromCatalog = (query: string) =>
+  correctQuery(
+    query,
+    getCatalog().map((b) => `${b.title} ${b.author}`),
+  );
+
+async function respellFromOpenLibrary(query: string) {
+  const prefixes = prefixQuery(query);
+  if (!prefixes) return null;
+  const { items } = await attempt(
+    searchOpenLibrary(`${prefixes} language:por`, 20),
+    LAST_RESORT_TIMEOUT_MS,
+  );
+  return correctQuery(
+    query,
+    items.flatMap(({ volumeInfo: { title, olWorkTitle, authors } }) =>
+      [title, olWorkTitle]
+        .filter(Boolean)
+        .map((t) => [t, ...(authors ?? [])].join(" ")),
+    ),
+  );
+}
+
 export async function smartSearch(
   query: string,
   maxResults = 10,
-  { thorough = false } = {},
+  { thorough = false, exact = false } = {},
 ): Promise<SearchOutcome> {
-  const q = query.trim();
+  const q = query.trim().replace(/\s+/g, " ").toLowerCase();
   const isbn = asIsbn(q);
   if (isbn) return searchByIsbn(isbn);
   // Open Library often takes seconds; there is no need to wait that long while ISBNdb can answer.
   const paid = canSearchIsbndb();
   const patience = paid ? SHORT_TIMEOUT_MS : SEARCH_TIMEOUT_MS;
-  const slowly = attempt(searchOpenLibraryPt(q, 20));
+  const slowly = attempt(searchOpenLibraryPt(q, 20), LAST_RESORT_TIMEOUT_MS);
   const fromIsbndb = () => attempt(searchIsbndb(q));
   const authorSearch = attempt(searchOpenLibraryAuthors(q), patience);
   const [quickly, authors, byAuthor, alongside] = await Promise.all([
@@ -224,16 +252,36 @@ export async function smartSearch(
       groupWorks([...openLibrary.items, ...isbndb], q),
       byAuthor?.items ?? [],
     );
+    const match = Math.max(0, ...works.map((w) => queryMatch(w.main, q)));
     return {
       works,
-      strong: isAuthor || works.some(({ main }) => queryMatch(main, q) >= 4),
+      strong: isAuthor || match >= 4,
+      weak: !isAuthor && match < 2,
     };
   };
   let ranked = rank(alongside?.items ?? []);
   const isbndb = alongside ?? (ranked.strong ? null : await fromIsbndb());
-  if (!ranked.works.length && !isbndb?.items.length && openLibrary.failed)
-    openLibrary = await slowly;
   if (isbndb) ranked = rank(isbndb.items);
+  const searchInstead = async (respelled: string | null) => {
+    if (!respelled) return null;
+    const found = await smartSearch(respelled, maxResults, {
+      thorough,
+      exact: true,
+    });
+    return found.works.length ? { ...found, corrected: respelled } : null;
+  };
+  if (ranked.weak && !exact) {
+    const found = await searchInstead(respellFromCatalog(q));
+    if (found) return found;
+  }
+  if (!ranked.works.length && openLibrary.failed) {
+    openLibrary = await slowly;
+    ranked = rank(isbndb?.items ?? []);
+  }
+  if (ranked.weak && !exact && !openLibrary.failed) {
+    const found = await searchInstead(await respellFromOpenLibrary(q));
+    if (found) return found;
+  }
   const works = ranked.works.slice(0, maxResults);
   const google =
     ranked.strong || (isbndb?.items.length ?? 0) >= ENOUGH_RESULTS
