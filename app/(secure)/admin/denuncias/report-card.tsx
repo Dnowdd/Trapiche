@@ -7,6 +7,7 @@ import { Button } from "@/components/shared/form";
 import { toast } from "@/components/shared/toast";
 import { useAction } from "@/components/reading/use-action";
 import { resolveReport, restoreContent } from "@/lib/actions/reports";
+import type { ReportStatus } from "@/lib/generated/prisma/client";
 import type { ReportItem } from "@/lib/queries/reports";
 
 const KIND_LABEL: Record<ReportItem["kind"], string> = {
@@ -15,6 +16,7 @@ const KIND_LABEL: Record<ReportItem["kind"], string> = {
   quote: "Citação",
   list: "Lista",
   profile: "Perfil",
+  assistant: "Resposta do Prático",
 };
 
 export default function ReportCard({
@@ -22,7 +24,7 @@ export default function ReportCard({
   status,
 }: {
   report: ReportItem;
-  status: "OPEN" | "HIDDEN" | "DISMISSED";
+  status: ReportStatus;
 }) {
   const { pending, run } = useAction();
   const act = (fn: () => ReturnType<typeof resolveReport>, done: string) =>
@@ -84,6 +86,14 @@ export default function ReportCard({
           className="mb-3"
         />
       )}
+      {r.question && (
+        <div className="mb-3 rounded-[14px] bg-[rgba(var(--ink-rgb),0.05)] px-4 py-3">
+          <div className="text-[12px] text-(--ink-4)">Pergunta</div>
+          <p className="m-0 mt-0.5 text-[14px] leading-[1.6] text-(--ink-3) whitespace-pre-line wrap-anywhere">
+            {r.question}
+          </p>
+        </div>
+      )}
       <p className="m-0 mb-4 text-[14px] leading-[1.6] text-(--ink-2) whitespace-pre-line">
         {r.text || "Sem texto."}
       </p>
@@ -119,21 +129,38 @@ export default function ReportCard({
             >
               Descartar
             </Button>
-            <Button
-              variant="danger"
-              className="h-9"
-              loading={pending}
-              onClick={() =>
-                act(
-                  () => resolveReport(r.id, "hide"),
-                  r.kind === "profile"
-                    ? "Foto, bio e cidade removidas."
-                    : "Conteúdo ocultado.",
-                )
-              }
-            >
-              {r.kind === "profile" ? "Limpar foto e bio" : "Ocultar conteúdo"}
-            </Button>
+            {r.kind === "assistant" ? (
+              <Button
+                className="h-9"
+                loading={pending}
+                onClick={() =>
+                  act(
+                    () => resolveReport(r.id, "resolve"),
+                    "Denúncia resolvida.",
+                  )
+                }
+              >
+                Marcar como resolvida
+              </Button>
+            ) : (
+              <Button
+                variant="danger"
+                className="h-9"
+                loading={pending}
+                onClick={() =>
+                  act(
+                    () => resolveReport(r.id, "hide"),
+                    r.kind === "profile"
+                      ? "Foto, bio e cidade removidas."
+                      : "Conteúdo ocultado.",
+                  )
+                }
+              >
+                {r.kind === "profile"
+                  ? "Limpar foto e bio"
+                  : "Ocultar conteúdo"}
+              </Button>
+            )}
           </>
         )}
         {status === "HIDDEN" && r.kind !== "profile" && (

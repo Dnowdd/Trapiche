@@ -1,3 +1,5 @@
+import { reportAssistantAnswer } from "../actions/reports";
+import type { AssistantReportReason } from "../report-reasons";
 import {
   confirmAssistantAction,
   deleteAssistantThread,
@@ -197,6 +199,14 @@ export const assistantMethods = {
     );
     return shapeAction(action!, out);
   },
+  "assistant.report": ({ params, act }) =>
+    act(() =>
+      reportAssistantAnswer({
+        messageId: params.id("messageId"),
+        reason: params.requiredText("reason") as AssistantReportReason,
+        details: params.text("details"),
+      }),
+    ),
   "assistant.delete": ({ params, act }) =>
     act(() => deleteAssistantThread(params.id("threadId"))),
 } satisfies Record<string, Method>;

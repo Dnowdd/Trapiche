@@ -117,7 +117,7 @@ export default function Modal({
             </>
           ) : (
             <>
-              <Dialog.Title className="m-0 text-[24px] font-bold tracking-[-0.015em] text-(--ink) leading-tight">
+              <Dialog.Title className="m-0 pr-8 text-[24px] font-bold tracking-[-0.015em] text-(--ink) leading-tight">
                 {title}
               </Dialog.Title>
               {detail && (

@@ -57,6 +57,9 @@ export async function deleteAccount(confirmHandle: string) {
         fail(
           "Você é a única pessoa que administra o Trapiche. Antes de excluir a conta, torne outra pessoa admin em Admin → Usuários.",
         );
+      await tx.report.deleteMany({
+        where: { reporterId: userId, assistantMessageId: { not: null } },
+      });
       await tx.user.delete({ where: { id: userId } });
     });
     expireReader(user.handle);

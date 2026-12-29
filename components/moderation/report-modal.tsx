@@ -11,21 +11,29 @@ import {
 } from "@/components/shared/form";
 import { toast } from "@/components/shared/toast";
 import { useAction } from "@/components/reading/use-action";
-import { reportContent } from "@/lib/actions/reports";
-import { REPORT_REASONS, type ReportReason } from "@/lib/report-reasons";
+import { reportAssistantAnswer, reportContent } from "@/lib/actions/reports";
+import {
+  ASSISTANT_REPORT_REASONS,
+  REPORT_DETAILS_MAX,
+  REPORT_REASONS,
+  type AssistantReportReason,
+  type ReportReason,
+} from "@/lib/report-reasons";
 
 export type ReportTarget =
   | { reviewId: string }
   | { commentId: string }
   | { quoteId: string }
   | { listId: string }
-  | { profileId: string };
+  | { profileId: string }
+  | { assistantMessageId: string };
 
 function nounOf(target: ReportTarget) {
   if ("reviewId" in target) return "esta resenha";
   if ("commentId" in target) return "este comentário";
   if ("quoteId" in target) return "esta citação";
   if ("listId" in target) return "esta lista";
+  if ("assistantMessageId" in target) return "esta resposta";
   return "este perfil";
 }
 
@@ -38,13 +46,14 @@ export default function ReportModal({
   onOpenChange: (open: boolean) => void;
   target: ReportTarget;
 }) {
-  const [reason, setReason] = useState<ReportReason | null>(null);
+  const [reason, setReason] = useState<string | null>(null);
   const [details, setDetails] = useState("");
   const { pending, error, setError, run } = useAction();
   const noun = nounOf(target);
-  const reasons = (Object.keys(REPORT_REASONS) as ReportReason[]).filter(
-    (key) => !("profileId" in target && key === "spoiler"),
-  );
+  const assistant = "assistantMessageId" in target;
+  const reasons = Object.entries(
+    assistant ? ASSISTANT_REPORT_REASONS : REPORT_REASONS,
+  ).filter(([key]) => !("profileId" in target && key === "spoiler"));
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,7 +62,18 @@ export default function ReportModal({
       return;
     }
     run(
-      () => reportContent({ ...target, reason, details }),
+      () =>
+        "assistantMessageId" in target
+          ? reportAssistantAnswer({
+              messageId: target.assistantMessageId,
+              reason: reason as AssistantReportReason,
+              details,
+            })
+          : reportContent({
+              ...target,
+              reason: reason as ReportReason,
+              details,
+            }),
       () => {
         onOpenChange(false);
         toast("Denúncia enviada. Obrigado por avisar.");
@@ -66,12 +86,16 @@ export default function ReportModal({
       open={open}
       onOpenChange={onOpenChange}
       title={`O que há de errado com ${noun}?`}
-      description="A moderação analisa cada denúncia. A pessoa denunciada não fica sabendo quem denunciou."
+      description={
+        assistant
+          ? "A moderação recebe uma cópia desta resposta e da sua pergunta. O resto da conversa não é enviado."
+          : "A moderação analisa cada denúncia. A pessoa denunciada não fica sabendo quem denunciou."
+      }
     >
       <form onSubmit={submit}>
         <FormError message={error} />
         <div role="radiogroup" className="flex flex-col gap-2 mb-4">
-          {reasons.map((key) => (
+          {reasons.map(([key, label]) => (
             <label
               key={key}
               className="flex items-center gap-3 rounded-[14px] border border-[rgba(var(--ink-rgb),0.12)] px-4 py-3 text-[14px] text-(--ink-2) cursor-pointer has-checked:border-(--ink-2) has-checked:bg-(--cream-card)"
@@ -84,14 +108,15 @@ export default function ReportModal({
                 onChange={() => setReason(key)}
                 className="size-4 accent-(--ink-2)"
               />
-              {REPORT_REASONS[key]}
+              {label}
             </label>
           ))}
         </div>
         <FormField label="Detalhes" hint="Opcional.">
           <TextArea
             value={details}
-            maxLength={500}
+            maxLength={REPORT_DETAILS_MAX}
+            placeholder="Conte o que aconteceu, se quiser"
             className="min-h-20"
             onChange={(e) => setDetails(e.target.value)}
           />

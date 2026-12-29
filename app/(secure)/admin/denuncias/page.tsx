@@ -10,6 +10,7 @@ export const metadata: Metadata = { title: "Denúncias" };
 const TABS = [
   { status: "OPEN", label: "Abertas" },
   { status: "HIDDEN", label: "Aceitas" },
+  { status: "RESOLVED", label: "Resolvidas" },
   { status: "DISMISSED", label: "Descartadas" },
 ] as const;
 
@@ -33,7 +34,7 @@ export default async function ReportsPage({
         <h1 className="m-0 mt-2 mb-5 text-[28px] md:text-[40px] font-extrabold tracking-[-0.025em] text-(--ink)">
           Denúncias
         </h1>
-        <nav className="flex gap-2 mb-6">
+        <nav className="flex flex-wrap gap-2 mb-6">
           {TABS.map((t) => (
             <Link
               prefetch={false}

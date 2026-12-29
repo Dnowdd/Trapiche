@@ -9,9 +9,16 @@ import {
   expireReader,
   expireReview,
 } from "../cache-tags";
+import { hasBlocked, isBlocked } from "../blocks";
 import { db } from "../db";
 import { fail, throttle, withUser } from "./result";
-import { REPORT_REASONS, type ReportReason } from "../report-reasons";
+import {
+  ASSISTANT_REPORT_REASONS,
+  REPORT_DETAILS_MAX,
+  REPORT_REASONS,
+  type AssistantReportReason,
+  type ReportReason,
+} from "../report-reasons";
 import { lockUser } from "../shelf";
 
 const TARGETS = [
@@ -60,6 +67,19 @@ async function ownerOf(target: Target) {
   return profile?.id;
 }
 
+function reasonText(
+  labels: Record<string, string>,
+  reason: string,
+  details: unknown,
+) {
+  if (typeof reason !== "string" || !Object.hasOwn(labels, reason))
+    fail("Escolha um motivo.");
+  const text = typeof details === "string" ? details.trim() : "";
+  if (text.length > REPORT_DETAILS_MAX)
+    fail(`O detalhe pode ter no máximo ${REPORT_DETAILS_MAX} caracteres.`);
+  return text ? `${labels[reason]}: ${text}` : labels[reason];
+}
+
 export async function reportContent(
   input: Partial<Record<(typeof TARGETS)[number], string>> & {
     reason: ReportReason;
@@ -68,29 +88,74 @@ export async function reportContent(
 ) {
   return withUser(async (userId) => {
     await throttle(userId, "report", 20, 3_600_000);
-    if (!(input.reason in REPORT_REASONS)) fail("Escolha um motivo.");
+    const reason = reasonText(REPORT_REASONS, input.reason, input.details);
     const given = TARGETS.filter((key) => input[key]);
     if (given.length !== 1 || typeof input[given[0]] !== "string")
       fail("Denúncia inválida.");
-    const details =
-      typeof input.details === "string" ? input.details.trim() : "";
-    if (details.length > 500)
-      fail("O detalhe pode ter no máximo 500 caracteres.");
 
     const target = Object.fromEntries(
       TARGETS.map((key) => [key, input[key] ?? null]),
     ) as Target;
     const owner = await ownerOf(target);
-    if (!owner) fail("Esse conteúdo não existe mais.", "not_found");
+    const hiddenFromMe =
+      owner &&
+      (await isBlocked(userId, owner)) &&
+      !(await hasBlocked(userId, owner));
+    if (!owner || hiddenFromMe)
+      fail("Esse conteúdo não existe mais.", "not_found");
     if (owner === userId) fail("Você não pode denunciar o próprio conteúdo.");
 
     const where = { reporterId: userId, status: "OPEN" as const, ...target };
-    const label = REPORT_REASONS[input.reason];
+    await db.$transaction(async (tx) => {
+      await lockUser(tx, userId);
+      if (await tx.report.count({ where })) return;
+      await tx.report.create({ data: { ...where, reason } });
+    });
+  });
+}
+
+export async function reportAssistantAnswer(input: {
+  messageId: string;
+  reason: AssistantReportReason;
+  details?: string;
+}) {
+  return withUser(async (userId) => {
+    await throttle(userId, "report", 20, 3_600_000);
+    const reason = reasonText(
+      ASSISTANT_REPORT_REASONS,
+      input.reason,
+      input.details,
+    );
+    if (typeof input.messageId !== "string") fail("Denúncia inválida.");
+    const answer = await db.assistantMessage.findFirst({
+      where: { id: input.messageId, role: "ASSISTANT", thread: { userId } },
+      select: { id: true, threadId: true, content: true, createdAt: true },
+    });
+    if (!answer) fail("Essa resposta não existe mais.", "not_found");
+    const question = await db.assistantMessage.findFirst({
+      where: {
+        threadId: answer.threadId,
+        role: "USER",
+        createdAt: { lte: answer.createdAt },
+      },
+      orderBy: { createdAt: "desc" },
+      select: { content: true },
+    });
+    const where = {
+      reporterId: userId,
+      status: "OPEN" as const,
+      assistantMessageId: answer.id,
+    };
     await db.$transaction(async (tx) => {
       await lockUser(tx, userId);
       if (await tx.report.count({ where })) return;
       await tx.report.create({
-        data: { ...where, reason: details ? `${label}: ${details}` : label },
+        data: {
+          ...where,
+          reason,
+          assistantQuestion: question?.content ?? null,
+          assistantAnswer: answer.content,
+        },
       });
     });
   });
@@ -187,13 +252,27 @@ async function expireTarget(target: Target) {
 
 export async function resolveReport(
   reportId: string,
-  action: "hide" | "dismiss",
+  action: "hide" | "dismiss" | "resolve",
 ) {
   return withAdmin(async () => {
     const report = await db.report.findUnique({ where: { id: reportId } });
     if (!report) fail("Essa denúncia não existe mais.", "not_found");
-    const target = targetOf(report);
     const now = new Date();
+    // A Prático report has no target, so matching by target would close all of them.
+    if (report.assistantMessageId) {
+      if (action === "hide")
+        fail("Não dá para ocultar uma resposta do Prático.");
+      await db.report.updateMany({
+        where: { id: reportId, status: "OPEN" },
+        data: {
+          status: action === "resolve" ? "RESOLVED" : "DISMISSED",
+          resolvedAt: now,
+        },
+      });
+      return revalidate();
+    }
+    if (action === "resolve") fail("Oculte ou descarte essa denúncia.");
+    const target = targetOf(report);
     await db.$transaction(async (tx) => {
       if (action === "hide") await setHidden(tx, target, now);
       await tx.report.updateMany({
@@ -213,6 +292,7 @@ export async function restoreContent(reportId: string) {
   return withAdmin(async () => {
     const report = await db.report.findUnique({ where: { id: reportId } });
     if (!report) fail("Essa denúncia não existe mais.", "not_found");
+    if (report.assistantMessageId) fail("Não há conteúdo para restaurar.");
     const target = targetOf(report);
     if (target.profileId) fail("Foto e bio removidas não voltam.");
     const owner = await db.user.findUnique({

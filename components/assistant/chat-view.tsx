@@ -18,6 +18,7 @@ import {
   Check,
   CircleAlert,
   Copy,
+  Flag,
   Hourglass,
   PenLine,
   RotateCcw,
@@ -31,6 +32,7 @@ import {
 import { ASSISTANT_NAME, MAX_MESSAGE_CHARS } from "@/lib/assistant/config";
 import { plainText } from "@/lib/assistant/markdown";
 import type { Block } from "@/lib/assistant/types";
+import ReportButton from "@/components/moderation/report-button";
 import { cn } from "@/lib/utils";
 import RichText from "./rich-text";
 import { ActionCardView, BookStrip } from "./blocks";
@@ -296,6 +298,9 @@ function StatusLine({ label }: { label: string }) {
   );
 }
 
+const messageTool =
+  "inline-flex w-fit items-center gap-1.5 h-7 px-2 rounded-md text-[12px] font-medium text-(--ink-4) hover:text-(--ink-2) hover:bg-[rgba(var(--ink-rgb),0.06)] cursor-pointer opacity-0 transition-opacity duration-150 group-hover/msg:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100";
+
 function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
   return (
@@ -310,7 +315,7 @@ function CopyButton({ text }: { text: string }) {
           setCopied(false);
         }
       }}
-      className="inline-flex w-fit items-center gap-1.5 h-7 px-2 -ml-2 rounded-md text-[12px] font-medium text-(--ink-4) hover:text-(--ink-2) hover:bg-[rgba(var(--ink-rgb),0.06)] cursor-pointer opacity-0 transition-opacity duration-150 group-hover/msg:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+      className={messageTool}
     >
       {copied ? (
         <Check size={13} aria-hidden />
@@ -429,8 +434,20 @@ function AssistantMessage({
             )}
           </div>
         )}
-        {!m.streaming && m.content && !m.error && (
-          <CopyButton text={m.content} />
+        {!m.streaming && m.content && (
+          <div className="-ml-2 flex flex-wrap gap-1">
+            {!m.error && <CopyButton text={m.content} />}
+            {!m.id.startsWith("tmp-") && (
+              <ReportButton
+                target={{ assistantMessageId: m.id }}
+                loggedIn
+                className={cn(messageTool, "opacity-100")}
+              >
+                <Flag size={13} aria-hidden />
+                Denunciar resposta
+              </ReportButton>
+            )}
+          </div>
         )}
       </div>
     </div>
