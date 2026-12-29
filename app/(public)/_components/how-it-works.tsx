@@ -127,7 +127,7 @@ const HowItWorks = () => {
     },
     {
       n: "02",
-      title: "Crie listas com cara sua",
+      title: "Crie listas do seu jeito",
       body: "Estantes, pilhas, recomendados, releituras. Sem regra de gênero, sem metas absurdas. Listas privadas, públicas ou compartilhadas.",
     },
     {
