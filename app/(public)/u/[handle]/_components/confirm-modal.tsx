@@ -61,6 +61,7 @@ export default function ConfirmModal({
           <FormField label={`Digite ${expected} para confirmar`}>
             <TextInput
               value={typed}
+              placeholder={expected}
               autoFocus
               autoComplete="off"
               autoCapitalize="none"

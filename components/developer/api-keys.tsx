@@ -94,12 +94,10 @@ function CreateKey({ disabled }: { disabled: boolean }) {
               }}
             >
               <FormError message={error} />
-              <FormField
-                label="Nome"
-                hint="Pra você lembrar onde ela é usada. Ex.: meu-site, script-de-backup."
-              >
+              <FormField label="Nome" hint="Pra você lembrar onde ela é usada.">
                 <TextInput
                   value={name}
+                  placeholder="meu-site"
                   maxLength={60}
                   required
                   autoFocus

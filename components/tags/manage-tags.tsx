@@ -66,6 +66,7 @@ function TagRow({ tag }: { tag: Tag }) {
         <TextInput
           value={name}
           maxLength={TAG_NAME_MAX}
+          placeholder="Nome da tag"
           aria-label="Nome da tag"
           onChange={(e) => setName(e.target.value)}
           className="h-10 flex-1"

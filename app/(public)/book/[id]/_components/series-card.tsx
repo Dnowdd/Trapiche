@@ -85,6 +85,7 @@ function SeriesEditor({
         <FormField label="Descrição da série" hint="Opcional">
           <TextArea
             value={description}
+            placeholder="Do que trata a série"
             maxLength={1000}
             onChange={(e) => setDescription(e.target.value)}
           />

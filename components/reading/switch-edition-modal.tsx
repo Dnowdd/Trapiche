@@ -144,6 +144,7 @@ function Confirm({
             max={target.pages ?? undefined}
             inputMode="numeric"
             required
+            placeholder="Ex.: 120"
             value={page}
             onChange={(e) => setPage(e.target.value)}
           />

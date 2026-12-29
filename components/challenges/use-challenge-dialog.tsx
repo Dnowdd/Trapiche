@@ -381,6 +381,7 @@ function CustomChallenge({
                 inputMode="numeric"
                 min={1}
                 max={MAX_TARGET}
+                placeholder="12"
                 required
                 value={target}
                 onChange={(e) => setTarget(e.target.value)}

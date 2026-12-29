@@ -212,6 +212,7 @@ export default function ProgressModal({
                   min={0}
                   max={max}
                   required
+                  placeholder="Ex.: 120"
                   value={page}
                   onChange={(e) => setPage(e.target.value)}
                 />

@@ -85,6 +85,7 @@ export default function NewTicketForm({
       >
         <TextArea
           value={body}
+          placeholder="O que você tentou fazer e o que apareceu na tela"
           maxLength={MESSAGE_MAX}
           required
           className="min-h-40"

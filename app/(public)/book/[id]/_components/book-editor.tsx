@@ -77,21 +77,35 @@ export default function BookEditor({ book }: { book: BookPageData["book"] }) {
           >
             <FormError message={error || releasing.error} />
             <FormField label="Título">
-              <TextInput value={form.title} required onChange={set("title")} />
+              <TextInput
+                value={form.title}
+                placeholder="Capitães da Areia"
+                required
+                onChange={set("title")}
+              />
             </FormField>
             <FormField label="Subtítulo" hint="Opcional">
-              <TextInput value={form.subtitle} onChange={set("subtitle")} />
+              <TextInput
+                value={form.subtitle}
+                placeholder="Se o livro tiver"
+                onChange={set("subtitle")}
+              />
             </FormField>
             <FormField label="Autores" hint="Separe por vírgula.">
               <TextInput
                 value={form.authors}
+                placeholder="Jorge Amado"
                 required
                 onChange={set("authors")}
               />
             </FormField>
             <div className="grid sm:grid-cols-3 gap-x-3">
               <FormField label="Editora">
-                <TextInput value={form.publisher} onChange={set("publisher")} />
+                <TextInput
+                  value={form.publisher}
+                  placeholder="Companhia das Letras"
+                  onChange={set("publisher")}
+                />
               </FormField>
               <FormField label="Ano ou data">
                 <TextInput
@@ -104,24 +118,34 @@ export default function BookEditor({ book }: { book: BookPageData["book"] }) {
                 <TextInput
                   value={form.pageCount}
                   inputMode="numeric"
+                  placeholder="280"
                   onChange={set("pageCount")}
                 />
               </FormField>
             </div>
             <div className="grid sm:grid-cols-[120px_1fr] gap-x-3">
               <FormField label="Idioma" hint="pt, en, es…">
-                <TextInput value={form.language} onChange={set("language")} />
+                <TextInput
+                  value={form.language}
+                  placeholder="pt"
+                  onChange={set("language")}
+                />
               </FormField>
               <FormField
                 label="Capa"
                 hint="URL de capa do Open Library (covers.openlibrary.org). Vazio tira a capa."
               >
-                <TextInput value={form.coverUrl} onChange={set("coverUrl")} />
+                <TextInput
+                  value={form.coverUrl}
+                  placeholder="https://covers.openlibrary.org/…"
+                  onChange={set("coverUrl")}
+                />
               </FormField>
             </div>
             <FormField label="Sinopse">
               <TextArea
                 value={form.description}
+                placeholder="Do que trata o livro"
                 className="min-h-40"
                 onChange={set("description")}
               />

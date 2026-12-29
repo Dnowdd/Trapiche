@@ -44,6 +44,7 @@ export default function ManualBookForm<T>({
       <FormField label="Título">
         <TextInput
           value={form.title}
+          placeholder="Capitães da Areia"
           required
           maxLength={300}
           onChange={set("title")}
@@ -52,17 +53,24 @@ export default function ManualBookForm<T>({
       <FormField label="Subtítulo" hint="Opcional">
         <TextInput
           value={form.subtitle}
+          placeholder="Se o livro tiver"
           maxLength={300}
           onChange={set("subtitle")}
         />
       </FormField>
       <FormField label="Autores" hint="Mais de um? Separe por vírgula.">
-        <TextInput value={form.authors} required onChange={set("authors")} />
+        <TextInput
+          value={form.authors}
+          placeholder="Jorge Amado"
+          required
+          onChange={set("authors")}
+        />
       </FormField>
       <div className="grid sm:grid-cols-2 gap-x-3">
         <FormField label="Editora" hint="Opcional">
           <TextInput
             value={form.publisher}
+            placeholder="Companhia das Letras"
             maxLength={200}
             onChange={set("publisher")}
           />
@@ -91,6 +99,7 @@ export default function ManualBookForm<T>({
         <FormField label="Páginas">
           <TextInput
             value={form.pageCount}
+            placeholder="280"
             inputMode="numeric"
             onChange={set("pageCount")}
           />
@@ -98,6 +107,7 @@ export default function ManualBookForm<T>({
         <FormField label="Idioma" hint="pt, en, es…">
           <TextInput
             value={form.language}
+            placeholder="pt"
             maxLength={10}
             onChange={set("language")}
           />

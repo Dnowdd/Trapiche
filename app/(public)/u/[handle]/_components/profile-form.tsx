@@ -226,6 +226,7 @@ export default function ProfileForm({
               id={id}
               value={name}
               maxLength={60}
+              placeholder="Como te chamam"
               required
               onChange={(e) => setName(e.target.value)}
             />
@@ -243,6 +244,7 @@ export default function ProfileForm({
               id={id}
               value={handle}
               maxLength={30}
+              placeholder="seu_user"
               required
               autoCapitalize="none"
               spellCheck={false}

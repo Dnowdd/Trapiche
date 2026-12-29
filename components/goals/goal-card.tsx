@@ -161,6 +161,7 @@ function GoalModal({
             min={1}
             max={1000}
             autoFocus
+            placeholder="Ex.: 12"
             value={value}
             onChange={(e) => setValue(e.target.value)}
           />
