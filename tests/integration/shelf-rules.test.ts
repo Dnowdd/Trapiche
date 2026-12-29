@@ -254,7 +254,7 @@ describe("format and edition", () => {
 });
 
 describe("finishes without a date", () => {
-  it("count in challenges and in the diary by the day they were marked", async () => {
+  it("stay out of challenges, the diary and the retrospective", async () => {
     await createChallenge({
       title: "Ler um",
       kind: "ANY",
@@ -264,17 +264,9 @@ describe("finishes without a date", () => {
     });
     await finishBook(BOOK, {});
     const [challenge] = await getChallenges(USER);
-    expect(challenge).toMatchObject({ done: 1, complete: true });
-    expect((await getDiario(USER, 5)).thisYear.books).toBe(1);
-  });
-
-  it("use the São Paulo year around midnight", async () => {
-    await finishBook(BOOK, {});
-    await testDb.activity.updateMany({
-      data: { createdAt: new Date(`${year}-01-01T01:30:00Z`) },
-    });
+    expect(challenge).toMatchObject({ done: 0, complete: false });
+    expect((await getDiario(USER, 5)).thisYear.books).toBe(0);
     expect((await getRetrospective(USER, year)).totals.books).toBe(0);
-    expect((await getRetrospective(USER, year - 1)).totals.books).toBe(1);
   });
 });
 

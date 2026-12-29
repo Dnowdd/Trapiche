@@ -85,7 +85,7 @@ export default function FinishModal({
       open={open}
       onOpenChange={onOpenChange}
       title={`Terminou ${title}?`}
-      description="Tudo aqui é opcional. Nas datas, preencha só o que lembrar: o ano, o mês ou o dia certinho."
+      description="Tudo aqui é opcional. Nas datas, preencha só o que lembrar: o ano, o mês ou o dia certinho. Sem a data de término, o livro fica em Lidos, mas não entra na meta nem na retrospectiva."
       width={560}
     >
       <form onSubmit={submit}>

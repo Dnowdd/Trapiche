@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { handleAppRequest } from "@/lib/app-api/handle";
+import { todayISO } from "@/lib/dates";
 import { testDb, viewer } from "./setup";
 
 const URL_ = "http://localhost:3100/api/app/v1";
@@ -162,7 +163,8 @@ describe("batches", () => {
 describe("reading a book from start to finish", () => {
   it("keeps shelf, diary, goal and review in step", async () => {
     const bookId = "book-1";
-    await call("shelf.start", { bookId });
+    const today = todayISO();
+    await call("shelf.start", { bookId, startedAt: today });
     await call("diary.add", {
       bookId,
       date: "2026-01-02",
@@ -177,6 +179,7 @@ describe("reading a book from start to finish", () => {
     await call("me.setGoal", { target: 12 });
     await call("shelf.finish", {
       bookId,
+      endedAt: today,
       rating: 4.5,
       text: "Lindo.",
       spoiler: false,
@@ -208,6 +211,36 @@ describe("reading a book from start to finish", () => {
       shelf: [bookId],
       formats: [["PRINT", 1]],
     });
+  });
+
+  it("keeps a finish without a date out of the goal and the retrospective", async () => {
+    const bookId = "book-1";
+    await call("shelf.start", { bookId, startedAt: null });
+    await call("shelf.finish", { bookId, startedAt: null, endedAt: null });
+
+    const readings = await call<Record<string, unknown>[]>("shelf.readings", {
+      bookId,
+    });
+    expect(readings.data[0]).toMatchObject({
+      status: "FINISHED",
+      startedAt: null,
+      endedAt: null,
+    });
+    const goal = await call("users.goal", { userId: "user-test" });
+    expect(goal.data).toMatchObject({ done: 0 });
+    const retro = await call("users.retrospective", {
+      userId: "user-test",
+      year: Number(todayISO().slice(0, 4)),
+    });
+    expect(retro.data).toMatchObject({ totals: { books: 0 }, shelf: [] });
+  });
+
+  it("puts a book read before straight into rereading", async () => {
+    const bookId = "book-1";
+    await call("shelf.addPastReading", { bookId });
+    await call("shelf.start", { bookId, rereading: true });
+    const entry = await call("shelf.entry", { bookId });
+    expect(entry.data).toMatchObject({ status: "REREADING" });
   });
 
   it("shows the reason when a rule refuses the change", async () => {

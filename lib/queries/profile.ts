@@ -22,7 +22,7 @@ import {
 } from "../dates";
 import { initialsOf } from "./book";
 import { ratingsByWork, workOf } from "./ratings";
-import { finishActivity, finishedCount, finishedOn } from "./stats";
+import { finishedCount } from "./stats";
 import { byLine } from "./lists";
 import {
   privacySelect,
@@ -670,7 +670,7 @@ export async function getDiario(
     endPrecision: true,
   } as const;
   const finishedBy = { userId, status: "FINISHED" } as const;
-  const [days, dated, undated, entries, entriesTotal] = await Promise.all([
+  const [days, finished, entries, entriesTotal] = await Promise.all([
     db.readingSession.groupBy({
       by: ["date", "datePrecision"],
       where: { userId },
@@ -679,10 +679,6 @@ export async function getDiario(
     db.reading.findMany({
       where: { ...finishedBy, endedAt: { not: null } },
       select: finish,
-    }),
-    db.reading.findMany({
-      where: { ...finishedBy, endedAt: null },
-      select: { ...finish, activities: finishActivity },
     }),
     db.readingSession.findMany({
       where: { userId },
@@ -710,10 +706,6 @@ export async function getDiario(
     minutes: d._sum.minutes ?? 0,
     pages: d._sum.pages ?? 0,
   }));
-  const finished = [
-    ...dated.map((f) => ({ ...f, on: f.endedAt })),
-    ...undated.map((f) => ({ ...f, on: finishedOn(f) })),
-  ];
 
   const minutesByDay: Record<string, number> = {};
   for (const s of sessions) {
@@ -726,7 +718,7 @@ export async function getDiario(
     d >= start && d < new Date(Date.UTC(start.getUTCFullYear() + 1, 0, 1));
   const summarize = (start: Date) => {
     const ss = sessions.filter((s) => inYear(s.date, start));
-    const fs = finished.filter((f) => f.on && inYear(f.on, start));
+    const fs = finished.filter((f) => f.endedAt && inYear(f.endedAt, start));
     const spans = fs.map(spanDays).filter((d): d is number => d != null);
     const minutes = ss.reduce((a, s) => a + s.minutes, 0);
     const isCurrent = start.getUTCFullYear() === year;

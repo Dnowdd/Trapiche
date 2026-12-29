@@ -26,7 +26,6 @@ import {
   startOfDay,
   streakFrom,
   today,
-  todayISO,
   toISODay,
   WEEKDAYS_LONG,
 } from "../dates";
@@ -34,7 +33,6 @@ import { db } from "../db";
 import type { Prisma, UserBook } from "../generated/prisma/client";
 import { getHomePopular } from "../queries/home";
 import { dropOwned } from "../queries/recommendations";
-import { finishActivity } from "../queries/stats";
 import { editionIds } from "../works";
 import { canSee, iso, partial, type CallContext, type Method } from "./context";
 
@@ -152,7 +150,6 @@ const readings: Method = async ({ userId, params }) => {
   const rows = await db.reading.findMany({
     where: { userId, bookId: { in: await editionIds(params.id("bookId")) } },
     orderBy: [{ number: "desc" }, { createdAt: "desc" }],
-    include: { activities: finishActivity },
   });
   return rows.map((r) => ({
     id: r.id,
@@ -162,7 +159,6 @@ const readings: Method = async ({ userId, params }) => {
     startedAt: partial(r.startedAt, r.startPrecision),
     endedAt: partial(r.endedAt, r.endPrecision),
     endPage: r.endPage,
-    loggedAt: iso(r.activities[0]?.createdAt),
   }));
 };
 
@@ -193,7 +189,7 @@ const finish: Method = async ({ userId, params, act }) => {
         (active
           ? (partial(active.startedAt, active.startPrecision) ?? undefined)
           : undefined),
-      finishedAt: params.text("endedAt") ?? todayISO(),
+      finishedAt: params.text("endedAt"),
       review:
         rating === undefined
           ? undefined
@@ -279,9 +275,11 @@ export const shelfMethods = {
   "shelf.suggestions": suggestions,
   "shelf.start": ({ params, act }) =>
     act(() =>
-      setShelfStatus(params.id("bookId"), "READING", {
-        startedAt: params.text("startedAt") ?? todayISO(),
-      }),
+      setShelfStatus(
+        params.id("bookId"),
+        params.flag("rereading") ? "REREADING" : "READING",
+        { startedAt: params.text("startedAt") },
+      ),
     ),
   "shelf.want": ({ params, act }) =>
     act(() => setShelfStatus(params.id("bookId"), "WANT")),

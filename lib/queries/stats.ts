@@ -4,7 +4,6 @@ import { bookSummarySelect, toCover } from "../books";
 import { categoryLabels } from "../categories";
 import { cleanAuthor } from "../editions";
 import {
-  dayOf,
   daysBetween,
   fmtDayShort,
   longestStreak,
@@ -34,21 +33,8 @@ export function finishedWhere(userId: string, year: number, month?: number) {
   return {
     userId,
     status: "FINISHED" as const,
-    OR: [
-      {
-        endedAt: { gte: from, lt: to },
-        ...(month ? { endPrecision: { not: "YEAR" as const } } : {}),
-      },
-      {
-        endedAt: null,
-        activities: {
-          some: {
-            kind: "FINISHED" as const,
-            createdAt: instants({ from, to }),
-          },
-        },
-      },
-    ],
+    endedAt: { gte: from, lt: to },
+    ...(month ? { endPrecision: { not: "YEAR" as const } } : {}),
   };
 }
 
@@ -92,22 +78,6 @@ function top<T extends string>(values: T[], n: number) {
     .map(([name, count]) => ({ name, count }));
 }
 
-export const finishActivity = {
-  where: { kind: "FINISHED" },
-  orderBy: { createdAt: "desc" },
-  take: 1,
-  select: { createdAt: true },
-} as const;
-
-export function finishedOn(r: {
-  endedAt: Date | null;
-  activities: { createdAt: Date }[];
-}) {
-  return (
-    r.endedAt ?? (r.activities[0] ? dayOf(r.activities[0].createdAt) : null)
-  );
-}
-
 export const periodReadings = cache(
   async (userId: string, year: number, month?: number) => {
     const readings = await db.reading.findMany({
@@ -121,7 +91,6 @@ export const periodReadings = cache(
             publishedDate: true,
           },
         },
-        activities: finishActivity,
       },
     });
     const logged = await db.readingSession.groupBy({
@@ -185,7 +154,7 @@ export async function getRetrospective(
       }),
       db.reading.aggregate({
         where: { userId },
-        _min: { createdAt: true, startedAt: true, endedAt: true },
+        _min: { startedAt: true, endedAt: true },
       }),
     ]);
 
@@ -216,7 +185,7 @@ export async function getRetrospective(
   const books = readings
     .map((r) => ({
       reading: r,
-      date: finishedOn(r),
+      date: r.endedAt,
       rating: ratings.get(workOf(r.book)) ?? null,
       days: spanDays(r),
       reread: r.number > (firstFinish.get(r.bookId) ?? 0),
@@ -254,7 +223,7 @@ export async function getRetrospective(
           (b) =>
             b.date &&
             b.date.getUTCMonth() === i &&
-            !(b.reading.endedAt && b.reading.endPrecision === "YEAR"),
+            b.reading.endPrecision !== "YEAR",
         );
         const monthSessions = sessions.filter(
           (s) => s.datePrecision !== "YEAR" && s.date.getUTCMonth() === i,
@@ -272,10 +241,10 @@ export async function getRetrospective(
       });
 
   const now = today();
-  const { createdAt, startedAt, endedAt } = first._min;
+  const { startedAt, endedAt } = first._min;
   const startYear = Math.min(
     now.getUTCFullYear(),
-    ...[createdAt && dayOf(createdAt), startedAt, endedAt]
+    ...[startedAt, endedAt]
       .filter((d): d is Date => d != null)
       .map((d) => d.getUTCFullYear()),
   );
@@ -317,9 +286,7 @@ export async function getRetrospective(
       ...toCover(b.reading.book),
       rating: b.rating,
       when:
-        b.date && !(b.reading.endedAt && b.reading.endPrecision !== "DAY")
-          ? fmtDayShort(b.date)
-          : null,
+        b.date && b.reading.endPrecision === "DAY" ? fmtDayShort(b.date) : null,
       reread: b.reread,
     })),
     authors: top(

@@ -18,7 +18,6 @@ import { visibleListsWhere } from "../queries/lists";
 import { findHandle } from "../queries/profile";
 import { getRetroStats } from "../queries/retro-stats";
 import {
-  finishedOn,
   getGoal,
   getRetrospective,
   periodReadings,
@@ -173,16 +172,12 @@ const retrospective: Method = async ({ userId, params, out }) => {
     periodSessions(owner, year, month),
   ]);
   const finished = readings
-    .flatMap((r) => {
-      const on = finishedOn(r);
-      return on ? [{ r, on }] : [];
-    })
+    .flatMap((r) => (r.endedAt ? [{ r, on: r.endedAt }] : []))
     .sort((a, b) => b.on.getTime() - a.on.getTime());
   const months = Array.from({ length: 12 }, (_, i): string[] =>
     finished
       .filter(
-        ({ r, on }) =>
-          on.getUTCMonth() === i && !(r.endedAt && r.endPrecision === "YEAR"),
+        ({ r, on }) => on.getUTCMonth() === i && r.endPrecision !== "YEAR",
       )
       .map(({ r }) => out.book(r.bookId)),
   );

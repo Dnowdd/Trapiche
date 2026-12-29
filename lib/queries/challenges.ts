@@ -1,8 +1,7 @@
 import { db } from "../db";
 import { bookSummarySelect, toCover } from "../books";
 import { cleanAuthor, normalize } from "../editions";
-import { daysBetween, fmtDay, startOfDay, today } from "../dates";
-import { finishActivity, finishedOn } from "./stats";
+import { daysBetween, fmtDay, today } from "../dates";
 import {
   describeChallenge,
   LONG_PAGES,
@@ -39,28 +38,16 @@ export async function getChallenges(
     where: {
       userId,
       status: "FINISHED",
-      OR: [
-        { endedAt: { gte: from } },
-        {
-          endedAt: null,
-          activities: {
-            some: { kind: "FINISHED", createdAt: { gte: startOfDay(from) } },
-          },
-        },
-      ],
+      endedAt: { gte: from },
     },
     select: {
       endedAt: true,
       bookId: true,
       book: { select: { ...bookSummarySelect, language: true } },
-      activities: finishActivity,
     },
   });
   const readings = rows
-    .flatMap((r) => {
-      const finished = finishedOn(r);
-      return finished ? [{ ...r, finished }] : [];
-    })
+    .flatMap((r) => (r.endedAt ? [{ ...r, finished: r.endedAt }] : []))
     .sort((a, b) => b.finished.getTime() - a.finished.getTime());
   const entries = challenges.some(
     (c) => c.kind === "TAG" || c.kind === "FORMAT",

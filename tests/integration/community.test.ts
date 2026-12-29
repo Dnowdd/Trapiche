@@ -11,7 +11,8 @@ import {
   restoreContent,
 } from "@/lib/actions/reports";
 import { setReadingGoal } from "@/lib/actions/goals";
-import { addPastReading, finishBook } from "@/lib/actions/shelf";
+import { addPastReading, finishBook, updateReading } from "@/lib/actions/shelf";
+import { today } from "@/lib/dates";
 import { getReviews } from "@/lib/queries/book";
 import { getGoal, getRetrospective } from "@/lib/queries/stats";
 import { testDb, viewer } from "./setup";
@@ -178,6 +179,22 @@ describe("reading goal and retrospective", () => {
     const march = await getRetrospective("user-test", 2026, 3);
     expect(march.totals.books).toBe(1);
     expect((await getRetrospective("user-test", 2026, 4)).totals.books).toBe(0);
+  });
+
+  it("ignores finishes without a date, even when logged this year", async () => {
+    const year = today().getUTCFullYear();
+    await finishBook("book-1", {});
+    expect(await testDb.activity.count({ where: { kind: "FINISHED" } })).toBe(
+      1,
+    );
+    const retro = await getRetrospective("user-test", year);
+    expect(retro.totals.books).toBe(0);
+    expect(retro.years).toEqual([year]);
+    expect((await getGoal("user-test", year)).done).toBe(0);
+
+    const reading = await testDb.reading.findFirstOrThrow();
+    await updateReading(reading.id, { finishedAt: `${year}` });
+    expect((await getRetrospective("user-test", year)).totals.books).toBe(1);
   });
 
   it("keeps year-only finishes out of the monthly view", async () => {
