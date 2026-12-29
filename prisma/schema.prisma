@@ -754,6 +754,7 @@ model Challenge {
   target    Int
   startsAt  DateTime      @db.Date
   endsAt    DateTime      @db.Date
+  featured  Boolean       @default(false)
   createdAt DateTime      @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

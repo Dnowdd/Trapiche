@@ -5,7 +5,11 @@ import {
   returnLoan,
   updateLoan,
 } from "@/lib/actions/loans";
-import { createChallenge, deleteChallenge } from "@/lib/actions/challenges";
+import {
+  createChallenge,
+  deleteChallenge,
+  featureTrophy,
+} from "@/lib/actions/challenges";
 import { getOpenLoans, remindOverdueLoans } from "@/lib/queries/loans";
 import { getChallenges } from "@/lib/queries/challenges";
 import { getRetroStats } from "@/lib/queries/retro-stats";
@@ -167,6 +171,37 @@ describe("challenges", () => {
     await deleteChallenge(id);
     viewer.id = USER;
     expect(await testDb.challenge.count()).toBe(1);
+  });
+
+  it("features one won trophy at a time", async () => {
+    await finish(BOOK, "2026-03-01");
+    const add = async (title: string, target: number) => {
+      const res = await createChallenge({
+        title,
+        kind: "ANY",
+        target,
+        startsAt: "2026-01-01",
+        endsAt: "2026-12-31",
+      });
+      return res.ok ? res.data!.id : "";
+    };
+    const first = await add("Um", 1);
+    const second = await add("Outro", 1);
+    const running = await add("Longe", 50);
+    const featured = async () =>
+      (await getChallenges(USER)).filter((c) => c.featured).map((c) => c.id);
+
+    expect((await featureTrophy(first)).ok).toBe(true);
+    expect((await featureTrophy(second)).ok).toBe(true);
+    expect(await featured()).toEqual([second]);
+    expect((await featureTrophy(running)).ok).toBe(false);
+    expect(await featured()).toEqual([second]);
+
+    viewer.id = "someone-else";
+    expect((await featureTrophy(first)).ok).toBe(false);
+    viewer.id = USER;
+    expect((await featureTrophy(null)).ok).toBe(true);
+    expect(await featured()).toEqual([]);
   });
 });
 

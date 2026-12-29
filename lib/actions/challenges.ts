@@ -1,6 +1,7 @@
 "use server";
 
 import { db } from "../db";
+import { getChallenges } from "../queries/challenges";
 import { revalidate } from "../revalidate";
 import { fail, throttle, withUser } from "./result";
 import {
@@ -84,6 +85,31 @@ export async function createChallenge(input: ChallengeInput) {
 export async function deleteChallenge(id: string) {
   return withUser(async (userId) => {
     await db.challenge.deleteMany({ where: { id, userId } });
+    revalidate();
+  });
+}
+
+export async function featureTrophy(id: string | null) {
+  return withUser(async (userId) => {
+    if (id !== null) {
+      const own = await getChallenges(userId);
+      if (!own.some((c) => c.id === id && c.complete))
+        fail("Só dá para destacar um troféu que você já ganhou.");
+    }
+    await db.$transaction([
+      db.challenge.updateMany({
+        where: { userId, featured: true },
+        data: { featured: false },
+      }),
+      ...(id === null
+        ? []
+        : [
+            db.challenge.updateMany({
+              where: { id, userId },
+              data: { featured: true },
+            }),
+          ]),
+    ]);
     revalidate();
   });
 }

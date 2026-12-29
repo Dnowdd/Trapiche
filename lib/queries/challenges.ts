@@ -115,6 +115,7 @@ export async function getChallenges(
       done,
       percent: Math.min(100, Math.round((done / c.target) * 100)),
       complete: done >= c.target,
+      featured: c.featured,
       ended: c.endsAt < now,
       startsAt: c.startsAt.toISOString().slice(0, 10),
       endsAt: c.endsAt.toISOString().slice(0, 10),

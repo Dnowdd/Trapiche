@@ -14,6 +14,7 @@ const serialize = (c: Awaited<ReturnType<typeof getChallenges>>[number]) => ({
   done: c.done,
   percent: c.percent,
   complete: c.complete,
+  featured: c.featured,
   ended: c.ended,
   startsAt: c.startsAt,
   endsAt: c.endsAt,

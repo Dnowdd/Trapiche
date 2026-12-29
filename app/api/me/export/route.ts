@@ -371,6 +371,7 @@ export async function GET() {
         kind: true,
         value: true,
         target: true,
+        featured: true,
         startsAt: true,
         endsAt: true,
         createdAt: true,
