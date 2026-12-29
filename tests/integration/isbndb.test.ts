@@ -195,6 +195,47 @@ describe("books from ISBNdb", () => {
   });
 });
 
+describe("covers missing from Open Library", () => {
+  const openLibraryBook = (title: string, covers?: number[]) =>
+    fetchMock.mockImplementation(
+      ((answer) => async (url, init) => {
+        const { hostname, pathname } = new URL(String(url));
+        return hostname === "openlibrary.org" && pathname.startsWith("/books/")
+          ? Response.json({
+              key: pathname.replace(".json", ""),
+              title,
+              covers,
+              isbn_13: [ISBNS.viewed],
+            })
+          : answer(url, init);
+      })(fetchMock.getMockImplementation()!),
+    );
+
+  it("come from ISBNdb and stay out of the public API", async () => {
+    openLibraryBook("Livro viewed");
+    const book = await loadBook("OL1001M");
+    expect(book?.coverUrl).toBe(COVER);
+    expect(apiBook((await saved("OL1001M"))!).coverUrl).toBeNull();
+  });
+
+  it("are not taken from another title, nor asked for when there is one", async () => {
+    openLibraryBook("Outro título");
+    expect((await loadBook("OL1002M"))?.coverUrl).toBeNull();
+    openLibraryBook("Livro viewed", [77]);
+    const before = asked("api2.isbndb.com");
+    expect((await loadBook("OL1003M"))?.coverUrl).toContain("/b/id/77-L.jpg");
+    expect(asked("api2.isbndb.com")).toBe(before);
+  });
+
+  it("reach books saved without one a day ago", async () => {
+    openLibraryBook("Livro viewed");
+    const old = { title: "Livro viewed", authors: [], isbn13: ISBNS.viewed };
+    const syncedAt = new Date(Date.now() - 2 * 86_400_000);
+    await testDb.book.create({ data: { id: "OL1004M", ...old, syncedAt } });
+    expect((await loadBook("OL1004M"))?.coverUrl).toBe(COVER);
+  });
+});
+
 describe("leaving ISBNdb", () => {
   it("replaces everything that came from it and keeps the books", async () => {
     const at = new Date("2026-01-10");
@@ -213,7 +254,7 @@ describe("leaving ISBNdb", () => {
         { id: id(ISBNS.inCbl), isbn13: ISBNS.inCbl, ...paid },
         { id: id(ISBNS.nowhere), isbn13: ISBNS.nowhere, ...paid },
         { id: id(ISBNS.curated), ...paid, curatedAt: at, title: "Da equipe" },
-        { id: "OL999M", ...paid, coverUrl: null },
+        { id: "OL999M", ...paid },
       ],
     });
     expect(await replaceIsbndbData()).toEqual({ active: false });
@@ -242,7 +283,10 @@ describe("leaving ISBNdb", () => {
       description: null,
       coverUrl: null,
     });
-    expect(await saved("OL999M")).toMatchObject({ publisher: "Editora paga" });
+    expect(await saved("OL999M")).toMatchObject({
+      publisher: "Editora paga",
+      coverUrl: null,
+    });
     expect(asked("api2.isbndb.com")).toBe(0);
     expect(await replaceIsbndbData()).toMatchObject({ replaced: 0, left: 0 });
   });

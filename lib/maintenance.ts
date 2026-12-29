@@ -2,7 +2,7 @@ import { UnavailableError } from "./action-error";
 import { openDataRow, refreshBook } from "./books";
 import { expireBooks } from "./cache-tags";
 import { db } from "./db";
-import { isbndbRetiredAt } from "./isbndb";
+import { ISBNDB_COVERS_HOST, isbndbRetiredAt } from "./isbndb";
 import { SEARCH_MISS_DAYS } from "./search-misses";
 
 const DAY = 86_400_000;
@@ -147,9 +147,31 @@ async function replaceIsbndbBook(book: { id: string; curatedAt: Date | null }) {
   return row != null;
 }
 
+const borrowedCovers = {
+  coverUrl: { startsWith: `https://${ISBNDB_COVERS_HOST}/` },
+  NOT: { id: { startsWith: "IDB" } },
+};
+
+async function returnBorrowedCovers() {
+  const books = await db.book.findMany({
+    where: borrowedCovers,
+    take: REPLACE_LIMIT,
+    select: { id: true },
+  });
+  const ids = books.map((b) => b.id);
+  if (!ids.length) return 0;
+  await db.book.updateMany({
+    where: { id: { in: ids } },
+    data: { coverUrl: null },
+  });
+  await expireBooks(ids);
+  return ids.length;
+}
+
 export async function replaceIsbndbData(budgetMs = REFRESH_BUDGET_MS) {
   const retiredAt = isbndbRetiredAt();
   if (!retiredAt) return { active: false };
+  const covers = await returnBorrowedCovers();
   const deadline = Date.now() + budgetMs;
   const where = { id: { startsWith: "IDB" }, syncedAt: { lt: retiredAt } };
   const books = await db.book.findMany({
@@ -158,7 +180,13 @@ export async function replaceIsbndbData(budgetMs = REFRESH_BUDGET_MS) {
     take: REPLACE_LIMIT,
     select: { id: true, curatedAt: true },
   });
-  const result = { active: true, replaced: 0, emptied: 0, failed: 0 };
+  const result = {
+    active: true,
+    covers,
+    replaced: 0,
+    emptied: 0,
+    failed: 0,
+  };
   for (let i = 0; i < books.length; i += REFRESH_AT_ONCE) {
     if (Date.now() >= deadline) break;
     const batch = books.slice(i, i + REFRESH_AT_ONCE);
@@ -170,5 +198,6 @@ export async function replaceIsbndbData(budgetMs = REFRESH_BUDGET_MS) {
     }
     await expireBooks(batch.map((b) => b.id));
   }
-  return { ...result, left: await db.book.count({ where }) };
+  const left = await db.book.count({ where: { OR: [where, borrowedCovers] } });
+  return { ...result, left };
 }

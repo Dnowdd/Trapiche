@@ -1,4 +1,5 @@
 import { bookSource } from "../book-source";
+import { isIsbndbCover } from "../isbndb";
 import { appUrl } from "../emails/layout";
 
 export const apiBookSelect = {
@@ -37,7 +38,7 @@ export function apiBook(b: {
       ? {
           publisher: b.publisher,
           publishedDate: b.publishedDate,
-          coverUrl: b.coverUrl,
+          coverUrl: isIsbndbCover(b.coverUrl) ? null : b.coverUrl,
         }
       : {}),
     url: appUrl(`/book/${b.id}`),

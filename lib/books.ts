@@ -2,6 +2,7 @@ import { cache } from "react";
 import { ActionError } from "./action-error";
 import { db } from "./db";
 import { bestCover } from "./cover-probe";
+import { sameTitle } from "./editions";
 import { linkWork } from "./works";
 import { autoLinkSeries } from "./series";
 import { isManualId } from "./manual-books";
@@ -11,11 +12,13 @@ import {
   findIsbndbBook,
   isbndbEnabled,
   isbnOfIsbndbId,
+  isIsbndbCover,
   isIsbndbId,
 } from "./isbndb";
 import { coverUrl, getVolume } from "./google-books";
 import {
   getOpenLibraryBook,
+  isOpenLibraryId,
   PLACEHOLDER_AUTHOR,
   searchOpenLibrary,
 } from "./open-library";
@@ -149,6 +152,7 @@ export type BookData = ReturnType<typeof volumeToRow> & {
 
 const OPEN_DATA_STALE_MS = 30 * 86_400_000;
 const GOOGLE_STALE_MS = 86_400_000;
+const COVERLESS_STALE_MS = 86_400_000;
 
 // ISBNdb data may only be kept while the subscription lasts, so its books must be rebuildable from open sources.
 export async function openDataRow(id: string) {
@@ -182,10 +186,32 @@ async function fetchRow(id: string) {
   return volume && volumeToRow(volume);
 }
 
+const mayBorrowCover = (book: { id: string; isbn13: string | null }) =>
+  isbndbEnabled() && isOpenLibraryId(book.id) && book.isbn13 != null;
+
+async function borrowedCover(
+  row: { id: string; title: string; isbn13: string | null },
+  current?: string | null,
+) {
+  if (!mayBorrowCover(row)) return null;
+  try {
+    const found = await findIsbndbBook(row.isbn13!);
+    return found && sameTitle(found.volumeInfo.title, row.title)
+      ? (coverUrl(found) ?? null)
+      : null;
+  } catch {
+    return isIsbndbCover(current) ? current! : null;
+  }
+}
+
 async function syncBook(id: string, persist: boolean) {
   const openData = !isGoogleBook(id);
-  const staleMs = openData ? OPEN_DATA_STALE_MS : GOOGLE_STALE_MS;
   const cached = await db.book.findUnique({ where: { id } });
+  const openDataStaleMs =
+    cached && !cached.coverUrl && mayBorrowCover(cached)
+      ? COVERLESS_STALE_MS
+      : OPEN_DATA_STALE_MS;
+  const staleMs = openData ? openDataStaleMs : GOOGLE_STALE_MS;
   if (!cached && isManualId(id)) return { cached, fresh: null };
   if (
     cached &&
@@ -213,7 +239,9 @@ async function syncBook(id: string, persist: boolean) {
       authors: row.authors.length ? row.authors : (cached?.authors ?? []),
       description: row.description ?? cached?.description ?? null,
       pageCount: row.pageCount ?? cached?.pageCount ?? null,
-      coverUrl: await bestCover(row.coverUrl),
+      coverUrl:
+        (await bestCover(row.coverUrl)) ??
+        (await borrowedCover(row, cached?.coverUrl)),
       syncedAt: new Date(),
     };
     const fallback = {

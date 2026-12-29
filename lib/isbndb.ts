@@ -32,6 +32,9 @@ interface IsbndbRecord {
   synopsis?: string;
 }
 
+export const isIsbndbCover = (url?: string | null) =>
+  Boolean(url?.startsWith(`https://${ISBNDB_COVERS_HOST}/`));
+
 export function isIsbndbId(id: string) {
   return ISBNDB_ID.test(id);
 }
@@ -202,7 +205,7 @@ const isUsable = (record: IsbndbRecord) =>
   Boolean(titleOf(record) && authorsOf(record).length && record.isbn13);
 
 async function realCover(url?: string) {
-  if (!url?.startsWith(`https://${ISBNDB_COVERS_HOST}/`)) return undefined;
+  if (!url || !isIsbndbCover(url)) return undefined;
   const cover = await cachedValue(
     `isbndb-cover:v2:${url}`,
     async () => {
