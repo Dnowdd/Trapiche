@@ -7,6 +7,7 @@ const StepIlluCadastro = () => {
           height: 42,
           background: "#2A2920",
           borderRadius: 2,
+          boxShadow: "inset 0 0 0 1px rgba(var(--ink-rgb),0.16)",
         }}
       />
       <div
