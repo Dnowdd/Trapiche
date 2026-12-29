@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { handleAppRequest } from "@/lib/app-api/handle";
 import { todayISO } from "@/lib/dates";
 import { testDb, viewer } from "./setup";
@@ -93,6 +93,40 @@ describe("who can call the app API", () => {
     expect(data).toHaveLength(24);
     expect(books.map((b) => b.id)).toEqual(data);
     expect(books.every((b) => b.title && b.coverUrl)).toBe(true);
+  });
+
+  it("lists the books of a category and refuses an unknown one", async () => {
+    const asked = vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      Response.json({
+        docs: [
+          {
+            key: "/works/OL900W",
+            title: "Farol do norte",
+            author_name: ["Autora Dali"],
+            editions: {
+              docs: [
+                {
+                  key: "/books/OL900M",
+                  title: "Farol do norte",
+                  language: ["por"],
+                  cover_i: 1,
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+    const { data } = await call<string[]>("books.byCategory", {
+      category: "horror",
+    });
+    expect(data).toEqual(["OL900M"]);
+    const [url] = asked.mock.calls[0];
+    expect(new URL(String(url)).searchParams.get("q")).toContain("horror");
+    asked.mockRestore();
+    await expect(
+      call("books.byCategory", { category: "outra" }),
+    ).rejects.toThrow();
   });
 
   it("shows a visitor only what the landing page shows", async () => {

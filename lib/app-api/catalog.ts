@@ -7,6 +7,7 @@ import { sharpCover } from "../cover-url";
 import { spanDays } from "../dates";
 import { db } from "../db";
 import { smartSearch } from "../google-books";
+import { searchOpenLibrary } from "../open-library";
 import { publicListWhere } from "../privacy";
 import { byAuthor, relatedBooks } from "../queries/book";
 import { withTeamFixes } from "../queries/curated";
@@ -49,6 +50,17 @@ const popular: Method = async ({ params, out }) => {
 const featured: Method = async ({ params, out }) =>
   (await getFeaturedBooks(params.limit(24, 80))).map((b) => out.fixed(b));
 
+function addVolume(v: GoogleBooksVolume, out: Entities) {
+  const row = volumeToRow(v);
+  return out.row({
+    ...row,
+    coverUrl: row.coverUrl && sharpCover(row.coverUrl, 2),
+  });
+}
+
+const inPortuguese = (v: GoogleBooksVolume) =>
+  Boolean(v.volumeInfo.language?.startsWith("pt"));
+
 const search: Method = async ({ userId, params, out }) => {
   const query = params.requiredText("query").trim().slice(0, 200);
   if (query.length < 2)
@@ -59,35 +71,58 @@ const search: Method = async ({ userId, params, out }) => {
       editions: {},
       google: false,
       degraded: false,
+      corrected: null,
     };
   await limitCatalog(userId);
-  const [{ works, authors, google, degraded }, manual] = await Promise.all([
-    smartSearch(query, params.limit(20, 40)),
-    searchManualBooks(query, 6).catch(() => []),
-  ]);
+  const [{ works, authors, google, degraded, corrected }, manual] =
+    await Promise.all([
+      smartSearch(query, params.limit(20, 40)),
+      searchManualBooks(query, 6).catch(() => []),
+    ]);
   const inLanguage = (v: GoogleBooksVolume) =>
-    !params.flag("onlyPortuguese") ||
-    Boolean(v.volumeInfo.language?.startsWith("pt"));
+    !params.flag("onlyPortuguese") || inPortuguese(v);
   const kept = works.filter((w) => inLanguage(w.main));
   const mains = await withTeamFixes(kept.map((w) => w.main));
   const extras = google.filter(inLanguage);
-  const add = (v: GoogleBooksVolume) => {
-    const row = volumeToRow(v);
-    return out.row({
-      ...row,
-      coverUrl: row.coverUrl && sharpCover(row.coverUrl, 2),
-    });
-  };
   return {
-    ids: [...mains, ...extras].map(add),
+    ids: [...mains, ...extras].map((v) => addVolume(v, out)),
     readers: manual.map((b) => out.book(b.id)),
     authors: authors.map((a) => ({ name: a.name, works: a.works ?? 0 })),
     editions: Object.fromEntries(
-      kept.map((w) => [w.main.id, w.editions.length]),
+      kept.map(({ main, editions }) => [
+        main.id,
+        Math.max(editions.length, main.volumeInfo.workEditions ?? 1),
+      ]),
     ),
     google: extras.length > 0,
     degraded,
+    corrected: corrected ?? null,
   };
+};
+
+const CATEGORY_SUBJECTS = {
+  brazilian: '"brazilian fiction" OR "brazilian literature"',
+  romance: '"love stories" OR "romance fiction"',
+  fantasy: 'fantasy OR "fantasy fiction"',
+  "science-fiction": '"science fiction"',
+  mystery: '"detective and mystery stories" OR "mystery fiction"',
+  horror: 'horror OR "horror tales"',
+  young: '"juvenile fiction"',
+  philosophy: "philosophy",
+};
+type Category = keyof typeof CATEGORY_SUBJECTS;
+const CATEGORIES = Object.keys(CATEGORY_SUBJECTS) as Category[];
+
+const byCategory: Method = async ({ userId, params, out }) => {
+  const category = params.requiredOneOf("category", CATEGORIES);
+  await limitCatalog(userId);
+  const found = await searchOpenLibrary(
+    `subject:(${CATEGORY_SUBJECTS[category]}) language:por`,
+    60,
+    "readinglog",
+  );
+  const books = await withTeamFixes(found.filter(inPortuguese));
+  return books.map((v) => addVolume(v, out));
 };
 
 const byIsbn: Method = async ({ userId, params, out }) => {
@@ -251,6 +286,7 @@ export const catalogMethods = {
   "books.popular": popular,
   "books.featured": featured,
   "books.search": search,
+  "books.byCategory": byCategory,
   "books.byIsbn": byIsbn,
   "books.byAuthor": async ({ userId, params, out }) => {
     await limitCatalog(userId);
