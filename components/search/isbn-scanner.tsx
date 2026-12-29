@@ -256,7 +256,7 @@ function Scanner({ onClose }: { onClose: () => void }) {
             )}
           >
             {status === "scanning" && (
-              <span className="absolute left-2 right-2 top-1/2 h-0.5 bg-(--yellow) shadow-[0_0_12px_var(--yellow)] animate-pulse" />
+              <span className="absolute left-2 right-2 top-1/2 h-0.5 bg-[#ffe767] shadow-[0_0_12px_#ffe767] animate-pulse" />
             )}
           </div>
         </div>

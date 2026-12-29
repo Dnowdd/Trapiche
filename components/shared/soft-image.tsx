@@ -12,7 +12,7 @@ function Loading({ scene }: { scene: boolean }) {
     <span
       aria-hidden="true"
       data-image-loading
-      className="@container absolute inset-0 overflow-hidden rounded-[inherit] bg-(--cream-deep) [content-visibility:auto] after:content-[''] after:absolute after:inset-0 after:-translate-x-full after:animate-[shimmer_1.6s_ease-in-out_infinite] after:bg-[linear-gradient(100deg,transparent_20%,rgba(255,253,223,0.35)_50%,transparent_80%)]"
+      className="@container absolute inset-0 overflow-hidden rounded-[inherit] bg-(--cream-deep) [content-visibility:auto] after:content-[''] after:absolute after:inset-0 after:-translate-x-full after:animate-[shimmer_1.6s_ease-in-out_infinite] after:bg-[linear-gradient(100deg,transparent_20%,color-mix(in_srgb,var(--shine)_50%,transparent)_50%,transparent_80%)]"
     >
       {scene && (
         <span className="absolute inset-0 text-(--ink)/35 @max-[63px]:hidden">

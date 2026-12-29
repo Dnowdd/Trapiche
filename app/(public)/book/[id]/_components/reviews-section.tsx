@@ -248,7 +248,7 @@ function WriteButton({
   return (
     <button
       type="button"
-      className="shrink-0 self-start sm:self-auto h-10 px-4 rounded-full bg-(--yellow) border border-(--yellow-deep) text-(--ink) text-[14px] font-semibold inline-flex items-center gap-2 cursor-pointer hover:bg-(--yellow-deep)"
+      className="cta-dark shrink-0 self-start sm:self-auto h-10 px-4 rounded-full bg-(--yellow) border border-(--yellow-deep) text-(--ink) text-[14px] font-semibold inline-flex items-center gap-2 cursor-pointer hover:bg-(--yellow-deep)"
       onClick={onClick}
     >
       <PenLine className="w-3.5 h-3.5" />
