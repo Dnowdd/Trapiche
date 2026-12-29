@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { getFeaturedBooks } from "@/app/catalog";
 import { createManualBook, updateManualBook } from "../actions/books";
 import { ApiError } from "../api/http";
 import { loadBook, volumeToRow } from "../books";
@@ -44,6 +45,9 @@ const popular: Method = async ({ params, out }) => {
   const books = await getHomePopular(params.limit(8, 24));
   return books.map(({ book, readers }) => ({ id: out.cover(book), readers }));
 };
+
+const featured: Method = async ({ params, out }) =>
+  (await getFeaturedBooks(params.limit(24, 80))).map((b) => out.fixed(b));
 
 const search: Method = async ({ userId, params, out }) => {
   const query = params.requiredText("query").trim().slice(0, 200);
@@ -245,6 +249,7 @@ const shapeSeries = (series: SeriesShape, out: Entities) => ({
 export const catalogMethods = {
   "books.get": get,
   "books.popular": popular,
+  "books.featured": featured,
   "books.search": search,
   "books.byIsbn": byIsbn,
   "books.byAuthor": async ({ userId, params, out }) => {

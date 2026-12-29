@@ -42,6 +42,7 @@ const METHODS = new Map<string, Method>(
 
 const VISITOR_METHODS = new Set([
   "books.popular",
+  "books.featured",
   "lists.community",
   "reviews.latest",
 ]);

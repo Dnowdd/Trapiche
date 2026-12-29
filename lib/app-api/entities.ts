@@ -159,6 +159,11 @@ export class Entities {
     return this.book(id);
   }
 
+  /** Sent as is: the curated catalog carries its own cover and needs no query. */
+  fixed(cover: CoverBook) {
+    return this.row(rowFromCover(cover.id, cover), { complete: true });
+  }
+
   row(row: BookRow, { complete = false } = {}) {
     this.rows.set(row.id, row);
     if (complete) this.complete.add(row.id);

@@ -87,6 +87,14 @@ describe("who can call the app API", () => {
     expect([status, body.error?.code]).toEqual([401, "unauthenticated"]);
   });
 
+  it("gives a visitor the curated books of the landing page", async () => {
+    viewer.id = null;
+    const { data, books } = await call<string[]>("books.featured");
+    expect(data).toHaveLength(24);
+    expect(books.map((b) => b.id)).toEqual(data);
+    expect(books.every((b) => b.title && b.coverUrl)).toBe(true);
+  });
+
   it("shows a visitor only what the landing page shows", async () => {
     await addReader("socio", { profileVisibility: "MEMBERS" });
     await testDb.list.create({
