@@ -82,6 +82,7 @@ function PasswordForm() {
         <TextInput
           type="password"
           autoComplete="current-password"
+          placeholder="Sua senha atual"
           required
           value={current}
           onChange={(e) => setCurrent(e.target.value)}
@@ -92,6 +93,7 @@ function PasswordForm() {
           <TextInput
             type="password"
             autoComplete="new-password"
+            placeholder="Crie uma senha forte"
             required
             minLength={8}
             value={next}
@@ -102,6 +104,7 @@ function PasswordForm() {
           <TextInput
             type="password"
             autoComplete="new-password"
+            placeholder="Repita a senha"
             required
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
@@ -115,6 +118,56 @@ function PasswordForm() {
         </Button>
       </div>
     </form>
+  );
+}
+
+function CreatePassword({ email }: { email: string }) {
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  const [sent, setSent] = useState(false);
+
+  const send = async () => {
+    setError("");
+    setPending(true);
+    const problem = await attempt(
+      () =>
+        authClient.requestPasswordReset({
+          email,
+          redirectTo: `${window.location.origin}/auth`,
+        }),
+      (err) => authErrorMessage(err, "Não deu pra enviar o e-mail agora."),
+    );
+    setPending(false);
+    if (problem) setError(problem);
+    else setSent(true);
+  };
+
+  return (
+    <div>
+      <h3 className={sectionTitle}>Senha</h3>
+      <FormError message={error} />
+      <p className="m-0 text-[14px] text-(--ink-3) leading-normal">
+        {sent ? (
+          <>
+            Mandamos um link para <strong>{email}</strong>. Ele expira em 30
+            minutos.
+          </>
+        ) : (
+          "Você entra com o Google. Crie uma senha para entrar também com e-mail, inclusive no app."
+        )}
+      </p>
+      {!sent && (
+        <Button
+          type="button"
+          variant="ghost"
+          className="mt-3"
+          loading={pending}
+          onClick={send}
+        >
+          Criar senha
+        </Button>
+      )}
+    </div>
   );
 }
 
@@ -211,12 +264,7 @@ export default function AccountSettings({ account }: { account: Account }) {
       {hasPassword ? (
         <PasswordForm />
       ) : (
-        <div>
-          <h3 className={sectionTitle}>Senha</h3>
-          <p className="m-0 text-[14px] text-(--ink-3) leading-normal">
-            Você entra com o Google, então não há senha do Trapiche para trocar.
-          </p>
-        </div>
+        <CreatePassword email={account.email} />
       )}
       {google && hasPassword && (
         <p className="m-0 -mt-3 text-[13px] text-(--ink-4)">

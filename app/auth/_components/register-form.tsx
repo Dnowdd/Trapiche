@@ -67,6 +67,34 @@ export default function RegisterForm({
         </p>
       </div>
 
+      <CheckField
+        name="agree"
+        className="mt-1 mb-4"
+        checked={agree}
+        onChange={setAgree}
+        error={errors.agree}
+      >
+        Li e aceito os{" "}
+        <Link
+          prefetch={false}
+          href="/termos"
+          target="_blank"
+          className="text-(--ink-2) font-semibold border-b border-(--ink-4) hover:border-(--ink-2)"
+        >
+          Termos de uso
+        </Link>{" "}
+        e a{" "}
+        <Link
+          prefetch={false}
+          href="/privacidade"
+          target="_blank"
+          className="text-(--ink-2) font-semibold border-b border-(--ink-4) hover:border-(--ink-2)"
+        >
+          Política de Privacidade
+        </Link>{" "}
+        do Trapiche.
+      </CheckField>
+
       {social}
       <div className="grid grid-cols-2 gap-3.5">
         <Field
@@ -115,34 +143,6 @@ export default function RegisterForm({
         autoComplete="new-password"
         foot={<PasswordStrength pw={pw} score={score} showReqs />}
       />
-
-      <CheckField
-        name="agree"
-        className="my-2.5"
-        checked={agree}
-        onChange={setAgree}
-        error={errors.agree}
-      >
-        Li e aceito os{" "}
-        <Link
-          prefetch={false}
-          href="/termos"
-          target="_blank"
-          className="text-(--ink-2) font-semibold border-b border-(--ink-4) hover:border-(--ink-2)"
-        >
-          Termos de uso
-        </Link>{" "}
-        e a{" "}
-        <Link
-          prefetch={false}
-          href="/privacidade"
-          target="_blank"
-          className="text-(--ink-2) font-semibold border-b border-(--ink-4) hover:border-(--ink-2)"
-        >
-          Política de Privacidade
-        </Link>{" "}
-        do Trapiche.
-      </CheckField>
 
       <SubmitButton loading={loading}>Criar minha conta</SubmitButton>
     </form>

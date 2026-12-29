@@ -125,6 +125,8 @@ test("sign up explains the username rule next to the field", async ({
   page.on("request", (r) => {
     if (r.url().includes("/sign-up/")) requests++;
   });
+  await page.getByRole("checkbox", { name: /Li e aceito os Termos/ }).focus();
+  await page.keyboard.press("Space");
   await type(page, "Nome", "Leitora");
   await type(page, "Usuário", "ana maria!");
   await page.keyboard.press("Enter");

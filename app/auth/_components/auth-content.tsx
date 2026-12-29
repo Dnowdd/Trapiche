@@ -52,6 +52,7 @@ export default function AuthContent({
 
   const [mode, setMode] = useState<AuthMode>(() => {
     if (searchParams.get("token")) return "reset";
+    if (searchParams.get("error") === "signup_disabled") return "register";
     const m = searchParams.get("mode");
     return m === "register" || m === "forgot" ? m : "login";
   });
@@ -364,29 +365,15 @@ export default function AuthContent({
                     next={next}
                     label="Criar conta com Google"
                     onError={(form) => setErrors({ form })}
-                    note={
-                      <>
-                        Com o Google, você concorda com os{" "}
-                        <Link
-                          prefetch={false}
-                          href="/termos"
-                          target="_blank"
-                          className="underline"
-                        >
-                          Termos
-                        </Link>{" "}
-                        e a{" "}
-                        <Link
-                          prefetch={false}
-                          href="/privacidade"
-                          target="_blank"
-                          className="underline"
-                        >
-                          Política de Privacidade
-                        </Link>
-                        .
-                      </>
-                    }
+                    signUp
+                    allowed={() => {
+                      if (agree) return true;
+                      setErrors({ agree: TERMS });
+                      panel.current
+                        ?.querySelector<HTMLElement>('[name="agree"]')
+                        ?.focus();
+                      return false;
+                    }}
                   />
                 )
               }

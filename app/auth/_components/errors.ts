@@ -23,6 +23,8 @@ const MESSAGES: Record<string, string> = {
   MISSING_FIELD: "Preencha todos os campos.",
   CREDENTIAL_ACCOUNT_NOT_FOUND: "Sua conta não tem senha cadastrada.",
   ACCOUNT_SUSPENDED: `Essa conta está suspensa. Se achar que foi um engano, escreva para ${SUPPORT_EMAIL}.`,
+  signup_disabled:
+    "Ainda não existe conta com esse Google. Aceite os termos abaixo e toque em “Criar conta com Google”.",
   EMAIL_IS_THE_SAME: "Esse já é o seu e-mail.",
 };
 

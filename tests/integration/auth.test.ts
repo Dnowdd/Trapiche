@@ -247,7 +247,7 @@ describe("accounts", () => {
     }
   });
 
-  it("creates a Google account with a free, valid handle", async () => {
+  it("creates a Google account only after the terms, and lets it add a password", async () => {
     await testDb.user.update({
       where: { id: "user-test" },
       data: { handle: "Gil.Souza" },
@@ -285,19 +285,57 @@ describe("accounts", () => {
       throw new Error(`network blocked: ${url}`);
     });
 
+    const viaGoogle = async (browser: Browser, extra: object = {}) => {
+      const start = await browser.call("/sign-in/social", {
+        provider: "google",
+        callbackURL: "/",
+        errorCallbackURL: "/auth?next=%2Flivro",
+        ...extra,
+      });
+      const state = new URL(start.json.url).searchParams.get("state");
+      return browser.call(`/callback/google?code=abc&state=${state}`);
+    };
+    const refusedSignUp = await viaGoogle(new Browser());
+    expect(refusedSignUp.location).toBe(
+      "/auth?next=%2Flivro&error=signup_disabled",
+    );
+    expect(await testDb.user.count()).toBe(1);
+
     const browser = new Browser();
-    const start = await browser.call("/sign-in/social", {
-      provider: "google",
-      callbackURL: "/",
-      errorCallbackURL: "/auth",
-    });
-    const state = new URL(start.json.url).searchParams.get("state");
-    const back = await browser.call(`/callback/google?code=abc&state=${state}`);
+    const back = await viaGoogle(browser, { requestSignUp: true });
     expect(back.location).toBe("/");
     const user = await testDb.user.findUniqueOrThrow({
       where: { email: "gil.souza@example.test" },
     });
     expect(user.handle).toMatch(/^gil\.souza\d{3,4}$/);
+
+    expect((await viaGoogle(new Browser())).location).toBe("/");
+
+    const forgot = await new Browser().call("/request-password-reset", {
+      email: user.email,
+      redirectTo: "/auth",
+    });
+    expect(forgot.status).toBe(200);
+    expect(sentEmails).toContainEqual({ kind: "reset", to: user.email });
+    const { identifier } = await testDb.verification.findFirstOrThrow({
+      where: { identifier: { startsWith: "reset-password:" } },
+    });
+    const link = await new Browser().call(
+      `/reset-password/${identifier.split(":")[1]}?callbackURL=%2Fauth`,
+    );
+    const token = new URL(link.location!, BASE).searchParams.get("token");
+    const reset = await new Browser().call("/reset-password", {
+      newPassword: PASSWORD,
+      token,
+    });
+    expect(reset.status).toBe(200);
+    const withPassword = await new Browser().call("/sign-in/email", {
+      email: user.email,
+      password: PASSWORD,
+    });
+    expect(withPassword.status).toBe(200);
+    await testDb.session.deleteMany({ where: { userId: user.id } });
+    expect((await viaGoogle(new Browser())).location).toBe("/");
 
     await testDb.user.update({
       where: { id: user.id },

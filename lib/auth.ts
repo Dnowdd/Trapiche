@@ -52,6 +52,7 @@ export const auth = betterAuth({
           clientId: process.env.GOOGLE_CLIENT_ID!,
           clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
           prompt: "select_account",
+          disableImplicitSignUp: true,
           mapProfileToUser: async (profile) => ({
             handle: await uniqueHandle(profile.email, profile.name),
           }),

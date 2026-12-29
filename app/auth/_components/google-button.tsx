@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { loginHref } from "@/lib/links";
 import { GoogleMark, Loader } from "./icons";
 import { OFFLINE, authErrorMessage } from "./errors";
 
@@ -10,23 +11,27 @@ export const GOOGLE_FAILED = "Não deu pra entrar com o Google agora.";
 export default function GoogleButton({
   next,
   label,
-  note,
+  signUp = false,
+  allowed,
   onError,
 }: {
   next: string | null;
   label: string;
-  note?: React.ReactNode;
+  signUp?: boolean;
+  allowed?: () => boolean;
   onError: (message: string) => void;
 }) {
   const [loading, setLoading] = useState(false);
 
   const go = async () => {
+    if (allowed && !allowed()) return;
     setLoading(true);
     try {
       const { error } = await authClient.signIn.social({
         provider: "google",
         callbackURL: next ?? "/",
-        errorCallbackURL: "/auth",
+        errorCallbackURL: loginHref(next ?? "/"),
+        requestSignUp: signUp,
       });
       if (!error) return;
       onError(authErrorMessage(error, GOOGLE_FAILED));
@@ -48,11 +53,6 @@ export default function GoogleButton({
         {loading ? <Loader className="animate-spin" /> : <GoogleMark />}
         {label}
       </button>
-      {note && (
-        <p className="m-0 mt-2.5 text-center text-[11.5px] text-(--ink-4) leading-normal">
-          {note}
-        </p>
-      )}
       <div className="my-5 flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.08em] text-(--ink-4)">
         <span className="h-px flex-1 bg-[rgba(var(--ink-rgb),0.12)]" />
         ou com e-mail
