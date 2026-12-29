@@ -12,7 +12,10 @@ import {
 
 export async function getChallenges(
   userId: string,
-  { isOwner = true }: { isOwner?: boolean } = {},
+  {
+    isOwner = true,
+    maxBooks = 6,
+  }: { isOwner?: boolean; maxBooks?: number } = {},
 ) {
   const [all, tags] = await Promise.all([
     db.challenge.findMany({
@@ -123,7 +126,7 @@ export async function getChallenges(
       from: fmtDay(c.startsAt),
       upcoming: c.startsAt > now,
       daysLeft: Math.max(0, daysBetween(now, c.endsAt)),
-      books: unique.slice(0, 6).map((m) => toCover(m.book)),
+      books: unique.slice(0, maxBooks).map((m) => toCover(m.book)),
     };
   });
 }
