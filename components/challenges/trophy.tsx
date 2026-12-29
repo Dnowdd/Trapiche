@@ -6,10 +6,50 @@ const ROWS = Math.ceil(TROPHIES.length / COLUMNS);
 const PIECE_TOP = 8;
 const PIECE_HEIGHT = 84;
 
-const PIP: Record<Tier, string> = {
-  bronze: "bg-[#c9743f]",
-  silver: "bg-[#93a7b5]",
-  gold: "bg-[#eaa800]",
+export const TIER_COLOR: Record<Tier, string> = {
+  bronze: "#c9743f",
+  silver: "#93a7b5",
+  gold: "#eaa800",
+};
+
+const BLUE = "#3b8df2";
+const GREEN = "#2fa866";
+const ORANGE = "#f98a1f";
+const PINK = "#ef5a93";
+const INDIGO = "#7063ea";
+const TEAL = "#17a2ae";
+
+export const TINT: Record<TrophyId, string> = {
+  books: INDIGO,
+  phones: PINK,
+  machado: GREEN,
+  calendar: BLUE,
+  boat: ORANGE,
+  mug: ORANGE,
+  hourglass: PINK,
+  backpack: BLUE,
+  stopwatch: TEAL,
+  parasol: TEAL,
+  bicycle: BLUE,
+  globe: PINK,
+  ereader: GREEN,
+  quill: BLUE,
+  moon: INDIGO,
+  mountain: GREEN,
+  plane: PINK,
+  speech: BLUE,
+  phonebooth: BLUE,
+  windmill: GREEN,
+  eiffel: PINK,
+  typewriter: ORANGE,
+  cocoa: GREEN,
+  cactus: INDIGO,
+  hat: TEAL,
+  magnifier: BLUE,
+  eye: ORANGE,
+  notebook: INDIGO,
+  helm: TEAL,
+  tag: BLUE,
 };
 
 function sprite(id: TrophyId, sheet: "color" | "ghost") {
@@ -59,8 +99,13 @@ export default function Trophy({
               key={t}
               className={cn(
                 "w-[9%] aspect-square rounded-full",
-                i <= TIERS.indexOf(tier) ? PIP[tier] : "bg-current opacity-20",
+                i > TIERS.indexOf(tier) && "bg-current opacity-20",
               )}
+              style={
+                i <= TIERS.indexOf(tier)
+                  ? { backgroundColor: TIER_COLOR[tier] }
+                  : undefined
+              }
             />
           ))}
         </span>

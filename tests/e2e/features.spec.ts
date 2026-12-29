@@ -253,9 +253,10 @@ test("start a ready-made challenge from the home page", async ({ page }) => {
   await page.getByText("Puxado").click();
   await page.getByRole("button", { name: "Começar desafio" }).click();
   await expect(page.getByText("Desafio criado. Boa sorte!")).toBeVisible();
-  const card = page.getByRole("region", { name: "Seus desafios" });
-  await expect(card).toContainText("Encarar os calhamaços");
-  await expect(card).toContainText("de 6 livros");
+  const badges = page.getByRole("region", { name: "Desafios" });
+  await expect(
+    badges.getByRole("link", { name: /Encarar os calhamaços/ }),
+  ).toContainText("0 de 6 livros");
 });
 
 test("create a custom challenge and delete it", async ({ page }) => {

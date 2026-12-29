@@ -103,8 +103,6 @@ export default function Dashboard({ data }: { data: Data }) {
         />
       )}
 
-      <HomeChallenges items={data.challenges} tags={data.tags} />
-
       <div className="grid gap-12 lg:gap-14 lg:grid-cols-[minmax(0,1fr)_320px] items-start">
         <div className="flex flex-col gap-12 min-w-0">
           {data.pile.length > 0 && (
@@ -193,6 +191,7 @@ export default function Dashboard({ data }: { data: Data }) {
 
         <aside className="flex flex-col gap-10">
           <GoalCard goal={data.goal} isOwner handle={user.handle} />
+          <HomeChallenges items={data.challenges} tags={data.tags} />
         </aside>
       </div>
     </section>

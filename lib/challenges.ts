@@ -450,15 +450,3 @@ export function tierOf(c: Identity & { target: number }): Tier {
 }
 
 export const countBooks = (n: number) => `${n} ${n === 1 ? "livro" : "livros"}`;
-
-const HOME_SUGGESTIONS = ["mensal", "calhamacos", "machado", "curtos"];
-
-export function suggestTemplates(current: Identity[], count: number) {
-  const taken = new Set(current.map((c) => templateOf(c)?.id));
-  const first = HOME_SUGGESTIONS.map((id) =>
-    TEMPLATES.find((t) => t.id === id)!,
-  );
-  return [...new Set([...first, ...TEMPLATES])]
-    .filter((t) => !taken.has(t.id))
-    .slice(0, Math.max(0, count));
-}

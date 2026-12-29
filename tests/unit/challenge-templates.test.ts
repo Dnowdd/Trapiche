@@ -4,7 +4,6 @@ import {
   FORMATS,
   LANGUAGES,
   periodEndISO,
-  suggestTemplates,
   templateOf,
   TEMPLATES,
   TIERS,
@@ -41,14 +40,6 @@ describe("templates", () => {
     expect(trophyOf({ title: "Meu", kind: "FORMAT", value: "EBOOK" })).toBe(
       "ereader",
     );
-  });
-
-  it("are not suggested when already running", () => {
-    const [first] = suggestTemplates([], 1);
-    const next = suggestTemplates([first], 3);
-    expect(next).toHaveLength(3);
-    expect(next).not.toContain(first);
-    expect(suggestTemplates([], 0)).toEqual([]);
   });
 
   it("give bronze, silver and gold in order of difficulty", () => {

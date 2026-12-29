@@ -573,6 +573,149 @@ body:has(.pratico-fab) footer {
   }
 }
 
+.insignias {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 300px;
+}
+.insignias > li {
+  position: relative;
+  animation: insignia-in 0.55s cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
+  animation-delay: calc(var(--i) * 35ms);
+}
+.insignias[data-seen="false"] > li {
+  animation-play-state: paused;
+}
+.insignias :is(a, button) {
+  display: block;
+  width: 100%;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.insignia-chip {
+  position: relative;
+  display: grid;
+  aspect-ratio: 1;
+  border-radius: 999px;
+  overflow: hidden;
+  transform-origin: 50% 90%;
+  transition: transform 0.32s cubic-bezier(0.3, 1.6, 0.6, 1);
+}
+.insignia-chip[data-ring] {
+  padding: 2.5px;
+  background: conic-gradient(
+    var(--ring) var(--done),
+    rgba(var(--ink-rgb), 0.14) 0
+  );
+}
+.insignia-face {
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--tint) 32%, var(--cream-card));
+}
+.insignia-chip[data-ring] .insignia-face {
+  border: 1.5px solid var(--yellow-soft);
+}
+.insignia-chip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgb(255 255 255 / 0.75) 50%,
+    transparent 65%
+  );
+  transform: translateX(-110%);
+  pointer-events: none;
+}
+.insignias[data-seen="true"] .insignia-chip::after {
+  animation: insignia-shine 0.7s ease-in-out calc(600ms + var(--i) * 40ms);
+}
+.insignia-more {
+  place-items: center;
+  background: var(--sea-deep);
+  color: #fff8d5;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.insignia-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 18px);
+  z-index: 5;
+  width: max-content;
+  max-width: 260px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--cream);
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: center;
+  --x: -50%;
+  opacity: 0;
+  transform: translate(var(--x), 6px);
+  transition:
+    opacity 0.15s,
+    transform 0.2s ease-out;
+  pointer-events: none;
+}
+.insignias > li:nth-child(6n + 1) .insignia-tip,
+.insignias > li:nth-child(6n + 2) .insignia-tip {
+  --x: 0;
+  left: 0;
+}
+.insignias > li:nth-child(6n + 5) .insignia-tip,
+.insignias > li:nth-child(6n) .insignia-tip {
+  --x: 0;
+  left: auto;
+  right: 0;
+}
+.insignias :focus-visible .insignia-tip {
+  opacity: 1;
+  transform: translate(var(--x), 0);
+}
+.insignias :focus-visible .insignia-chip {
+  transform: scale(1.4);
+}
+@media (hover: hover) {
+  .insignias > li:hover {
+    z-index: 2;
+  }
+  .insignias > li:hover .insignia-chip {
+    transform: scale(1.4);
+  }
+  .insignias > li:hover .insignia-chip::after {
+    transform: translateX(110%);
+    transition: transform 0.6s ease-out;
+  }
+  .insignias > li:not(:nth-child(6n)):hover + li .insignia-chip,
+  .insignias > li:not(:nth-child(6n)):has(+ li:hover) .insignia-chip {
+    transform: scale(1.16);
+  }
+  .insignias > li:hover .insignia-tip {
+    opacity: 1;
+    transform: translate(var(--x), 0);
+  }
+}
+
+@keyframes insignia-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.4);
+  }
+}
+
+@keyframes insignia-shine {
+  to {
+    transform: translateX(110%);
+  }
+}
+
 @keyframes pop {
   40% {
     transform: scale(1.28);
