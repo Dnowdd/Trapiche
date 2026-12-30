@@ -1,6 +1,7 @@
 import { unstable_cache } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import { UnavailableError } from "./action-error";
+import { assertWithinReach, OutOfReach } from "./reach";
 
 export const OPEN_DATA_TTL = 60 * 60 * 24 * 30;
 export const GOOGLE_TTL = 60 * 60 * 24;
@@ -83,6 +84,7 @@ export async function cachedJson<T>(
     return await runCached(
       [key],
       async () => {
+        await assertWithinReach(url);
         const data = (await fetchJson(url, init, attempts, request)) as T;
         if (!accept(data)) throw new Uncacheable(key);
         return data;
@@ -91,6 +93,7 @@ export async function cachedJson<T>(
     );
   } catch (err) {
     unstable_rethrow(err);
+    if (err instanceof OutOfReach) throw err;
     const empty = err instanceof Uncacheable;
     remember(key, !empty);
     if (empty) return null;

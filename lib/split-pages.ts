@@ -10,3 +10,5 @@ export const SPLIT_PAGES = [
   "/privacidade",
   "/excluir-conta",
 ];
+
+export const CRAWLED_PAGES = ["/book/:id", "/author/:name", "/publisher/:name"];

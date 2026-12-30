@@ -2,6 +2,7 @@ import { cachedJson, cachedValue } from "./api-cache";
 import { normalize, titleTokens } from "./editions";
 import { PLACEHOLDER_AUTHOR } from "./open-library";
 import { parseIsbn } from "./isbn";
+import { assertWithinReach, currentReach, OutOfReach } from "./reach";
 import type { GoogleBooksVolume } from "./types/book";
 
 const API_BASE = "https://api2.isbndb.com";
@@ -14,6 +15,7 @@ const TIMEOUT_MS = 6_000;
 const BATCH_SIZE = 100;
 const BATCH_WAIT_MS = 40;
 const SEARCH_RESERVE = { rate: 15, daily: 1000 };
+const PAGE_RESERVE = { rate: 15, daily: 2000 };
 const FEWEST_PAGES = 5;
 const SHORTEST_SYNOPSIS = 40;
 const SHARP_COVER_BYTES = 12_000;
@@ -78,6 +80,14 @@ const hasQuota = (reserve: Record<Window, number>) =>
   (["rate", "daily"] as const).every(
     (w) => quota[w].left > reserve[w] || Date.now() >= quota[w].resetAt,
   );
+
+const reserve = () =>
+  currentReach() === "everything" ? SEARCH_RESERVE : PAGE_RESERVE;
+
+function assertPageQuota() {
+  if (currentReach() !== "everything" && !hasQuota(PAGE_RESERVE))
+    throw new OutOfReach("ISBNdb", false);
+}
 
 async function request(url: string, init: RequestInit = {}) {
   if (!hasQuota({ rate: 0, daily: 0 })) throw new Error("ISBNdb quota is over");
@@ -209,6 +219,7 @@ async function realCover(url?: string) {
   const cover = await cachedValue(
     `isbndb-cover:v2:${url}`,
     async () => {
+      await assertWithinReach(url);
       const res = await fetch(url, {
         method: "HEAD",
         cache: "no-store",
@@ -262,7 +273,10 @@ export async function findIsbndbBook(isbn: string) {
     ({ book }) => book != null && isUsable(book),
     DATA_TTL,
     1,
-    async () => Response.json({ book: await lookUp(isbn) }),
+    async () => {
+      assertPageQuota();
+      return Response.json({ book: await lookUp(isbn) });
+    },
   );
   return found?.book ? toVolume(found.book) : null;
 }
@@ -279,8 +293,7 @@ function answers(query: string) {
   };
 }
 
-export const canSearchIsbndb = () =>
-  isbndbEnabled() && hasQuota(SEARCH_RESERVE);
+export const canSearchIsbndb = () => isbndbEnabled() && hasQuota(reserve());
 
 export async function searchIsbndb(query: string, limit = 20) {
   if (!canSearchIsbndb()) return [];

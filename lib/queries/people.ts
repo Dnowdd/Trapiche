@@ -1,5 +1,8 @@
-import { toCover, volumeToRow } from "../books";
+import { bookSummarySelect, toCover, volumeToRow } from "../books";
 import { bestCover } from "../cover-probe";
+import { db } from "../db";
+import type { Prisma } from "../generated/prisma/client";
+import { isByDesign } from "../reach";
 import { cleanAuthor, groupWorks, normalize, workKey } from "../editions";
 import { searchPages } from "../google-books";
 import {
@@ -73,7 +76,7 @@ function sources() {
     failed: () => failure != null,
     optional: <T, F>(source: Promise<T>, fallback: F) =>
       source.catch((err: unknown): F => {
-        failure = err ?? new Error("source failed");
+        if (!isByDesign(err)) failure = err ?? new Error("source failed");
         return fallback;
       }),
     notFound: () => {
@@ -81,6 +84,31 @@ function sources() {
       return null;
     },
   };
+}
+
+async function savedWorks(where: Prisma.BookWhereInput): Promise<PersonWork[]> {
+  const rows = await db.book.findMany({
+    where: {
+      AND: [where, { OR: [{ addedById: null }, { curatedAt: { not: null } }] }],
+    },
+    orderBy: [{ shelf: { _count: "desc" } }, { id: "asc" }],
+    take: 200,
+    select: { ...bookSummarySelect, publishedDate: true },
+  });
+  const works = new Map<string, typeof rows>();
+  for (const row of rows) {
+    const key = row.workId ?? workKey(row.title, row.authors[0]);
+    works.set(key, [...(works.get(key) ?? []), row]);
+  }
+  return [...works.values()].slice(0, MAX_WORKS).map((editions) => ({
+    cover: toCover(editions.find((e) => e.coverUrl) ?? editions[0]),
+    year:
+      editions
+        .flatMap((e) => e.publishedDate?.slice(0, 4) ?? [])
+        .sort()
+        .at(0) ?? null,
+    editions: editions.length,
+  }));
 }
 
 export async function getAuthorPage(name: string) {
@@ -115,7 +143,17 @@ export async function getAuthorPage(name: string) {
     google.filter(byName),
     name,
   );
-  if (!ownOpen.length && !ownGoogle.length) return notFound();
+  if (!ownOpen.length && !ownGoogle.length) {
+    const saved = await savedWorks({ authors: { has: name } });
+    if (!saved.length) return notFound();
+    return {
+      name: cleanAuthor(name),
+      profile: await optional(getAuthorProfile(cleanAuthor(name)), null),
+      works: saved,
+      googleWorks: [],
+      partial: failed(),
+    };
+  }
 
   const canonical = cleanAuthor(
     (ownOpen[0] ?? ownGoogle[0]).volumeInfo.authors?.find(
@@ -170,7 +208,13 @@ export async function getPublisherPage(name: string) {
       Number(Boolean(b.cover.coverUrl)) - Number(Boolean(a.cover.coverUrl)),
   );
   const googleWorks = await googleExtras(google, shown);
-  if (!shown.length && !googleWorks.length) return notFound();
+  if (!shown.length && !googleWorks.length) {
+    const saved = await savedWorks({
+      publisher: { equals: name, mode: "insensitive" },
+    });
+    if (!saved.length) return notFound();
+    return { name, works: saved, googleWorks: [], partial: failed() };
+  }
   const canonical = google[0]?.volumeInfo.publisher ?? name;
   return { name: canonical, works: shown, googleWorks, partial: failed() };
 }

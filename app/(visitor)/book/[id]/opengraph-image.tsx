@@ -1,4 +1,4 @@
-import { loadBook, toCover } from "@/lib/books";
+import { loadSavedBook, toCover } from "@/lib/books";
 import { db } from "@/lib/db";
 import { editionIds } from "@/lib/works";
 import {
@@ -55,7 +55,7 @@ export default async function Image({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const book = await loadBook(id);
+  const book = await loadSavedBook(id);
   if (!book) return ogImage(<Fallback />);
   const [cover, stats] = await Promise.all([
     coverImage(book.coverUrl, 380),

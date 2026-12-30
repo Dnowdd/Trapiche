@@ -34,6 +34,7 @@ import {
 import { findEditions, searchBooks } from "../google-books";
 import { searchIsbndb } from "../isbndb";
 import { bookSource, isGoogleBook } from "../book-source";
+import { isByDesign } from "../reach";
 import {
   addDays,
   daysBetween,
@@ -60,8 +61,8 @@ const ACTIVE_STATUSES: ShelfStatus[] = ["READ", "READING", "REREADING"];
 function trackFailures() {
   const state = { partial: false };
   const optional = <T>(items: Promise<T[]>) =>
-    items.catch((): T[] => {
-      state.partial = true;
+    items.catch((err: unknown): T[] => {
+      if (!isByDesign(err)) state.partial = true;
       return [];
     });
   return { state, optional };

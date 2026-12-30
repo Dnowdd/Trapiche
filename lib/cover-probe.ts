@@ -1,5 +1,6 @@
 import { cachedValue, GOOGLE_TTL } from "./api-cache";
 import { sharpCover } from "./cover-url";
+import { assertWithinReach } from "./reach";
 
 function imageSize(bytes: Uint8Array) {
   if (bytes[0] === 0x89 && bytes[1] === 0x50) {
@@ -33,6 +34,7 @@ function withZoom(url: string, zoom: number) {
 }
 
 async function sizeOf(url: string) {
+  await assertWithinReach(url);
   const res = await fetch(url, {
     cache: "no-store",
     signal: AbortSignal.timeout(5_000),

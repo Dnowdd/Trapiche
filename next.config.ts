@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
-import { SPLIT_PAGES } from "./lib/split-pages";
+import { CRAWLER_AGENT, LINK_PREVIEW_AGENT } from "./lib/crawlers";
+import { CRAWLED_PAGES, SPLIT_PAGES } from "./lib/split-pages";
 import { withSentryConfig } from "@sentry/nextjs/config";
 
 const securityHeaders = [
@@ -23,30 +24,63 @@ const sessionCookies = [
 
 const logado = (path: string) => (path === "/" ? "/logado" : `/logado${path}`);
 
+const userAgent = (value: string) => ({
+  type: "header" as const,
+  key: "user-agent",
+  value,
+});
+
+const fromCrawlers = {
+  has: [userAgent(CRAWLER_AGENT)],
+  missing: [userAgent(LINK_PREVIEW_AGENT)],
+};
+
+const forCrawlers = (path: string) => `/rastreador${path}`;
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   // In-memory entries are per instance and miss tag expiry from others, so a prerender could bake removed content.
   cacheMaxMemorySize: process.env.NODE_ENV === "production" ? 0 : undefined,
   async rewrites() {
     return {
-      beforeFiles: SPLIT_PAGES.flatMap((source) =>
-        sessionCookies.map((cookie) => ({
+      beforeFiles: [
+        ...SPLIT_PAGES.flatMap((source) =>
+          sessionCookies.map((cookie) => ({
+            source,
+            has: [cookie],
+            destination: logado(source),
+          })),
+        ),
+        ...CRAWLED_PAGES.map((source) => ({
           source,
-          has: [cookie],
-          destination: logado(source),
+          ...fromCrawlers,
+          destination: forCrawlers(source),
         })),
-      ),
+        ...["/book", "/author"].map((path) => ({
+          source: `${path}/:id/:image(opengraph-image[^/]*)`,
+          ...fromCrawlers,
+          destination: "/opengraph-image",
+        })),
+      ],
       afterFiles: [],
       fallback: [],
     };
   },
   async redirects() {
-    return SPLIT_PAGES.map((path) => ({
-      source: logado(path),
-      missing: sessionCookies,
-      destination: path,
-      permanent: false,
-    }));
+    return [
+      ...SPLIT_PAGES.map((path) => ({
+        source: logado(path),
+        missing: sessionCookies,
+        destination: path,
+        permanent: false,
+      })),
+      ...CRAWLED_PAGES.map((path) => ({
+        source: forCrawlers(path),
+        missing: [userAgent(CRAWLER_AGENT)],
+        destination: path,
+        permanent: false,
+      })),
+    ];
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

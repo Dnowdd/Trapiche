@@ -6,6 +6,7 @@ import {
   relatedBooks,
   type BookPageData,
 } from "@/lib/queries/book";
+import { withinReach, type PageReach } from "@/lib/reach";
 import ByAuthor from "./by-author";
 import Editions from "./editions";
 import Related from "./related";
@@ -15,25 +16,37 @@ type Book = BookPageData["book"];
 export async function EditionsSlot({
   book,
   languageLabel,
+  reach,
 }: {
   book: Book;
   languageLabel: string | null;
+  reach: PageReach;
 }) {
   "use cache";
-  const { editions, partial } = await editionsOf(book);
+  const { editions, partial } = await withinReach(reach, () =>
+    editionsOf(book),
+  );
   cacheLife(partial ? RETRY_LIFE : CATALOG_LIFE);
   return (
     <Editions book={book} languageLabel={languageLabel} editions={editions} />
   );
 }
 
-export async function MoreSlot({ book }: { book: Book }) {
+export async function MoreSlot({
+  book,
+  reach,
+}: {
+  book: Book;
+  reach: PageReach;
+}) {
   "use cache";
   const author = book.authors[0] ?? null;
-  const [fromAuthor, related] = await Promise.all([
-    byAuthor(book, author),
-    relatedBooks(book.id, book.categories, author),
-  ]);
+  const [fromAuthor, related] = await withinReach(reach, () =>
+    Promise.all([
+      byAuthor(book, author),
+      relatedBooks(book.id, book.categories, author),
+    ]),
+  );
   cacheLife(fromAuthor.partial || related.partial ? RETRY_LIFE : CATALOG_LIFE);
   if (!fromAuthor.block && related.books.length === 0) return null;
   return (

@@ -16,6 +16,7 @@ import {
   isIsbndbId,
 } from "./isbndb";
 import { coverUrl, getVolume } from "./google-books";
+import { currentReach, isByDesign, withinReach, type Reach } from "./reach";
 import {
   getOpenLibraryBook,
   isOpenLibraryId,
@@ -206,6 +207,19 @@ async function borrowedCover(
 
 const SAVED_BOOK_PATIENCE_MS = 2_500;
 
+const OPENING_REACH: Partial<Record<Reach, Reach>> = {
+  member: "everything",
+  visitor: "opening",
+};
+
+function keepsSaved(id: string) {
+  const reach = currentReach();
+  return (
+    reach === "stored" ||
+    (reach === "visitor" && (isGoogleBook(id) || isIsbndbId(id)))
+  );
+}
+
 interface Synced {
   cached: BookRow | null;
   fresh: BookRow | null;
@@ -220,7 +234,10 @@ async function syncBook(
   const openData = !isGoogleBook(id);
   const cached = await db.book.findUnique({ where: { id } });
   const openDataStaleMs =
-    cached && !cached.coverUrl && mayBorrowCover(cached)
+    cached &&
+    !cached.coverUrl &&
+    mayBorrowCover(cached) &&
+    currentReach() !== "visitor"
       ? COVERLESS_STALE_MS
       : OPEN_DATA_STALE_MS;
   const staleMs = openData ? openDataStaleMs : GOOGLE_STALE_MS;
@@ -229,6 +246,7 @@ async function syncBook(
     cached &&
     (isManualId(id) ||
       cached.curatedAt ||
+      keepsSaved(id) ||
       (isIsbndbId(id) && !isbndbEnabled()) ||
       Date.now() - cached.syncedAt.getTime() < staleMs)
   ) {
@@ -252,7 +270,10 @@ async function fetchAndSave(
 ): Promise<Synced> {
   const openData = !isGoogleBook(id);
   try {
-    const row = await fetchRow(id);
+    const reach = currentReach();
+    const row = await withinReach(OPENING_REACH[reach] ?? reach, () =>
+      fetchRow(id),
+    );
     if (!row) {
       if (cached)
         await db.book.update({
@@ -305,6 +326,15 @@ export const loadBook = cache(async (id: string): Promise<BookData | null> => {
   if (!book && err) throw err;
   return book ? { ...book, authors: cleanAuthors(book.authors) } : null;
 });
+
+export async function loadSavedBook(id: string) {
+  try {
+    return await withinReach("stored", () => loadBook(id));
+  } catch (err) {
+    if (isByDesign(err)) return null;
+    throw err;
+  }
+}
 
 export async function ensureBook(id: string) {
   const { cached, fresh, err } = await syncBook(

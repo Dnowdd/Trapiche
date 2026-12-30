@@ -11,7 +11,9 @@ import { initialsOf } from "@/lib/queries/book";
 import { withTeamFixes } from "@/lib/queries/curated";
 import { searchManualBooks } from "@/lib/queries/manual-books";
 import { recordSearchMiss } from "@/lib/search-misses";
-import { clientIp } from "@/lib/rate-limit";
+import { isCrawler } from "@/lib/crawlers";
+import { clientIp, rateLimited } from "@/lib/rate-limit";
+import { withinReach } from "@/lib/reach";
 import type { GoogleBooksVolume } from "@/lib/types/book";
 import WorksGrid, { GoogleWorks } from "../_components/works-grid";
 
@@ -34,6 +36,22 @@ export async function generateMetadata({
   };
 }
 
+const SEARCHES_PER_MINUTE = 30;
+
+async function search(query: string) {
+  const request = await headers();
+  const machine =
+    isCrawler(request.get("user-agent")) ||
+    (await rateLimited(
+      `search-page:${clientIp(request)}`,
+      SEARCHES_PER_MINUTE,
+      60_000,
+    ));
+  return withinReach(machine ? "stored" : "everything", () =>
+    smartSearch(query, 40, { thorough: true }),
+  );
+}
+
 async function toWork(v: GoogleBooksVolume, editions: number) {
   const row = volumeToRow(v);
   return {
@@ -50,7 +68,7 @@ export default async function SearchPage({ searchParams }: Props) {
   const [result, manual] =
     query.length >= 2
       ? await Promise.all([
-          smartSearch(query, 40, { thorough: true }),
+          search(query),
           searchManualBooks(query).catch(() => []),
         ])
       : [null, []];

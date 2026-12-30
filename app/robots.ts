@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-const TRAINING_CRAWLERS = [
+const BLOCKED_CRAWLERS = [
   "ClaudeBot",
   "anthropic-ai",
   "GPTBot",
@@ -17,13 +17,16 @@ const TRAINING_CRAWLERS = [
   "omgili",
   "Timpibot",
   "ImagesiftBot",
+  "ExaSearchBot",
+  "meta-webindexer",
+  "SERankingBacklinksBot",
 ];
 
 export default function robots(): MetadataRoute.Robots {
   const base = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
   return {
     rules: [
-      { userAgent: TRAINING_CRAWLERS, disallow: "/" },
+      { userAgent: BLOCKED_CRAWLERS, disallow: "/" },
       {
         userAgent: "*",
         allow: "/",

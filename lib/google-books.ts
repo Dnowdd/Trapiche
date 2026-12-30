@@ -9,6 +9,7 @@ import { UnavailableError } from "./action-error";
 import { cachedJson, GOOGLE_TTL } from "./api-cache";
 import { findCblBook } from "./cbl";
 import { sharpCover } from "./cover-url";
+import { OutOfReach } from "./reach";
 import { canSearchIsbndb, findIsbndbBook, searchIsbndb } from "./isbndb";
 import {
   searchOpenLibrary,
@@ -59,7 +60,7 @@ async function googleJson<T>(
     const attempts = Date.now() < degradedUntil ? 1 : 2;
     return await cachedJson<T>(url, {}, accept, GOOGLE_TTL, attempts);
   } catch (err) {
-    if (err instanceof UnavailableError)
+    if (err instanceof UnavailableError && !(err instanceof OutOfReach))
       degradedUntil = Date.now() + DEGRADED_MS;
     throw err;
   }

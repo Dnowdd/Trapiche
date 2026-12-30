@@ -1,7 +1,20 @@
+import AuthorView, {
+  authorMetadata,
+} from "@/app/(public)/_components/author-page";
 import { PLACEHOLDER } from "@/lib/queries/listed";
 
-export { default, generateMetadata } from "@/app/(visitor)/author/[name]/page";
+interface Props {
+  params: Promise<{ name: string }>;
+}
 
 export function generateStaticParams() {
   return [{ name: PLACEHOLDER }];
+}
+
+export function generateMetadata({ params }: Props) {
+  return authorMetadata(params, "member");
+}
+
+export default function AuthorPage({ params }: Props) {
+  return <AuthorView params={params} reach="member" />;
 }

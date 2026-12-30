@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { loadBook } from "@/lib/books";
+import { loadSavedBook } from "@/lib/books";
 import { getQuotesPage } from "@/lib/queries/quotes";
 import { getViewerId } from "@/lib/session";
 import QuoteCard from "@/components/quotes/quote-card";
@@ -17,7 +17,7 @@ export async function generateMetadata({
 }: Props): Promise<Metadata> {
   const { id } = await params;
   const { pagina } = await searchParams;
-  const book = await loadBook(id);
+  const book = await loadSavedBook(id);
   if (!book) return {};
   const by = book.authors[0] ? `, de ${book.authors[0]}` : "";
   const page = Math.max(1, Number(pagina) || 1);
@@ -33,7 +33,7 @@ export async function generateMetadata({
 export default async function QuotesPage({ params, searchParams }: Props) {
   const { id } = await params;
   const { pagina } = await searchParams;
-  const book = await loadBook(id);
+  const book = await loadSavedBook(id);
   if (!book) notFound();
   const page = Math.max(1, Number(pagina) || 1);
   const viewerId = await getViewerId();

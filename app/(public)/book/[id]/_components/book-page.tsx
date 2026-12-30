@@ -186,6 +186,7 @@ export default function BookView({ bundle: b }: { bundle: BookBundle }) {
               <EditionsSlot
                 book={data.book}
                 languageLabel={data.languageLabel}
+                reach={b.reach}
               />
             </Suspense>
             <WhereToBuy book={data.book} />
@@ -219,7 +220,7 @@ export default function BookView({ bundle: b }: { bundle: BookBundle }) {
         </div>
 
         <Suspense fallback={<MoreSkeleton />}>
-          <MoreSlot book={data.book} />
+          <MoreSlot book={data.book} reach={b.reach} />
         </Suspense>
       </div>
     </div>
