@@ -14,6 +14,23 @@ vi.hoisted(() => {
   process.env.GOOGLE_CLIENT_SECRET = "test-secret";
 });
 
+vi.mock("node:dns/promises", () => {
+  const refuse = async (code: string) => {
+    throw Object.assign(new Error(code), { code });
+  };
+  return {
+    Resolver: class {
+      async resolveMx(domain: string) {
+        if (domain === "gmail.coml") return refuse("ENOTFOUND");
+        if (domain === "dns-down.test") return refuse("ETIMEOUT");
+        return [{ exchange: "mx.example.test", priority: 1 }];
+      }
+      resolve4 = () => refuse("ENOTFOUND");
+      resolve6 = () => refuse("ENOTFOUND");
+    },
+  };
+});
+
 let auth: typeof import("@/lib/auth").auth;
 let updateProfile: typeof import("@/lib/actions/profile").updateProfile;
 beforeAll(async () => {
@@ -214,6 +231,38 @@ describe("accounts", () => {
     expect(res.status).toBe(403);
     expect(res.json.code).toBe("EMAIL_NOT_VERIFIED");
     expect(await testDb.session.count()).toBe(0);
+  });
+
+  it("refuses an e-mail whose domain does not exist", async () => {
+    const email = "joana@gmail.coml";
+    const refused = {
+      status: 400,
+      json: {
+        code: "INVALID_EMAIL",
+        message:
+          "O domínio “gmail.coml” não recebe e-mails. Você quis dizer gmail.com?",
+        domain: "gmail.coml",
+        suggestion: "gmail.com",
+      },
+    };
+    for (const handle of ["joana", undefined])
+      expect(await new Browser().signUp(handle, { email })).toMatchObject(
+        refused,
+      );
+    expect(await handles()).toEqual(["teste"]);
+    expect(sentEmails).toEqual([]);
+
+    const browser = await signedIn("joana");
+    sentEmails.length = 0;
+    expect(
+      await browser.call("/change-email", { newEmail: email }),
+    ).toMatchObject(refused);
+    expect(sentEmails).toEqual([]);
+  });
+
+  it("accepts the e-mail when the DNS does not answer", async () => {
+    const email = "maria@dns-down.test";
+    expect((await new Browser().signUp("maria", { email })).status).toBe(200);
   });
 
   it("answers a repeated e-mail exactly like a new one", async () => {

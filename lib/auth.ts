@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { db } from "./db";
+import { deadDomain } from "./email-domain";
 import { authRateLimitStorage } from "./rate-limit";
 import { HANDLE_RULE, cleanHandle, validHandle } from "./handle-rule";
 import { handleTaken, uniqueHandle } from "./handles";
@@ -30,6 +31,22 @@ async function acceptHandle(value: unknown, userId?: string) {
       message: `O usuário @${handle} já está em uso.`,
     });
   return handle;
+}
+
+async function acceptEmail(value: unknown) {
+  if (skipEmailVerification || typeof value !== "string") return;
+  const dead = await deadDomain(value);
+  if (!dead) return;
+  const { domain, suggestion } = dead;
+  const hint = suggestion
+    ? `Você quis dizer ${suggestion}?`
+    : "Confira o endereço.";
+  throw new APIError("BAD_REQUEST", {
+    code: "INVALID_EMAIL",
+    message: `O domínio “${domain}” não recebe e-mails. ${hint}`,
+    domain,
+    suggestion,
+  });
 }
 
 export const googleEnabled = Boolean(
@@ -172,13 +189,13 @@ export const auth = betterAuth({
   hooks: {
     // Must run before the e-mail lookup: a repeated e-mail has to fail or pass exactly like a new one.
     before: createAuthMiddleware(async (ctx) => {
-      if (ctx.path !== "/sign-up/email" || ctx.body?.handle === undefined)
-        return;
-      return {
-        context: {
-          body: { ...ctx.body, handle: await acceptHandle(ctx.body.handle) },
-        },
-      };
+      if (ctx.path === "/change-email") return acceptEmail(ctx.body?.newEmail);
+      if (ctx.path !== "/sign-up/email") return;
+      const typed = ctx.body?.handle;
+      const handle = typed === undefined ? typed : await acceptHandle(typed);
+      await acceptEmail(ctx.body?.email);
+      if (handle === undefined) return;
+      return { context: { body: { ...ctx.body, handle } } };
     }),
     after: createAuthMiddleware(async (ctx) => {
       if (ctx.path !== "/change-password") return;

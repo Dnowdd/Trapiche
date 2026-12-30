@@ -42,16 +42,25 @@ const FIELD_OF: Record<string, FieldName> = {
 export const OFFLINE =
   "Não deu para falar com o Trapiche. Confira sua conexão e tente de novo.";
 
-export function authErrorField(error: { code?: string; status?: number }) {
+interface AuthError {
+  code?: string;
+  status?: number;
+  message?: string;
+  domain?: string;
+}
+
+export function authErrorField(error: AuthError) {
   if (error.status === 429) return undefined;
   return error.code ? FIELD_OF[error.code] : undefined;
 }
 
 export function authErrorMessage(
-  error: { code?: string; status?: number } | null | undefined,
+  error: AuthError | null | undefined,
   fallback: string,
 ) {
   if (error?.status === 429)
     return "Muitas tentativas. Espere um pouco e tente de novo.";
+  if (error?.code === "INVALID_EMAIL" && error.domain && error.message)
+    return error.message;
   return (error?.code && MESSAGES[error.code]) || fallback;
 }

@@ -6,7 +6,7 @@ const PREFIX_WORDS = 4;
 
 const wordsOf = (text: string) => normalize(text).split(" ").filter(Boolean);
 
-function distance(a: string, b: string) {
+export function distance(a: string, b: string) {
   const rows = [Array.from({ length: b.length + 1 }, (_, j) => j)];
   for (let i = 1; i <= a.length; i++) {
     rows[i] = [i];
