@@ -26,6 +26,10 @@
     {
       "path": "/api/cron/daily",
       "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/cron/loans",
+      "schedule": "0 13 * * *"
     }
   ],
   "functions": {

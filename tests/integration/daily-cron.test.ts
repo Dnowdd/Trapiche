@@ -373,7 +373,6 @@ describe("daily cron", () => {
     expect(body).toMatchObject({
       digests: { ok: true },
       reminders: { ok: true, sent: 1 },
-      loans: { ok: true, reminded: 0 },
       sessions: { ok: true, deleted: 1 },
       verifications: { ok: true, deleted: 1 },
       imports: { ok: true, canceled: 0 },
@@ -394,15 +393,9 @@ describe("daily cron", () => {
 
   it("keeps going when one step breaks", async () => {
     vi.stubEnv("GOOGLE_BOOKS_API_KEY", "");
-    await testDb.$executeRawUnsafe(`ALTER TABLE "Loan" RENAME TO "Loan_off"`);
-    const body = await run()
-      .then((res) => res.json())
-      .finally(() =>
-        testDb.$executeRawUnsafe(`ALTER TABLE "Loan_off" RENAME TO "Loan"`),
-      );
+    const body = await (await run()).json();
     expect(body).toMatchObject({
       reminders: { ok: true },
-      loans: { ok: false },
       sessions: { ok: true },
       books: { ok: false },
     });

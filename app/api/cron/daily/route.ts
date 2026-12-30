@@ -8,7 +8,6 @@ import {
   refreshGoogleBooks,
   replaceIsbndbData,
 } from "@/lib/maintenance";
-import { remindOverdueLoans } from "@/lib/queries/loans";
 import { sendMonthlyDigests, sendReadingReminders } from "@/lib/reminders";
 
 export const maxDuration = 300;
@@ -42,7 +41,6 @@ export async function GET(req: NextRequest) {
   const steps = {
     digests: await step("digests", () => sendMonthlyDigests()),
     reminders: await step("reminders", () => sendReadingReminders()),
-    loans: await step("loans", () => remindOverdueLoans()),
     sessions: await step("sessions", () => deleteExpiredSessions()),
     verifications: await step("verifications", () =>
       deleteExpiredVerifications(),
