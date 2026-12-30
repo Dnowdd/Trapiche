@@ -77,6 +77,17 @@ export default function AboutPage() {
         .
       </p>
 
+      <h2>De onde vêm os nomes das cidades?</h2>
+      <p>
+        As sugestões de cidade no perfil usam os municípios do{" "}
+        <a href="https://www.ibge.gov.br/">IBGE</a> e, fora do Brasil, os dados
+        do <a href="https://www.geonames.org/">GeoNames</a>, com licença{" "}
+        <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br">
+          CC BY 4.0
+        </a>
+        .
+      </p>
+
       <h2>Contato</h2>
       <p>
         Dúvidas, sugestões e imprensa:{" "}

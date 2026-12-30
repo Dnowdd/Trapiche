@@ -88,3 +88,23 @@ Abra o link, veja se a capa presta, cole a linha por cima da antiga e rode
 | `lib/data/books.json`                     | o catálogo que a home consome (vai pro git)                                    |
 | `scripts/data/build-report.json`          | não encontrados, ignorados, sem capa (já no formato de colar) e matches fracos |
 | `scripts/data/.cache/google-volumes.json` | resposta crua do Google, para não refazer requisição                           |
+
+## `build-cities.mjs` - cidades do autocomplete do perfil
+
+Gera `lib/data/cities.json`, que `lib/cities.ts` usa para sugerir cidades: todos
+os municípios do Brasil (IBGE) e as cidades do mundo com mais de 15 mil
+habitantes (GeoNames, licença CC BY 4.0, creditada em `/sobre`).
+
+```bash
+node scripts/build-cities.mjs <pasta com os dados>
+```
+
+A pasta precisa ter estes arquivos, já descompactados:
+
+| arquivo                | de onde vem                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| `cities15000.txt`      | `https://download.geonames.org/export/dump/cities15000.zip`                                             |
+| `alternateNamesV2.txt` | `https://download.geonames.org/export/dump/alternateNamesV2.zip`                                        |
+| `admin1.txt`           | `https://download.geonames.org/export/dump/admin1CodesASCII.txt`                                        |
+| `ibge.json`            | `https://servicodados.ibge.gov.br/api/v1/localidades/municipios?view=nivelado`                          |
+| `pop.json`             | `https://servicodados.ibge.gov.br/api/v3/agregados/6579/periodos/-1/variaveis/9324?localidades=N6[all]` |

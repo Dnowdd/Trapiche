@@ -17,6 +17,7 @@ import { updateProfile } from "@/lib/actions/profile";
 import { refreshSession } from "@/lib/auth-client";
 import { TIER_LABEL } from "@/lib/challenges";
 import AvatarEditor from "./avatar-editor";
+import CityInput from "./city-input";
 import { ringOf, type WonTrophy } from "./profile-trophies";
 import { SettingsFooter, settingsForm, settingsTitle } from "./settings-layout";
 
@@ -254,15 +255,7 @@ export default function ProfileForm({
         </Field>
         <div className="sm:col-span-2">
           <Field label="Cidade">
-            {(id) => (
-              <TextInput
-                id={id}
-                value={city}
-                maxLength={60}
-                placeholder="Recife, PE"
-                onChange={(e) => setCity(e.target.value)}
-              />
-            )}
+            {(id) => <CityInput id={id} value={city} onChange={setCity} />}
           </Field>
         </div>
         <div className="sm:col-span-2">
