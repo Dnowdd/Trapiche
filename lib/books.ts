@@ -204,7 +204,19 @@ async function borrowedCover(
   }
 }
 
-async function syncBook(id: string, persist: boolean) {
+const SAVED_BOOK_PATIENCE_MS = 2_500;
+
+interface Synced {
+  cached: BookRow | null;
+  fresh: BookRow | null;
+  err?: unknown;
+}
+
+async function syncBook(
+  id: string,
+  persist: boolean,
+  patienceMs?: number,
+): Promise<Synced> {
   const openData = !isGoogleBook(id);
   const cached = await db.book.findUnique({ where: { id } });
   const openDataStaleMs =
@@ -224,6 +236,21 @@ async function syncBook(id: string, persist: boolean) {
       cached.workId = await linkWork(cached).catch(() => null);
     return { cached, fresh: cached };
   }
+  const synced = fetchAndSave(id, cached, persist);
+  if (!cached || !patienceMs) return synced;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<Synced>((resolve) => {
+    timer = setTimeout(() => resolve({ cached, fresh: null }), patienceMs);
+  });
+  return Promise.race([synced, late]).finally(() => clearTimeout(timer));
+}
+
+async function fetchAndSave(
+  id: string,
+  cached: BookRow | null,
+  persist: boolean,
+): Promise<Synced> {
+  const openData = !isGoogleBook(id);
   try {
     const row = await fetchRow(id);
     if (!row) {
@@ -248,6 +275,9 @@ async function syncBook(id: string, persist: boolean) {
       ...data,
       createdAt: cached?.createdAt ?? new Date(),
       workId: cached?.workId ?? null,
+      curatedAt: cached?.curatedAt ?? null,
+      curatedById: cached?.curatedById ?? null,
+      addedById: cached?.addedById ?? null,
     };
     const shouldSave =
       (openData && !isIsbndbId(id)) || persist || cached != null;
@@ -266,14 +296,22 @@ async function syncBook(id: string, persist: boolean) {
 }
 
 export const loadBook = cache(async (id: string): Promise<BookData | null> => {
-  const { cached, fresh, err } = await syncBook(id, false);
+  const { cached, fresh, err } = await syncBook(
+    id,
+    false,
+    SAVED_BOOK_PATIENCE_MS,
+  );
   const book = fresh ?? cached;
   if (!book && err) throw err;
   return book ? { ...book, authors: cleanAuthors(book.authors) } : null;
 });
 
 export async function ensureBook(id: string) {
-  const { cached, fresh, err } = await syncBook(id, true);
+  const { cached, fresh, err } = await syncBook(
+    id,
+    true,
+    SAVED_BOOK_PATIENCE_MS,
+  );
   if (fresh) return fresh;
   if (cached) return cached;
   throw err ?? new ActionError("Não encontramos esse livro.", "not_found");

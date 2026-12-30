@@ -72,6 +72,59 @@ describe("syncing a book from Open Library", () => {
     expect(synced.syncedAt.getTime()).toBeGreaterThan(0);
   });
 
+  it("keeps the saved book when its record is merged or deleted", async () => {
+    const kept = {
+      title: "Livro salvo",
+      authors: ["Fulano Auditado"],
+      coverUrl: "https://covers.openlibrary.org/b/id/77-L.jpg",
+    };
+    await testDb.book.createMany({
+      data: ["OL907M", "OL909M", "OL910M"].map((id) => ({
+        id,
+        ...kept,
+        syncedAt: new Date(0),
+      })),
+    });
+    const stub = (type: string, location?: string) => () =>
+      reply(200, { type: { key: `/type/${type}` }, location });
+    openLibrary({
+      "/books/OL907M.json": stub("redirect", "/books/OL908M"),
+      "/books/OL908M.json": () =>
+        reply(200, { ...edition("OL908M", "Livro unificado"), covers: [88] }),
+      "/authors/OL908MA.json": () => reply(200, { name: "Fulano Auditado" }),
+      "/books/OL909M.json": stub("delete"),
+      "/books/OL910M.json": stub("redirect", "@example.test/books/OL908M"),
+    });
+    expect(await loadBook("OL907M")).toMatchObject({
+      id: "OL907M",
+      title: "Livro unificado",
+      coverUrl: "https://covers.openlibrary.org/b/id/88-L.jpg",
+    });
+    for (const id of ["OL909M", "OL910M"]) {
+      expect(await loadBook(id)).toMatchObject(kept);
+      const row = await testDb.book.findUniqueOrThrow({ where: { id } });
+      expect(row).toMatchObject(kept);
+    }
+    expect(await testDb.book.count({ where: { id: "OL908M" } })).toBe(0);
+  });
+
+  it("does not make a saved book wait for a source that hangs", async () => {
+    await testDb.book.create({
+      data: { id: "OL911M", title: "Livro salvo", syncedAt: new Date(0) },
+    });
+    fetchMock.mockImplementation(
+      (_url, init) =>
+        new Promise((_, reject) =>
+          init!.signal!.addEventListener("abort", () =>
+            reject(new Error("timeout")),
+          ),
+        ),
+    );
+    const start = Date.now();
+    expect(await loadBook("OL911M")).toMatchObject({ title: "Livro salvo" });
+    expect(Date.now() - start).toBeLessThan(4_000);
+  });
+
   it("returns nothing only when the edition does not exist", async () => {
     openLibrary({ "/books/OL905M.json": () => reply(429) });
     expect(await loadBook("OL904M")).toBeNull();

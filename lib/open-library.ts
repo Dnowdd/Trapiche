@@ -48,7 +48,29 @@ export function isOpenLibraryId(id: string) {
   return /^OL\d+M$/.test(id);
 }
 
-async function olFetch<T>(path: string): Promise<T | null> {
+interface OLRecord {
+  type?: { key?: string };
+  location?: string;
+}
+
+const MOST_REDIRECTS = 3;
+
+// Merged and deleted records still answer 200, with a stub in place of the book.
+async function olFetch<T>(
+  path: string,
+  redirects = MOST_REDIRECTS,
+): Promise<T | null> {
+  const found = await olJson<T & OLRecord>(path);
+  const type = found?.type?.key;
+  if (type === "/type/delete") return null;
+  if (type !== "/type/redirect") return found;
+  const to = found?.location ?? "";
+  return redirects > 0 && /^\/(books|works|authors)\/OL\d+[MWA]$/.test(to)
+    ? olFetch<T>(`${to}.json`, redirects - 1)
+    : null;
+}
+
+async function olJson<T>(path: string): Promise<T | null> {
   try {
     return await cachedJson<T>(
       `${API_BASE}${path}`,
@@ -142,11 +164,12 @@ export async function getOpenLibraryBook(id: string) {
     edition.authors?.map((a) => a.key) ??
     work?.authors?.map((a) => a.author.key) ??
     [];
-  return editionToRow(
+  const row = editionToRow(
     edition,
     await authorNames(authorKeys),
     text(work?.description),
   );
+  return { ...row, id };
 }
 
 async function workByIsbn(isbns: string[], title: string) {
