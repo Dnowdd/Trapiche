@@ -148,6 +148,70 @@ describe("challenges", () => {
     expect(got).toEqual({ PT: 1, Longos: 1, Clube: 1, Áudio: 1, Tudo: 2 });
   });
 
+  it("counts every finished book in an author season, whatever the date", async () => {
+    const ids = ["g1", "g2", "g3", "g4"];
+    await testDb.book.createMany({
+      data: ids.map((id) => ({
+        id,
+        title: id,
+        authors: ["Graciliano Ramos"],
+      })),
+    });
+    const season = {
+      title: "Temporada Graciliano Ramos",
+      kind: "AUTHOR" as const,
+      value: "Graciliano Ramos",
+      target: 4,
+    };
+    expect((await createChallenge(season)).ok).toBe(true);
+    await testDb.challenge.updateMany({
+      data: {
+        startsAt: new Date("2025-01-01"),
+        endsAt: new Date("2025-03-31"),
+      },
+    });
+    await finish("g1", "2019-05-01");
+    await finish("g2", "2026-03-01");
+    await finish("g3", "2026-04-01");
+    const get = async () => (await getChallenges(USER))[0];
+    expect(await get()).toMatchObject({
+      done: 3,
+      complete: false,
+      ended: false,
+      timeless: true,
+    });
+
+    await finish("g4", "2026-05-01");
+    await testDb.reading.updateMany({
+      where: { bookId: "g4" },
+      data: { endedAt: null },
+    });
+    expect(await get()).toMatchObject({ done: 4, complete: true });
+  });
+
+  it("still needs dates outside the author seasons", async () => {
+    const own = { title: "Meu", kind: "AUTHOR" as const, value: "Graciliano" };
+    expect((await createChallenge({ ...own, target: 2 })).ok).toBe(false);
+    await finish(BOOK, "2019-05-01");
+    await createChallenge({
+      title: "Temporada Jorge Amado",
+      kind: "AUTHOR",
+      value: "Jorge Amado",
+      target: 2,
+    });
+    await createChallenge({
+      title: "Ano",
+      kind: "ANY",
+      target: 1,
+      startsAt: "2026-01-01",
+      endsAt: "2026-12-31",
+    });
+    expect((await getChallenges(USER)).map((c) => [c.title, c.done])).toEqual([
+      ["Ano", 0],
+      ["Temporada Jorge Amado", 0],
+    ]);
+  });
+
   it("validates input and only lets the owner delete", async () => {
     const base = {
       title: "X",

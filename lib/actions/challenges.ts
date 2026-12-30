@@ -1,14 +1,17 @@
 "use server";
 
 import { db } from "../db";
+import { todayISO } from "../dates";
 import { getChallenges } from "../queries/challenges";
 import { revalidate } from "../revalidate";
 import { fail, throttle, withUser } from "./result";
 import {
   CHALLENGE_KINDS,
   FORMATS,
+  isTimeless,
   LANGUAGES,
   MAX_CHALLENGES,
+  periodEndISO,
   type ChallengeKindId,
 } from "../challenges";
 
@@ -17,11 +20,11 @@ export interface ChallengeInput {
   kind: ChallengeKindId;
   value?: string | null;
   target: number | string;
-  startsAt: string;
-  endsAt: string;
+  startsAt?: string;
+  endsAt?: string;
 }
 
-const day = (raw: string, label: string) => {
+const day = (raw: string | undefined, label: string) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(raw ?? ""))
     fail(`Data inválida em ${label}.`);
   const d = new Date(`${raw}T00:00:00Z`);
@@ -40,8 +43,17 @@ export async function createChallenge(input: ChallengeInput) {
     const target = Number(input.target);
     if (!Number.isInteger(target) || target < 1 || target > 500)
       fail("A meta precisa ser entre 1 e 500 livros.");
-    const startsAt = day(input.startsAt, "início");
-    const endsAt = day(input.endsAt, "fim");
+    const identity = {
+      title,
+      kind: input.kind,
+      value: String(input.value ?? "").trim() || null,
+    };
+    const start = isTimeless(identity) ? todayISO() : input.startsAt;
+    const end = isTimeless(identity)
+      ? periodEndISO(todayISO(), "year")
+      : input.endsAt;
+    const startsAt = day(start, "início");
+    const endsAt = day(end, "fim");
     if (endsAt < startsAt) fail("O fim precisa ser depois do início.");
     if (endsAt.getTime() - startsAt.getTime() > 3 * 366 * 86_400_000)
       fail("O desafio pode durar no máximo 3 anos.");

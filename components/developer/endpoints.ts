@@ -135,7 +135,7 @@ export const READS: {
     path: "/challenges",
     title: "Desafios",
     description:
-      "Seus desafios de leitura com meta, período e progresso calculado.",
+      "Seus desafios de leitura com meta, período e progresso calculado. Nos desafios “Temporada”, de um autor, não há prazo: endsAt vem null.",
   },
   {
     path: "/goals/{year}",
@@ -163,7 +163,7 @@ export const WRITES: {
   {
     methods: ["DELETE"],
     path: "/shelf/{bookId}",
-    body: "Tira o livro da estante e apaga as leituras dele.",
+    body: "Tira o livro da estante e apaga as leituras dele. A nota sem texto também é apagada, a não ser que outra edição esteja na estante. Resenha escrita continua.",
   },
   {
     methods: ["POST"],
@@ -279,7 +279,7 @@ export const WRITES: {
   {
     methods: ["POST"],
     path: "/challenges",
-    body: `title, target (1 a 500), startsAt e endsAt (AAAA-MM-DD), kind: ANY, LONG, SHORT, TAG, AUTHOR, LANGUAGE ou FORMAT. Os quatro últimos pedem value: o id da tag, o nome do autor, o idioma (${Object.keys(LANGUAGES).join(", ")}) ou o formato (${Object.keys(FORMATS).join(", ")}).`,
+    body: `title, target (1 a 500), startsAt e endsAt (AAAA-MM-DD, ignorados nos desafios “Temporada”), kind: ANY, LONG, SHORT, TAG, AUTHOR, LANGUAGE ou FORMAT. Os quatro últimos pedem value: o id da tag, o nome do autor, o idioma (${Object.keys(LANGUAGES).join(", ")}) ou o formato (${Object.keys(FORMATS).join(", ")}).`,
   },
   {
     methods: ["DELETE"],

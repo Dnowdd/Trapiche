@@ -4,6 +4,7 @@ import { cleanAuthor, normalize } from "../editions";
 import { daysBetween, fmtDay, today } from "../dates";
 import {
   describeChallenge,
+  isTimeless,
   LONG_PAGES,
   SHORT_PAGES,
   type ChallengeKindId,
@@ -27,18 +28,19 @@ export async function getChallenges(
     }),
   ]);
   const privateTags = new Set(tags.flatMap((t) => (t.private ? [t.id] : [])));
-  const challenges = isOwner
+  const visible = isOwner
     ? all
     : all.filter((c) => c.kind !== "TAG" || !privateTags.has(c.value ?? ""));
-  if (!challenges.length) return [];
-  const from = new Date(
-    Math.min(...challenges.map((c) => c.startsAt.getTime())),
-  );
+  if (!visible.length) return [];
+  const timed = visible.filter((c) => !isTimeless(c));
+  const timeless = visible.filter(isTimeless);
+  const challenges = [...timed, ...timeless];
+  const from = new Date(Math.min(...timed.map((c) => c.startsAt.getTime())));
   const rows = await db.reading.findMany({
     where: {
       userId,
       status: "FINISHED",
-      endedAt: { gte: from },
+      ...(timeless.length ? {} : { endedAt: { gte: from } }),
     },
     select: {
       endedAt: true,
@@ -46,9 +48,9 @@ export async function getChallenges(
       book: { select: { ...bookSummarySelect, language: true } },
     },
   });
-  const readings = rows
-    .flatMap((r) => (r.endedAt ? [{ ...r, finished: r.endedAt }] : []))
-    .sort((a, b) => b.finished.getTime() - a.finished.getTime());
+  const readings = rows.sort(
+    (a, b) => (b.endedAt?.getTime() ?? 0) - (a.endedAt?.getTime() ?? 0),
+  );
   const entries = challenges.some(
     (c) => c.kind === "TAG" || c.kind === "FORMAT",
   )
@@ -65,9 +67,14 @@ export async function getChallenges(
   const now = today();
 
   return challenges.map((c) => {
+    const openEnded = isTimeless(c);
     const end = new Date(c.endsAt.getTime() + 86_400_000);
     const matches = readings.filter((r) => {
-      if (r.finished < c.startsAt || r.finished >= end) return false;
+      if (
+        !openEnded &&
+        (!r.endedAt || r.endedAt < c.startsAt || r.endedAt >= end)
+      )
+        return false;
       const e = entryOf.get(r.bookId);
       const pages = r.book.pageCount ?? 0;
       switch (c.kind as ChallengeKindId) {
@@ -106,7 +113,8 @@ export async function getChallenges(
       percent: Math.min(100, Math.round((done / c.target) * 100)),
       complete: done >= c.target,
       featured: c.featured,
-      ended: c.endsAt < now,
+      timeless: openEnded,
+      ended: !openEnded && c.endsAt < now,
       startsAt: c.startsAt.toISOString().slice(0, 10),
       endsAt: c.endsAt.toISOString().slice(0, 10),
       until: fmtDay(c.endsAt),

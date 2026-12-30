@@ -115,7 +115,7 @@ export const LEVELS = ["Leve", "Médio", "Puxado"] as const;
 
 interface Goal {
   target: number;
-  period: PeriodId;
+  period: PeriodId | null;
 }
 
 export interface ChallengeTemplate {
@@ -129,9 +129,9 @@ export interface ChallengeTemplate {
 }
 
 const goals = (
-  a: [number, PeriodId],
-  b: [number, PeriodId],
-  c: [number, PeriodId],
+  a: [number, PeriodId | null],
+  b: [number, PeriodId | null],
+  c: [number, PeriodId | null],
 ): ChallengeTemplate["levels"] => [
   { target: a[0], period: a[1] },
   { target: b[0], period: b[1] },
@@ -151,7 +151,7 @@ const author = (
   blurb,
   kind: "AUTHOR",
   value,
-  levels: goals([2, "quarter"], [4, "half"], [6, "year"]),
+  levels: goals([2, null], [4, null], [6, null]),
 });
 
 export const TEMPLATE_GROUPS: {
@@ -417,6 +417,9 @@ export function templateOf(c: Identity) {
     (t) => t.title === c.title && t.kind === c.kind && t.value === c.value,
   );
 }
+
+export const isTimeless = (c: Identity) =>
+  templateOf(c)?.levels[0].period === null;
 
 const KIND_TROPHIES: Record<ChallengeKindId, TrophyId> = {
   ANY: "helm",

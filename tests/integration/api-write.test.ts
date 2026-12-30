@@ -353,6 +353,21 @@ describe("api writes", () => {
       done: 0,
       description: "com 400+ páginas",
     });
+    res = await call(
+      challengesRoute.POST as Handler,
+      "POST",
+      "/challenges",
+      k,
+      {},
+      {
+        title: "Temporada Jorge Amado",
+        kind: "AUTHOR",
+        value: "Jorge Amado",
+        target: 2,
+      },
+    );
+    expect(res.status).toBe(201);
+    expect(res.json.data).toMatchObject({ endsAt: null, ended: false });
 
     await call(
       shelfItem.PUT as Handler,

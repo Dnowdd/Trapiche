@@ -17,7 +17,7 @@ const serialize = (c: Awaited<ReturnType<typeof getChallenges>>[number]) => ({
   featured: c.featured,
   ended: c.ended,
   startsAt: c.startsAt,
-  endsAt: c.endsAt,
+  endsAt: c.timeless ? null : c.endsAt,
   books: c.books.map((b) => ({ id: b.id, title: b.title, author: b.author })),
 });
 
@@ -34,8 +34,8 @@ export const POST = apiRoute(
         kind: oneOf(b, "kind", CHALLENGE_KINDS, true)!,
         value: str(b, "value") ?? null,
         target: num(b, "target", true)!,
-        startsAt: str(b, "startsAt", true)!,
-        endsAt: str(b, "endsAt", true)!,
+        startsAt: str(b, "startsAt"),
+        endsAt: str(b, "endsAt"),
       }),
     );
     const all = await getChallenges(userId);

@@ -49,7 +49,7 @@ function PastRow({ c, action }: { c: ChallengeItem; action?: ReactNode }) {
           {c.complete
             ? `Troféu de ${TIER_LABEL[tierOf(c)]}, ${countBooks(c.done)}`
             : `${c.done} de ${countBooks(c.target)}`}
-          , {c.ended ? "terminou em" : "vai até"} {c.until}
+          {!c.timeless && `, ${c.ended ? "terminou em" : "vai até"} ${c.until}`}
         </div>
       </div>
       {action}

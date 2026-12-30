@@ -17,6 +17,7 @@ import {
   countBooks,
   describeChallenge,
   FORMATS,
+  isTimeless,
   LANGUAGES,
   LEVELS,
   LONG_PAGES,
@@ -46,12 +47,14 @@ export interface Draft {
   kind: ChallengeKindId;
   value: string | null;
   target: number;
-  period: PeriodId;
+  period: PeriodId | null;
 }
 
 const CREATED = "Desafio criado. Boa sorte!";
 const MAX_TARGET = 500;
 const TITLE_MAX = 80;
+
+const DEFAULT_PERIOD: PeriodId = "quarter";
 
 const fmtISO = (iso: string) => fmtDay(dayFromISO(iso));
 
@@ -133,7 +136,7 @@ function StartTemplate({
   const { pending, error, run } = useAction();
   const goal = t.levels[level];
   const startsAt = todayISO();
-  const endsAt = periodEndISO(startsAt, goal.period);
+  const endsAt = goal.period ? periodEndISO(startsAt, goal.period) : undefined;
 
   return (
     <Modal
@@ -164,7 +167,10 @@ function StartTemplate({
         }}
       >
         <Scene trophy={t.trophy} tier={TIERS[level]}>
-          {countBooks(goal.target)} até {fmtISO(endsAt)}
+          {countBooks(goal.target)}{" "}
+          {endsAt
+            ? `até ${fmtISO(endsAt)}`
+            : describeChallenge(t.kind, t.value)}
         </Scene>
         <fieldset className="m-0 mt-5 mb-4 p-0 border-0 min-w-0">
           <legend className="p-0 mb-2 text-[14px] font-semibold text-(--ink-2)">
@@ -185,17 +191,20 @@ function StartTemplate({
                   <span className="mt-1 font-display text-[18px] font-bold leading-tight text-(--ink)">
                     {countBooks(l.target)}
                   </span>
-                  <span className="text-[13px]">
-                    em {PERIODS[l.period].label}
-                  </span>
+                  {l.period && (
+                    <span className="text-[13px]">
+                      em {PERIODS[l.period].label}
+                    </span>
+                  )}
                 </span>
               </label>
             ))}
           </div>
         </fieldset>
         <p className="m-0 mb-4 text-[14px] leading-normal text-(--ink-3)">
-          Começa hoje. O troféu vai se completando a cada livro que você
-          terminar.
+          {endsAt
+            ? "Começa hoje. O troféu vai se completando a cada livro que você terminar."
+            : "Sem prazo. Os livros que você já terminou também contam."}
         </p>
         <FormError message={error} />
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -263,9 +272,13 @@ function CustomChallenge({
   const [kind, setKind] = useState(draft.kind);
   const [value, setValue] = useState(draft.value ?? "");
   const [target, setTarget] = useState(String(draft.target));
-  const [period, setPeriod] = useState<PeriodId | "dates">(draft.period);
+  const [period, setPeriod] = useState<PeriodId | "dates">(
+    draft.period ?? DEFAULT_PERIOD,
+  );
   const [from, setFrom] = useState(todayISO);
-  const [to, setTo] = useState(() => periodEndISO(todayISO(), draft.period));
+  const [to, setTo] = useState(() =>
+    periodEndISO(todayISO(), draft.period ?? DEFAULT_PERIOD),
+  );
   const [title, setTitle] = useState(draft.title ?? "");
   const { pending, error, run } = useAction();
 
@@ -286,6 +299,7 @@ function CustomChallenge({
     value: chosen || null,
     target: count,
   };
+  const timeless = isTimeless(identity);
 
   const pick = (next: ChallengeKindId) => {
     if (next === kind) return;
@@ -322,7 +336,7 @@ function CustomChallenge({
       >
         <Scene trophy={trophyOf(identity)} tier={tierOf(identity)}>
           {goal}
-          {endsAt && ` até ${fmtISO(endsAt)}`}
+          {timeless ? ", sem prazo" : endsAt && ` até ${fmtISO(endsAt)}`}
         </Scene>
         <div className="mt-6">
           <Choice
@@ -399,14 +413,16 @@ function CustomChallenge({
               </button>
             </div>
           </div>
-          <Choice
-            legend="Em quanto tempo, a partir de hoje"
-            name="period"
-            options={PERIOD_OPTIONS}
-            value={period}
-            onChange={setPeriod}
-          />
-          {period === "dates" && (
+          {!timeless && (
+            <Choice
+              legend="Em quanto tempo, a partir de hoje"
+              name="period"
+              options={PERIOD_OPTIONS}
+              value={period}
+              onChange={setPeriod}
+            />
+          )}
+          {!timeless && period === "dates" && (
             <div className="grid grid-cols-2 gap-3.5">
               <FormField label="De">
                 <TextInput
@@ -454,7 +470,7 @@ const BLANK: Draft = {
   kind: "ANY",
   value: null,
   target: 5,
-  period: "quarter",
+  period: DEFAULT_PERIOD,
 };
 
 export function useChallengeDialog(tags: TagOption[]) {

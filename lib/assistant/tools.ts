@@ -20,6 +20,7 @@ import {
   FORMATS,
   LANGUAGES,
   describeChallenge,
+  isTimeless,
 } from "../challenges";
 import { ACCOUNT_TOOLS, SHELF_STATUSES } from "./tool-defs";
 import type {
@@ -652,7 +653,7 @@ export async function runTool(
           rule: `${c.target} livros ${c.detail}`,
           done: c.done,
           target: c.target,
-          until: c.endsAt,
+          until: c.timeless ? null : c.endsAt,
           complete: c.complete,
         })),
         loans: loans.map((l) => ({
@@ -966,7 +967,7 @@ export async function runTool(
         ctx,
         "challenge",
         "Criar desafio",
-        `“${title}” · ${target} livros ${describeChallenge(kind, value)} · de ${fmtDate(startsOn)} a ${fmtDate(endsOn)}`,
+        `“${title}” · ${target} livros ${describeChallenge(kind, value)} · ${isTimeless({ title, kind, value }) ? "sem prazo" : `de ${fmtDate(startsOn)} a ${fmtDate(endsOn)}`}`,
         { title, kind, value, target, startsAt: startsOn, endsAt: endsOn },
         null,
       );

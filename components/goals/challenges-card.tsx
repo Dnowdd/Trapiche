@@ -61,7 +61,9 @@ export default function ChallengesCard({
                   />
                 </div>
                 <div className="mt-1 text-[12px] text-(--ink-4)">
-                  {c.ended ? "terminou em" : "até"} {c.until}
+                  {c.timeless
+                    ? "sem prazo"
+                    : `${c.ended ? "terminou em" : "até"} ${c.until}`}
                 </div>
               </div>
             </li>

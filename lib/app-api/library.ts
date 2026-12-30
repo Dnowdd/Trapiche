@@ -63,6 +63,7 @@ export const challengeMethods = {
       detail: c.detail,
       target: c.target,
       featured: c.featured,
+      timeless: c.timeless,
       startsAt: c.startsAt,
       endsAt: c.endsAt,
       books: c.books.map((b) => out.cover(b)),
@@ -75,8 +76,8 @@ export const challengeMethods = {
         kind: params.requiredOneOf("kind", CHALLENGE_KINDS),
         value: params.text("value") ?? null,
         target: params.requiredNumber("target"),
-        startsAt: params.requiredText("startsAt"),
-        endsAt: params.requiredText("endsAt"),
+        startsAt: params.text("startsAt") ?? undefined,
+        endsAt: params.text("endsAt") ?? undefined,
       }),
     ),
   "challenges.feature": ({ params, act }) =>

@@ -14,9 +14,10 @@ import Trophy from "./trophy";
 
 function status(c: ChallengeItem) {
   if (c.complete) return `Troféu de ${TIER_LABEL[tierOf(c)]} conquistado!`;
-  if (c.upcoming) return `Começa em ${c.from}`;
+  if (c.upcoming && !c.timeless) return `Começa em ${c.from}`;
   const left = c.target - c.done;
   const missing = `${left === 1 ? "Falta" : "Faltam"} ${countBooks(left)}`;
+  if (c.timeless) return missing;
   if (c.daysLeft === 0) return `${missing}, e hoje é o último dia`;
   return `${missing} em ${c.daysLeft} ${c.daysLeft === 1 ? "dia" : "dias"}`;
 }
@@ -87,8 +88,8 @@ export default function ChallengeCard({ c }: { c: ChallengeItem }) {
           <DeleteChallenge c={c} />
         </div>
         <p className="m-0 mt-1 text-[13px] text-(--ink-4)">
-          {c.kind === "ANY" ? "Qualquer livro" : `Livros ${c.detail}`}, até{" "}
-          {c.until}
+          {c.kind === "ANY" ? "Qualquer livro" : `Livros ${c.detail}`}
+          {c.timeless ? ", sem prazo" : `, até ${c.until}`}
         </p>
         <div className="mt-auto pt-3 flex items-baseline gap-1.5">
           <span className="font-display text-[36px] font-extrabold tracking-[-0.03em] leading-none text-(--ink)">

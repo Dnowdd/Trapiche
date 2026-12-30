@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   FORMATS,
+  isTimeless,
   LANGUAGES,
   periodEndISO,
   templateOf,
@@ -40,6 +41,16 @@ describe("templates", () => {
     expect(trophyOf({ title: "Meu", kind: "FORMAT", value: "EBOOK" })).toBe(
       "ereader",
     );
+  });
+
+  it("only have no deadline in the author seasons", () => {
+    for (const t of TEMPLATES) {
+      expect(isTimeless(t)).toBe(t.kind === "AUTHOR");
+      expect(new Set(t.levels.map((l) => l.period === null)).size).toBe(1);
+    }
+    expect(
+      isTimeless({ title: "Meu", kind: "AUTHOR", value: "Jorge Amado" }),
+    ).toBe(false);
   });
 
   it("give bronze, silver and gold in order of difficulty", () => {
