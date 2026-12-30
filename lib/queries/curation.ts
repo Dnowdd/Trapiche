@@ -21,8 +21,15 @@ const PICK_FIELD = {
   book: "bookId",
 } as const;
 
-const homeReview = { text: { not: null }, hiddenAt: null };
-const homeList = { ...publicListWhere, items: { some: {} } };
+const homeReview = {
+  text: { not: null },
+  hiddenAt: null,
+  book: { hiddenAt: null },
+};
+const homeList = {
+  ...publicListWhere,
+  items: { some: { book: { hiddenAt: null } } },
+};
 
 export interface Candidate {
   id: string;
@@ -103,7 +110,8 @@ async function reviewCandidates({ query, picked, page }: Search) {
     spoiler: r.spoiler,
     picked: r.homePick !== null,
     today: today?.includes(r.id) ?? false,
-    available: r.text !== null && r.hiddenAt === null,
+    available:
+      r.text !== null && r.hiddenAt === null && r.book.hiddenAt === null,
   }));
   return { items, total };
 }
@@ -168,7 +176,7 @@ async function listCandidates({ query, picked, page }: Search) {
 
 async function bookCandidates({ query, picked, page }: Search) {
   const where: Prisma.BookWhereInput = {
-    ...(picked && { homePick: { isNot: null } }),
+    ...(picked ? { homePick: { isNot: null } } : { hiddenAt: null }),
     ...(query && { id: { in: await knownBookIds(query) } }),
   };
   const [rows, total, today] = await Promise.all([
@@ -207,7 +215,7 @@ async function bookCandidates({ query, picked, page }: Search) {
       spoiler: false,
       picked: b.homePick !== null,
       today: today?.includes(b.id) ?? false,
-      available: true,
+      available: b.hiddenAt === null,
     };
   });
   return { items, total };

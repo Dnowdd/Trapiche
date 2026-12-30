@@ -221,6 +221,7 @@ export async function GET() {
         reviewId: true,
         commentId: true,
         quoteId: true,
+        bookId: true,
         assistantMessageId: true,
         assistantQuestion: true,
         assistantAnswer: true,

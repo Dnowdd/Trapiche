@@ -10,6 +10,8 @@ export const seriesTag = (slug: string) => `series:${slug}`;
 export const readerTag = (handle: string) => `reader:${handle}`;
 
 export const HOME_TAG = "home";
+/** On cached pages that list books found outside the database. */
+export const CATALOG_TAG = "catalog";
 
 export function tagWith(tags: string[]) {
   if (tags.length) cacheTag(...new Set(tags));
@@ -53,6 +55,32 @@ export async function expireBooks(
     ids.flatMap((id) => [bookTag(id), workTag(works.get(id) ?? id)]),
     how,
   );
+}
+
+/** A book hidden or restored: it must leave, or return to, every page at once. */
+export async function expireHiddenBook(bookId: string) {
+  const book = await db.book.findUnique({
+    where: { id: bookId },
+    select: {
+      workId: true,
+      quotes: { select: { id: true } },
+      reviews: { select: { id: true } },
+      listItems: { select: { listId: true } },
+    },
+  });
+  expire(
+    [
+      HOME_TAG,
+      CATALOG_TAG,
+      bookTag(bookId),
+      workTag(book?.workId ?? bookId),
+      ...(book?.quotes ?? []).map((q) => quoteTag(q.id)),
+      ...(book?.reviews ?? []).map((r) => reviewTag(r.id)),
+      ...(book?.listItems ?? []).map((i) => listTag(i.listId)),
+    ],
+    "purge",
+  );
+  if (book?.workId) await expireSeriesOfWork(book.workId);
 }
 
 export async function expireQuote(quoteId: string, bookId: string | null) {

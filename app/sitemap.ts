@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { cacheLife } from "next/cache";
+import { CATALOG_TAG, tagWith } from "@/lib/cache-tags";
 import { db } from "@/lib/db";
 import { authorHref } from "@/lib/links";
 import { indexableProfileWhere, publicListWhere } from "@/lib/privacy";
@@ -8,11 +9,13 @@ const base = () => process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   "use cache";
+  tagWith([CATALOG_TAG]);
   cacheLife("days");
   const url = (path: string) => new URL(path, base()).toString();
   const [books, lists, users, series, quotes, reviewed] = await Promise.all([
     db.book.findMany({
       where: {
+        hiddenAt: null,
         AND: [
           { OR: [{ addedById: null }, { curatedAt: { not: null } }] },
           {
@@ -44,6 +47,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             work: {
               books: {
                 some: {
+                  hiddenAt: null,
                   OR: [
                     { shelf: { some: {} } },
                     { reviews: { some: { hiddenAt: null } } },
@@ -57,14 +61,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       select: { slug: true, updatedAt: true },
     }),
     db.quote.findMany({
-      where: { private: false, hiddenAt: null },
+      where: { private: false, hiddenAt: null, book: { hiddenAt: null } },
       orderBy: { createdAt: "desc" },
       take: 10000,
       select: { id: true, updatedAt: true },
     }),
     db.review.groupBy({
       by: ["bookId"],
-      where: { hiddenAt: null, text: { not: null } },
+      where: {
+        hiddenAt: null,
+        text: { not: null },
+        book: { hiddenAt: null },
+      },
       _max: { updatedAt: true },
     }),
   ]);

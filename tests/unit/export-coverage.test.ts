@@ -53,6 +53,7 @@ const NOT_EXPORTED: Record<string, string> = {
   "Book.googleRatingsCount": "never filled for a book added by a reader",
   "Book.curatedAt": "moderation of the catalogue",
   "Book.curatedById": "moderation of the catalogue",
+  "Book.hiddenAt": "moderation of the catalogue",
   "Book.syncedAt": "catalogue refresh",
   "HomePick.createdAt": "what the team chose for the home page",
 };

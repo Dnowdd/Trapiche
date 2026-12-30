@@ -43,6 +43,7 @@ const worksInclude = {
       select: {
         title: true,
         books: {
+          where: { hiddenAt: null },
           select: {
             ...bookSummarySelect,
             language: true,

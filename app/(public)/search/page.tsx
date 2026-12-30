@@ -5,10 +5,9 @@ import { after } from "next/server";
 import { toCover, volumeToRow } from "@/lib/books";
 import { isCblId } from "@/lib/cbl";
 import { bestCover } from "@/lib/cover-probe";
-import { smartSearch } from "@/lib/google-books";
 import { authorHref } from "@/lib/links";
 import { initialsOf } from "@/lib/queries/book";
-import { withTeamFixes } from "@/lib/queries/curated";
+import { searchCatalog, withTeamFixes } from "@/lib/queries/curated";
 import { searchManualBooks } from "@/lib/queries/manual-books";
 import { recordSearchMiss } from "@/lib/search-misses";
 import { isCrawler } from "@/lib/crawlers";
@@ -48,7 +47,7 @@ async function search(query: string) {
       60_000,
     ));
   return withinReach(machine ? "stored" : "everything", () =>
-    smartSearch(query, 40, { thorough: true }),
+    searchCatalog(query, 40, { thorough: true }),
   );
 }
 

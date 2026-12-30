@@ -7,11 +7,12 @@ import { loadBook, volumeToRow } from "../books";
 import { sharpCover } from "../cover-url";
 import { spanDays } from "../dates";
 import { db } from "../db";
-import { smartSearch } from "../google-books";
+import { withoutHiddenVolumes } from "../hidden-books";
+import { parseIsbn } from "../isbn";
 import { searchOpenLibrary } from "../open-library";
 import { publicListWhere } from "../privacy";
 import { byAuthor, relatedBooks } from "../queries/book";
-import { withTeamFixes } from "../queries/curated";
+import { searchCatalog, withTeamFixes } from "../queries/curated";
 import { getHomeBooks } from "../queries/home";
 import {
   canEditManualBook,
@@ -77,7 +78,7 @@ const search: Method = async ({ userId, params, out }) => {
   await limitCatalog(userId);
   const [{ works, authors, google, degraded, corrected }, manual] =
     await Promise.all([
-      smartSearch(query, params.limit(20, 40)),
+      searchCatalog(query, params.limit(20, 40)),
       searchManualBooks(query, 6).catch(() => []),
     ]);
   const inLanguage = (v: GoogleBooksVolume) =>
@@ -122,18 +123,17 @@ const byCategory: Method = async ({ userId, params, out }) => {
     60,
     "readinglog",
   );
-  const books = await withTeamFixes(found.filter(inPortuguese));
+  const books = await withTeamFixes(
+    await withoutHiddenVolumes(found.filter(inPortuguese)),
+  );
   return books.map((v) => addVolume(v, out));
 };
 
 const byIsbn: Method = async ({ userId, params, out }) => {
-  const isbn = params
-    .id("isbn")
-    .replace(/[^0-9X]/gi, "")
-    .toUpperCase();
-  if (isbn.length !== 10 && isbn.length !== 13) return null;
+  const isbn = parseIsbn(params.id("isbn"));
+  if (!isbn) return null;
   await limitCatalog(userId);
-  const { works, google, degraded } = await smartSearch(isbn, 3);
+  const { works, google, degraded } = await searchCatalog(isbn, 3);
   const id =
     works[0]?.main.id ??
     google[0]?.id ??
@@ -164,7 +164,7 @@ const personBooks = (page: PersonPage, out: Entities) =>
 const editions: Method = async ({ params, out }) => {
   const workId = params.id("workId");
   const rows = await db.book.findMany({
-    where: { OR: [{ workId }, { id: workId }] },
+    where: { OR: [{ workId }, { id: workId }], hiddenAt: null },
     select: { id: true },
     take: 60,
   });

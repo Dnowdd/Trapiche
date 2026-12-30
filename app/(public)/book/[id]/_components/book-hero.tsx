@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   Check,
   ChevronDown,
+  Flag,
   Heart,
   ImageDown,
   LibraryBig,
@@ -25,6 +26,8 @@ import AbandonModal from "@/components/reading/abandon-modal";
 import SwitchEditionModal, {
   type MarkedCopy,
 } from "@/components/reading/switch-edition-modal";
+import HideBookToggle from "@/components/admin/hide-book-toggle";
+import ReportButton from "@/components/moderation/report-button";
 import AddToListModal from "@/components/lists/add-to-list-modal";
 import { useAction } from "@/components/reading/use-action";
 import { shareLink } from "@/components/reading/share";
@@ -77,10 +80,16 @@ function iconButtonState(active: boolean) {
 interface BookHeroProps {
   data: BookPageData;
   today: string;
+  admin: boolean;
   children?: ReactNode;
 }
 
-export default function BookHero({ data, today, children }: BookHeroProps) {
+export default function BookHero({
+  data,
+  today,
+  admin,
+  children,
+}: BookHeroProps) {
   const router = useRouter();
   const { book, rating, viewer } = data;
   const loggedIn = viewer != null;
@@ -366,6 +375,23 @@ export default function BookHero({ data, today, children }: BookHeroProps) {
           >
             <Share2 className="w-4 h-4" />
           </button>
+          {admin ? (
+            <HideBookToggle
+              bookId={book.id}
+              title={book.title}
+              hidden={false}
+              className="h-10"
+            />
+          ) : (
+            <ReportButton
+              target={{ bookId: book.id }}
+              loggedIn={loggedIn}
+              className="h-10 px-3.5 rounded-full border border-[rgba(var(--ink-rgb),0.14)] bg-(--cream-card) text-[14px] font-medium text-(--ink-3) inline-flex items-center gap-2 cursor-pointer transition-[background,color] duration-120 hover:text-(--ink) hover:bg-(--yellow-soft)"
+            >
+              <Flag className="w-4 h-4" aria-hidden />
+              Denunciar
+            </ReportButton>
+          )}
         </div>
 
         {viewer && viewer.otherEditions.length > 0 && (

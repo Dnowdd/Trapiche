@@ -58,7 +58,7 @@ export async function drawLists(where: Prisma.ListWhereInput, take: number) {
 
 export async function drawBooks(take: number) {
   const picks = await db.homePick.findMany({
-    where: { bookId: { not: null } },
+    where: { book: { hiddenAt: null } },
     select: { bookId: true },
   });
   return draw(

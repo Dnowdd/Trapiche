@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Avatar from "@/components/shared/avatar";
+import BookCover from "@/components/shared/book-cover";
 import SuspendToggle from "@/components/admin/suspend-toggle";
 import { Button } from "@/components/shared/form";
 import { toast } from "@/components/shared/toast";
@@ -16,6 +17,7 @@ const KIND_LABEL: Record<ReportItem["kind"], string> = {
   quote: "Citação",
   list: "Lista",
   profile: "Perfil",
+  book: "Livro",
   assistant: "Resposta do Prático",
 };
 
@@ -94,6 +96,16 @@ export default function ReportCard({
           </p>
         </div>
       )}
+      {r.cover && (
+        <div className="mb-3">
+          <BookCover
+            book={r.cover}
+            size="sm"
+            sizes="60px"
+            style={{ width: 60, height: 90 }}
+          />
+        </div>
+      )}
       <p className="m-0 mb-4 text-[14px] leading-[1.6] text-(--ink-2) whitespace-pre-line">
         {r.text || "Sem texto."}
       </p>
@@ -158,7 +170,9 @@ export default function ReportCard({
               >
                 {r.kind === "profile"
                   ? "Limpar foto e bio"
-                  : "Ocultar conteúdo"}
+                  : r.kind === "book"
+                    ? "Ocultar livro"
+                    : "Ocultar conteúdo"}
               </Button>
             )}
           </>

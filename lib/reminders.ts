@@ -121,6 +121,7 @@ export async function sendMonthlyDigests(
 }
 
 const inReading = {
+  book: { hiddenAt: null },
   status: { in: ["READING", "REREADING"] },
 } satisfies Prisma.UserBookWhereInput;
 

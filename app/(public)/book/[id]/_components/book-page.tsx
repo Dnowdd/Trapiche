@@ -150,7 +150,7 @@ export default function BookView({ bundle: b }: { bundle: BookBundle }) {
           </span>
         </nav>
 
-        <BookHero data={b.data} today={b.today}>
+        <BookHero data={b.data} today={b.today} admin={b.admin}>
           {(b.tags?.onShelf || b.loans?.open) && (
             <div className="mt-6 flex flex-col gap-3">
               {b.tags?.onShelf && <BookTags data={b.tags} />}

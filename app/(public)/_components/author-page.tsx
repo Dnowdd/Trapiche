@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { cacheLife } from "next/cache";
 import { getAuthorPage } from "@/lib/queries/people";
 import { PLACEHOLDER } from "@/lib/queries/listed";
+import { CATALOG_TAG, tagWith } from "@/lib/cache-tags";
 import { withinReach, type PageReach } from "@/lib/reach";
 import { CATALOG_LIFE, RETRY_LIFE } from "@/lib/cache-life";
 import { authorHref, decodeParam } from "@/lib/links";
@@ -23,6 +24,7 @@ type Params = Promise<{ name: string }>;
 
 async function loadAuthor(name: string, reach: PageReach) {
   "use cache";
+  tagWith([CATALOG_TAG]);
   const page =
     name === PLACEHOLDER
       ? null

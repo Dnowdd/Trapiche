@@ -4,7 +4,8 @@ import { db } from "../db";
 import { Prisma } from "../generated/prisma/client";
 import { cleanAuthors, loadBook, toCover } from "../books";
 import { workKey } from "../editions";
-import { smartSearch } from "../google-books";
+import { masked } from "../hidden-books";
+import { searchCatalog } from "../queries/curated";
 import { editionIds } from "../works";
 import { dayFromISO, daysBetween, today, toISODay } from "../dates";
 import { getEstante, getReadingNow, SHELF_LABEL } from "../queries/profile";
@@ -262,7 +263,7 @@ export async function runTool(
     case "search_books": {
       const query = String(args.query ?? "").trim();
       if (query.length < 2) return fail("Busca curta demais.");
-      const { works, google, degraded } = await smartSearch(query, 6);
+      const { works, google, degraded } = await searchCatalog(query, 6);
       if (degraded)
         return fail(
           "O catálogo de livros está fora do ar agora. Avise o leitor e sugira tentar mais tarde.",
@@ -342,6 +343,7 @@ export async function runTool(
           : "";
       const like = `%${subject.replace(/[\\%_]/g, "\\$&")}%`;
       const filters = [
+        Prisma.sql`b."hiddenAt" IS NULL`,
         max || min ? Prisma.sql`b."pageCount" >= ${min ?? 1}` : null,
         max ? Prisma.sql`b."pageCount" <= ${max}` : null,
         language ? Prisma.sql`b."language" LIKE ${`${language}%`}` : null,
@@ -366,7 +368,7 @@ export async function runTool(
         LEFT JOIN (
           SELECT "bookId", count(*) AS readers FROM "UserBook" GROUP BY "bookId"
         ) s ON s."bookId" = b."id"
-        ${filters.length ? Prisma.sql`WHERE ${Prisma.join(filters, " AND ")}` : Prisma.empty}
+        WHERE ${Prisma.join(filters, " AND ")}
         ORDER BY s.readers DESC NULLS LAST, b."id"
         LIMIT 60`;
       const seen = new Set<string>();
@@ -579,7 +581,7 @@ export async function runTool(
             select: {
               rating: true,
               text: true,
-              book: { select: { id: true, title: true } },
+              book: { select: { id: true, title: true, hiddenAt: true } },
             },
           }),
           db.quote.findMany({
@@ -589,7 +591,7 @@ export async function runTool(
             select: {
               text: true,
               page: true,
-              book: { select: { id: true, title: true } },
+              book: { select: { id: true, title: true, hiddenAt: true } },
             },
           }),
         ]);
@@ -600,13 +602,13 @@ export async function runTool(
         truncated: totalReviews > reviews.length || totalQuotes > quotes.length,
         reviews: reviews.map((r) => ({
           book_id: r.book.id,
-          book: r.book.title,
+          book: masked(r.book).title,
           rating: r.rating,
           text: clip(r.text, 500),
         })),
         quotes: quotes.map((q) => ({
           book_id: q.book.id,
-          book: q.book.title,
+          book: masked(q.book).title,
           page: q.page,
           text: clip(q.text, 400),
         })),

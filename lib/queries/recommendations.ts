@@ -213,7 +213,7 @@ export async function getRecommendations(
     async () => rankCandidates(userId, await favoriteAuthors(userId), take * 2),
   );
   const rows = await db.book.findMany({
-    where: { id: { in: ranked.map((r) => r.bookId) } },
+    where: { id: { in: ranked.map((r) => r.bookId) }, hiddenAt: null },
     select: bookSummarySelect,
   });
   const coverOf = new Map(rows.map((r) => [r.id, toCover(r)]));

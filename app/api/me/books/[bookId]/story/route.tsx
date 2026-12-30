@@ -1,4 +1,4 @@
-import { toCover } from "@/lib/books";
+import { bookSummarySelect, toCover } from "@/lib/books";
 import { spanDays } from "@/lib/dates";
 import { db } from "@/lib/db";
 import {
@@ -32,7 +32,7 @@ export async function GET(
       where: { userId_bookId: { userId, bookId } },
       select: {
         status: true,
-        book: true,
+        book: { select: bookSummarySelect },
         user: { select: { handle: true } },
       },
     }),

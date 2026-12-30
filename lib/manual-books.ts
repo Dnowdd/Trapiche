@@ -1,5 +1,6 @@
 import { ActionError } from "./action-error";
 import { parsePartialISO, today } from "./dates";
+import { parseIsbn as realIsbn } from "./isbn";
 
 const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const MANUAL_ID = /^TR[0-9A-Z]{14}$/;
@@ -39,24 +40,6 @@ export function textField(v: unknown, max: number, label: string) {
   return s || null;
 }
 
-function isbn13Valid(d: string) {
-  if (!/^97[89]\d{10}$/.test(d)) return false;
-  const sum = [...d.slice(0, 12)].reduce(
-    (a, c, i) => a + Number(c) * (i % 2 ? 3 : 1),
-    0,
-  );
-  return (10 - (sum % 10)) % 10 === Number(d[12]);
-}
-
-function isbn10Valid(d: string) {
-  if (!/^\d{9}[\dX]$/.test(d)) return false;
-  const sum = [...d].reduce(
-    (a, c, i) => a + (c === "X" ? 10 : Number(c)) * (10 - i),
-    0,
-  );
-  return sum % 11 === 0;
-}
-
 function isbn10To13(d: string) {
   const core = `978${d.slice(0, 9)}`;
   const sum = [...core].reduce((a, c, i) => a + Number(c) * (i % 2 ? 3 : 1), 0);
@@ -84,10 +67,9 @@ export function parseIsbn(value: unknown) {
     .replace(/[^0-9X]/gi, "")
     .toUpperCase();
   if (!clean) return { isbn13: null, isbn10: null };
-  if (clean.length === 13 && isbn13Valid(clean))
-    return { isbn13: clean, isbn10: null };
-  if (clean.length === 10 && isbn10Valid(clean))
-    return { isbn13: isbn10To13(clean), isbn10: clean };
+  const isbn = realIsbn(clean);
+  if (isbn?.length === 13) return { isbn13: isbn, isbn10: null };
+  if (isbn) return { isbn13: isbn10To13(isbn), isbn10: isbn };
   return fail("ISBN inválido. Confira os números na contracapa do livro.");
 }
 

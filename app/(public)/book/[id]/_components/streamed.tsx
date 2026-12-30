@@ -1,5 +1,6 @@
 import { cacheLife } from "next/cache";
 import { CATALOG_LIFE, RETRY_LIFE } from "@/lib/cache-life";
+import { CATALOG_TAG, tagWith } from "@/lib/cache-tags";
 import {
   byAuthor,
   editionsOf,
@@ -23,6 +24,7 @@ export async function EditionsSlot({
   reach: PageReach;
 }) {
   "use cache";
+  tagWith([CATALOG_TAG]);
   const { editions, partial } = await withinReach(reach, () =>
     editionsOf(book),
   );
@@ -40,6 +42,7 @@ export async function MoreSlot({
   reach: PageReach;
 }) {
   "use cache";
+  tagWith([CATALOG_TAG]);
   const author = book.authors[0] ?? null;
   const [fromAuthor, related] = await withinReach(reach, () =>
     Promise.all([

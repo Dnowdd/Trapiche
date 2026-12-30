@@ -153,7 +153,7 @@ export async function canSeeQuote(id: string, viewerId: string) {
 
 export async function getPublicQuote(id: string) {
   const q = await db.quote.findFirst({
-    where: { id, private: false, hiddenAt: null },
+    where: { id, private: false, hiddenAt: null, book: { hiddenAt: null } },
     include: {
       ...quoteInclude,
       book: {

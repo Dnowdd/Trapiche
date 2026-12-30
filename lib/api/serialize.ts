@@ -1,4 +1,5 @@
 import { bookSource } from "../book-source";
+import { masked } from "../hidden-books";
 import { isIsbndbCover } from "../isbndb";
 import { appUrl } from "../emails/layout";
 
@@ -12,9 +13,10 @@ export const apiBookSelect = {
   publisher: true,
   publishedDate: true,
   coverUrl: true,
+  hiddenAt: true,
 } as const;
 
-export function apiBook(b: {
+export function apiBook(row: {
   id: string;
   title: string;
   authors: string[];
@@ -24,7 +26,9 @@ export function apiBook(b: {
   publisher: string | null;
   publishedDate: string | null;
   coverUrl: string | null;
+  hiddenAt: Date | null;
 }) {
+  const b = masked(row);
   const source = bookSource(b.id);
   return {
     id: b.id,

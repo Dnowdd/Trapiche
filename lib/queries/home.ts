@@ -3,6 +3,7 @@ import { unblocked } from "../blocks";
 import { db } from "../db";
 import { bookSummarySelect, toCover } from "../books";
 import { dayOf, fmtDay } from "../dates";
+import { withoutHidden } from "../hidden-books";
 import {
   drawBooks,
   drawLists,
@@ -22,7 +23,7 @@ const POPULAR_MAX = 24;
 async function popularBooks() {
   const top = await cachedRanking("popular", [], rankPopular);
   const rows = await db.book.findMany({
-    where: { id: { in: top.map((t) => t.bookId) } },
+    where: { id: { in: top.map((t) => t.bookId) }, hiddenAt: null },
     select: bookSummarySelect,
   });
   const bookOf = new Map(rows.map((r) => [r.id, toCover(r)]));
@@ -75,7 +76,12 @@ export async function getHomePopular(limit = HOME_POPULAR) {
   if (popular.length >= limit) return popular;
 
   const seen = new Set(popular.map((p) => p.book.title.toLowerCase()));
-  const fill = (await getFeaturedBooks())
+  const fill = (
+    await withoutHidden(await getFeaturedBooks(), (b) => ({
+      id: b.id,
+      isbns: [],
+    }))
+  )
     .filter((b) => !seen.has(b.title.toLowerCase()))
     .slice(0, limit - popular.length)
     .map((book) => ({ book, readers: 0 }));
@@ -102,7 +108,7 @@ export async function getHomeLists(
 ) {
   const where = {
     ...publicListWhere,
-    items: { some: {} },
+    items: { some: { book: { hiddenAt: null } } },
     owner: unblocked(viewerId),
   };
   const picks = await drawLists(where, limit);
@@ -118,6 +124,7 @@ export async function getHomeLists(
       items: {
         orderBy: { createdAt: "asc" },
         take: 3,
+        where: { book: { hiddenAt: null } },
         select: { book: { select: bookSummarySelect } },
       },
     },
@@ -144,6 +151,7 @@ export async function getHomeReviews(
   const where = {
     text: { not: null },
     hiddenAt: null,
+    book: { hiddenAt: null },
     user: unblocked(viewerId),
   };
   const picks = await drawReviews(where, limit);

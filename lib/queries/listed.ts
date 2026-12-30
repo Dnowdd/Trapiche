@@ -11,6 +11,7 @@ const orPlaceholder = (ids: string[]) =>
 export async function listedBooks() {
   const books = await db.book.findMany({
     where: {
+      hiddenAt: null,
       AND: [
         { OR: [{ id: { startsWith: "OL" } }, { curatedAt: { not: null } }] },
         { OR: [{ addedById: null }, { curatedAt: { not: null } }] },
@@ -43,7 +44,7 @@ export async function listedSeries() {
 
 export async function listedQuotes() {
   const quotes = await db.quote.findMany({
-    where: { private: false, hiddenAt: null },
+    where: { private: false, hiddenAt: null, book: { hiddenAt: null } },
     orderBy: [{ createdAt: "desc" }, { id: "asc" }],
     take: LISTED_QUOTES,
     select: { id: true },

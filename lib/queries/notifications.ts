@@ -1,6 +1,7 @@
 import { visibleNotices } from "../blocks";
 import { db } from "../db";
 import { fmtAgo } from "../dates";
+import { masked } from "../hidden-books";
 import { photoOf, photoSelect } from "../photos";
 import { initialsOf } from "./book";
 
@@ -12,7 +13,11 @@ export async function getNotifications(userId: string, take = 30) {
       take,
       include: {
         actor: { select: { name: true, handle: true, ...photoSelect } },
-        review: { select: { book: { select: { id: true, title: true } } } },
+        review: {
+          select: {
+            book: { select: { id: true, title: true, hiddenAt: true } },
+          },
+        },
         list: {
           select: {
             id: true,
@@ -26,7 +31,7 @@ export async function getNotifications(userId: string, take = 30) {
         loan: {
           select: {
             person: true,
-            book: { select: { id: true, title: true } },
+            book: { select: { id: true, title: true, hiddenAt: true } },
           },
         },
       },
@@ -38,7 +43,8 @@ export async function getNotifications(userId: string, take = 30) {
   return {
     unread,
     items: rows.map((n) => {
-      const book = n.review?.book;
+      const book = n.review && masked(n.review.book);
+      const lent = n.loan && masked(n.loan.book);
       const list =
         n.list &&
         ((n.list.visibility === "PUBLIC" && !n.list.hiddenAt) ||
@@ -56,7 +62,7 @@ export async function getNotifications(userId: string, take = 30) {
           : "te adicionou em uma lista",
         SUPPORT_REPLIED: `respondeu seu ticket #${n.ticket?.number}`,
         SUPPORT_MESSAGE: `escreveu no ticket #${n.ticket?.number}`,
-        LOAN_DUE: `${n.loan?.book.title} está com ${n.loan?.person} e passou da data de devolução`,
+        LOAN_DUE: `${lent?.title} está com ${n.loan?.person} e passou da data de devolução`,
       }[n.kind];
       const staffReply = n.kind === "SUPPORT_REPLIED";
       const loanReminder = n.kind === "LOAN_DUE";

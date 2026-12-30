@@ -1,5 +1,7 @@
 import { db } from "../db";
 import { fmtAgo } from "../dates";
+import { bookSummarySelect, toCover } from "../books";
+import { isbnLabel } from "../isbn";
 import type { ReportStatus } from "../generated/prisma/client";
 
 export async function isAdmin(userId: string) {
@@ -17,6 +19,26 @@ const author = {
   isAdmin: true,
   suspendedAt: true,
 } as const;
+
+function bookText(book: {
+  title: string;
+  authors: string[];
+  publisher: string | null;
+  publishedDate: string | null;
+  isbn13: string | null;
+  isbn10: string | null;
+}) {
+  return [
+    book.title,
+    book.authors.join(", "),
+    [book.publisher, book.publishedDate?.slice(0, 4)]
+      .filter(Boolean)
+      .join(", "),
+    isbnLabel(book),
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
 
 export async function getReports(status: ReportStatus) {
   const rows = await db.report.findMany({
@@ -59,6 +81,15 @@ export async function getReports(status: ReportStatus) {
         },
       },
       profile: { select: { ...author, bio: true, city: true, image: true } },
+      book: {
+        select: {
+          ...bookSummarySelect,
+          publishedDate: true,
+          isbn13: true,
+          isbn10: true,
+          addedBy: { select: author },
+        },
+      },
     },
   });
   const seen = new Map<string, (typeof items)[number]>();
@@ -70,9 +101,15 @@ export async function getReports(status: ReportStatus) {
         ? [r.profile.name, r.profile.city, r.profile.bio]
             .filter(Boolean)
             .join("\n")
-        : (target?.text ?? r.assistantAnswer ?? "");
+        : r.book
+          ? bookText(r.book)
+          : (target?.text ?? r.assistantAnswer ?? "");
     const book =
-      r.review?.book ?? r.comment?.review.book ?? r.quote?.book ?? null;
+      r.review?.book ??
+      r.comment?.review.book ??
+      r.quote?.book ??
+      r.book ??
+      null;
     return {
       id: r.id,
       key:
@@ -81,6 +118,7 @@ export async function getReports(status: ReportStatus) {
         r.quoteId ??
         r.listId ??
         r.profileId ??
+        r.bookId ??
         r.id,
       kind: r.assistantMessageId
         ? ("assistant" as const)
@@ -92,14 +130,18 @@ export async function getReports(status: ReportStatus) {
               ? ("quote" as const)
               : r.listId
                 ? ("list" as const)
-                : ("profile" as const),
+                : r.bookId
+                  ? ("book" as const)
+                  : ("profile" as const),
       text,
       question: r.assistantQuestion,
       image: r.profile?.image ?? null,
       list: r.list ? { id: r.list.id, title: r.list.title } : null,
       spoiler: r.review?.spoiler ?? false,
-      author: target?.user ?? r.list?.owner ?? r.profile ?? null,
-      book,
+      author:
+        target?.user ?? r.list?.owner ?? r.profile ?? r.book?.addedBy ?? null,
+      book: book && { id: book.id, title: book.title },
+      cover: r.book ? toCover({ ...r.book, hiddenAt: null }) : null,
       reasons: [
         { reason: r.reason, by: r.reporter, when: fmtAgo(r.createdAt) },
       ],

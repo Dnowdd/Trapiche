@@ -35,6 +35,7 @@ import { findEditions, searchBooks } from "../google-books";
 import { searchIsbndb } from "../isbndb";
 import { bookSource, isGoogleBook } from "../book-source";
 import { isByDesign } from "../reach";
+import { withoutHidden, withoutHiddenVolumes } from "../hidden-books";
 import {
   addDays,
   daysBetween,
@@ -184,7 +185,7 @@ export async function relatedBooks(
   let books: BookSummary[] = [];
   if (alsoRead.length) {
     const rows = await db.book.findMany({
-      where: { id: { in: alsoRead } },
+      where: { id: { in: alsoRead }, hiddenAt: null },
       select: bookSummarySelect,
     });
     books = alsoRead.flatMap(
@@ -202,7 +203,9 @@ export async function relatedBooks(
     const titles = new Set(books.map((b) => b.title.toLowerCase()));
     for (const query of queries) {
       if (books.length >= 10) break;
-      const vols = await optional(searchOpenLibraryPt(query, 20));
+      const vols = await withoutHiddenVolumes(
+        await optional(searchOpenLibraryPt(query, 20)),
+      );
       for (const v of vols) {
         if (books.length >= 10) break;
         const row = volumeToRow(v);
@@ -231,7 +234,7 @@ export async function byAuthor(
   if (!author) return { partial: false, block: null };
   const { state, optional } = trackFailures();
   const key = normalize(cleanAuthor(author));
-  const [google, openLibrary] = await Promise.all([
+  const found = await Promise.all([
     optional(
       searchBooks(`inauthor:"${author}"`, 40).then((vols) =>
         vols.length ? vols : searchBooks(author, 40),
@@ -239,6 +242,9 @@ export async function byAuthor(
     ),
     optional(searchOpenLibraryPt(`author:"${author}"`, 40)),
   ]);
+  const [google, openLibrary] = await Promise.all(
+    found.map(withoutHiddenVolumes),
+  );
   const byThisAuthor = (v: GoogleBooksVolume) =>
     v.id !== id &&
     Boolean(v.volumeInfo.imageLinks) &&
@@ -291,6 +297,7 @@ export async function editionsOf(book: BookData) {
             id: { not: id },
             authors: { has: author },
             publisher: { not: null },
+            hiddenAt: null,
           },
           take: 100,
         })
@@ -331,10 +338,14 @@ export async function editionsOf(book: BookData) {
     merged.push(r);
   }
 
+  const visible = await withoutHidden(merged, (r) => ({
+    id: r.id,
+    isbns: [r.isbn13, r.isbn10],
+  }));
   return {
     partial: state.partial,
     editions: await Promise.all(
-      merged.slice(0, MAX_EDITIONS).map(async (row) => ({
+      visible.slice(0, MAX_EDITIONS).map(async (row) => ({
         cover: toCover({ ...row, coverUrl: await bestCover(row.coverUrl) }),
         publisher: row.publisher,
         year: row.publishedDate?.slice(0, 4) ?? null,

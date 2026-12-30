@@ -56,7 +56,7 @@ vi.mock("@/lib/google-books", async (importOriginal) => ({
             publishedDate: "2014",
           },
         },
-        editions: [{}],
+        editions: [{ id: "book-1", volumeInfo: {} }],
       },
     ],
     authors: [],

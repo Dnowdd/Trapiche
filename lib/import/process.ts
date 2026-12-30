@@ -4,6 +4,8 @@ import { ensureBook } from "../books";
 import { findCblBook } from "../cbl";
 import { authorSurname, sameTitle, titleTokens } from "../editions";
 import { editionIdByIsbn, searchOpenLibrary, toIsbn13 } from "../open-library";
+import { foundVolume } from "../hidden-books";
+import { hasFakeIsbn } from "../isbn";
 import { findIsbndbBook, searchIsbndb } from "../isbndb";
 import { fetchVolumes } from "../google-books";
 import { sameWorks } from "../queries/ratings";
@@ -70,6 +72,7 @@ interface Wanted {
 
 function bestMatch(volumes: GoogleBooksVolume[], row: Wanted) {
   const candidates = volumes
+    .filter((v) => !hasFakeIsbn(foundVolume(v).isbns))
     .filter((v) =>
       authorMatches(
         [...(v.volumeInfo.authors ?? []), ...(v.volumeInfo.contributors ?? [])],

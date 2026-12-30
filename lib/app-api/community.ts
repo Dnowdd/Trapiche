@@ -26,7 +26,7 @@ import { drawLists, drawReviews, inOrder } from "../home-picks";
 import { publicListWhere } from "../privacy";
 import { visibleListsWhere } from "../queries/lists";
 import { visibleQuotes } from "../queries/quotes";
-import type { ReportReason } from "../report-reasons";
+import type { BookReportReason, ReportReason } from "../report-reasons";
 import { editionIds } from "../works";
 import { canSee, iso, type CallContext, type Method } from "./context";
 
@@ -152,8 +152,10 @@ export const reviewMethods = {
           "quoteId",
           "listId",
           "profileId",
+          "bookId",
         ])]: params.id("targetId"),
-        reason: params.requiredText("reason") as ReportReason,
+        reason: params.requiredText("reason") as
+          ReportReason | BookReportReason,
         details: params.text("details"),
       }),
     ),

@@ -193,6 +193,7 @@ model Book {
   curatedAt          DateTime?
   curatedById        String?
   addedById          String?
+  hiddenAt           DateTime?
   syncedAt           DateTime  @default(now())
   createdAt          DateTime  @default(now())
 
@@ -205,11 +206,13 @@ model Book {
   quotes     Quote[]
   loans      Loan[]
   homePick   HomePick?
+  reports    Report[]
   work       Work?            @relation(fields: [workId], references: [id], onDelete: SetNull)
   addedBy    User?            @relation("AddedBooks", fields: [addedById], references: [id], onDelete: SetNull)
 
   @@index([workId])
   @@index([addedById])
+  @@index([hiddenAt])
 }
 
 model HomePick {
@@ -519,6 +522,7 @@ model Report {
   quoteId    String?
   listId     String?
   profileId  String?
+  bookId     String?
   reason     String
   status     ReportStatus @default(OPEN)
   createdAt  DateTime     @default(now())
@@ -534,6 +538,7 @@ model Report {
   quote    Quote?         @relation(fields: [quoteId], references: [id], onDelete: Cascade)
   list     List?          @relation(fields: [listId], references: [id], onDelete: Cascade)
   profile  User?          @relation("ReportsReceived", fields: [profileId], references: [id], onDelete: Cascade)
+  book     Book?          @relation(fields: [bookId], references: [id], onDelete: Cascade)
 
   @@index([status, createdAt])
 }

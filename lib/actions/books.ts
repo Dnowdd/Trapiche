@@ -3,6 +3,7 @@
 import { isGoogleBook } from "../book-source";
 import { ensureBook } from "../books";
 import { db } from "../db";
+import { HIDDEN_BOOK } from "../hidden-books";
 import { findIsbndbBook, isIsbndbId } from "../isbndb";
 import { cleanAuthor, legacyWorkKeys, sameTitle, workKey } from "../editions";
 import {
@@ -118,9 +119,13 @@ export async function createManualBook(input: ManualBookInput) {
     if (isbn13) {
       const stored = await db.book.findFirst({
         where: { OR: [{ isbn13 }, ...(isbn10 ? [{ isbn10 }] : [])] },
-        orderBy: { createdAt: "asc" },
-        select: { id: true },
+        orderBy: [
+          { hiddenAt: { sort: "asc", nulls: "first" } },
+          { createdAt: "asc" },
+        ],
+        select: { id: true, hiddenAt: true },
       });
+      if (stored?.hiddenAt) fail(HIDDEN_BOOK, "not_found");
       if (stored) return { id: stored.id, existing: true };
       const isbndb = await findIsbndbBook(isbn13).catch(() => null);
       const knownId =
@@ -140,8 +145,9 @@ export async function createManualBook(input: ManualBookInput) {
     ];
     const mine = await db.book.findFirst({
       where: { addedById: userId, work: { key: { in: keys } } },
-      select: { id: true },
+      select: { id: true, hiddenAt: true },
     });
+    if (mine?.hiddenAt) fail(HIDDEN_BOOK, "not_found");
     if (mine) return { id: mine.id, existing: true };
 
     await throttle(userId, "manual-book", MANUAL_DAILY_LIMIT, 86_400_000);

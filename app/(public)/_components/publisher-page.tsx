@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { cacheLife } from "next/cache";
 import { getPublisherPage } from "@/lib/queries/people";
 import { PLACEHOLDER } from "@/lib/queries/listed";
+import { CATALOG_TAG, tagWith } from "@/lib/cache-tags";
 import { withinReach, type PageReach } from "@/lib/reach";
 import { CATALOG_LIFE, RETRY_LIFE } from "@/lib/cache-life";
 import { decodeParam, publisherHref } from "@/lib/links";
@@ -11,6 +12,7 @@ import WorksGrid, { GoogleWorks } from "./works-grid";
 
 async function loadPublisher(name: string, reach: PageReach) {
   "use cache";
+  tagWith([CATALOG_TAG]);
   const page =
     name === PLACEHOLDER
       ? null

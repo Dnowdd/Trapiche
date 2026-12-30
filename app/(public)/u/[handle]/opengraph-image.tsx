@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { toCover } from "@/lib/books";
 import { bookSummarySelect } from "@/lib/books";
+import { masked } from "@/lib/hidden-books";
 import { photoOf } from "@/lib/photos";
 import { privacySelect, profileAccess } from "@/lib/privacy";
 import { finishedCount } from "@/lib/queries/stats";
@@ -159,7 +160,7 @@ export default async function Image({
   ]);
   const shelf =
     favorites.length > 0 || !access.sections.shelf
-      ? favorites.map((f) => f.book)
+      ? favorites.map((f) => masked(f.book))
       : (
           await db.userBook.findMany({
             where: { userId: user.id, status: { in: ["READ", "READING"] } },
@@ -167,7 +168,7 @@ export default async function Image({
             take: 5,
             select: { book: { select: bookSummarySelect } },
           })
-        ).map((r) => r.book);
+        ).map((r) => masked(r.book));
   const covers = await Promise.all(
     shelf.map((b) => coverImage(b.coverUrl, 220)),
   );

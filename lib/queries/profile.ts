@@ -2,6 +2,7 @@ import { cache } from "react";
 import { getBlockedUsers, hasBlocked, isBlocked, unblocked } from "../blocks";
 import { db } from "../db";
 import { bookSummarySelect, toCover } from "../books";
+import { masked } from "../hidden-books";
 import { normalize } from "../editions";
 import {
   addDays,
@@ -292,10 +293,12 @@ export async function getReadingOptions(userId: string) {
       progressPercent: true,
       audioPosition: true,
       audioLength: true,
-      book: { select: { id: true, title: true, pageCount: true } },
+      book: {
+        select: { id: true, title: true, pageCount: true, hiddenAt: true },
+      },
     },
   });
-  return rows.map(({ book, ...r }) => ({ ...book, ...r }));
+  return rows.map(({ book, ...r }) => ({ ...masked(book), ...r }));
 }
 
 export async function getReadingNow(userId: string, take?: number) {
@@ -784,10 +787,10 @@ export async function getDiario(
   const slowest = sortedByDays.at(-1);
   const extremes = await db.book.findMany({
     where: { id: { in: [fastest, slowest].flatMap((x) => x?.bookId ?? []) } },
-    select: { id: true, title: true },
+    select: { id: true, title: true, hiddenAt: true },
   });
   const withTitle = (x: { bookId: string; days: number }) => ({
-    title: extremes.find((b) => b.id === x.bookId)!.title,
+    title: masked(extremes.find((b) => b.id === x.bookId)!).title,
     days: x.days,
   });
 
@@ -1089,14 +1092,14 @@ export async function getProfileQuotesPage(
   const [titles, items] = await Promise.all([
     db.book.findMany({
       where: { id: { in: shown.map((g) => g.bookId) } },
-      select: { id: true, title: true },
+      select: { id: true, title: true, hiddenAt: true },
     }),
     getProfileQuotes(userId, isOwner, {
       bookId: picked?.bookId,
       ...pageWindow(paged.page),
     }),
   ]);
-  const titleOf = new Map(titles.map((b) => [b.id, b.title]));
+  const titleOf = new Map(titles.map((b) => [b.id, masked(b).title]));
   return {
     ...paged,
     all,

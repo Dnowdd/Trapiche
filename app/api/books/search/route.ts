@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sharpCover } from "@/lib/cover-url";
-import { smartSearch } from "@/lib/google-books";
-import { withTeamFixes } from "@/lib/queries/curated";
+import { searchCatalog, withTeamFixes } from "@/lib/queries/curated";
 import { searchManualBooks } from "@/lib/queries/manual-books";
 import { clientIp, rateLimited } from "@/lib/rate-limit";
 import type { GoogleBooksVolume, SearchResult } from "@/lib/types/book";
@@ -22,7 +21,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const [{ works, authors, google, degraded }, manual] = await Promise.all([
-      smartSearch(q, Math.min(Math.max(max, 1), 40)),
+      searchCatalog(q, Math.min(Math.max(max, 1), 40)),
       searchManualBooks(q, 6).catch(() => []),
     ]);
     const mains = await withTeamFixes(works.map((w) => w.main));

@@ -1,5 +1,6 @@
 import { bookSummarySelect, toCover, volumeToRow } from "../books";
 import { bestCover } from "../cover-probe";
+import { hiddenAmong, withoutHiddenVolumes } from "../hidden-books";
 import { db } from "../db";
 import type { Prisma } from "../generated/prisma/client";
 import { isByDesign } from "../reach";
@@ -22,7 +23,8 @@ const MAX_WORKS = 60;
 const squash = (s: string) => normalize(cleanAuthor(s)).replace(/ /g, "");
 
 async function toWorks(volumes: GoogleBooksVolume[]) {
-  const works = groupWorks(volumes, "").slice(0, MAX_WORKS);
+  const shown = await withoutHiddenVolumes(volumes);
+  const works = groupWorks(shown, "").slice(0, MAX_WORKS);
   return Promise.all(
     works.map(async ({ main, editions }) => {
       const row = volumeToRow(main);
@@ -51,7 +53,7 @@ async function googleExtras(
   if (shown.length >= GOOGLE_FILL_BELOW) return [];
   const seen = new Set(shown.map((w) => workKey(w.cover.title, author)));
   const extras: GoogleBooksVolume[] = [];
-  for (const v of google) {
+  for (const v of await withoutHiddenVolumes(google)) {
     const k = workKey(v.volumeInfo.title, author);
     if (seen.has(k) || !v.volumeInfo.imageLinks) continue;
     seen.add(k);
@@ -89,6 +91,7 @@ function sources() {
 async function savedWorks(where: Prisma.BookWhereInput): Promise<PersonWork[]> {
   const rows = await db.book.findMany({
     where: {
+      hiddenAt: null,
       AND: [where, { OR: [{ addedById: null }, { curatedAt: { not: null } }] }],
     },
     orderBy: [{ shelf: { _count: "desc" } }, { id: "asc" }],
@@ -183,8 +186,10 @@ export async function getPublisherPage(name: string) {
   ]);
   const works: PersonWork[] = [];
   const seen = new Set<string>();
+  const hidden = await hiddenAmong(openLibrary);
   for (const d of openLibrary) {
     if (works.length >= MAX_WORKS) break;
+    if (hidden.has(d.id)) continue;
     const k = workKey(d.title, d.author ?? undefined);
     if (seen.has(k)) continue;
     seen.add(k);
@@ -228,10 +233,12 @@ export async function getAuthorCard(name: string) {
   const own = openLibrary.filter(
     (v) => v.volumeInfo.authors?.some((a) => squash(a) === key) ?? false,
   );
-  const works = groupWorks(own, "").map(({ main }) => {
-    const row = volumeToRow(main);
-    return { cover: toCover(row) };
-  });
+  const works = groupWorks(await withoutHiddenVolumes(own), "").map(
+    ({ main }) => {
+      const row = volumeToRow(main);
+      return { cover: toCover(row) };
+    },
+  );
   const canonical = own[0]?.volumeInfo.authors?.find((a) => squash(a) === key);
   return {
     name: canonical ? cleanAuthor(canonical) : name,

@@ -14,9 +14,11 @@ import { useAction } from "@/components/reading/use-action";
 import { reportAssistantAnswer, reportContent } from "@/lib/actions/reports";
 import {
   ASSISTANT_REPORT_REASONS,
+  BOOK_REPORT_REASONS,
   REPORT_DETAILS_MAX,
   REPORT_REASONS,
   type AssistantReportReason,
+  type BookReportReason,
   type ReportReason,
 } from "@/lib/report-reasons";
 
@@ -26,6 +28,7 @@ export type ReportTarget =
   | { quoteId: string }
   | { listId: string }
   | { profileId: string }
+  | { bookId: string }
   | { assistantMessageId: string };
 
 function nounOf(target: ReportTarget) {
@@ -33,6 +36,7 @@ function nounOf(target: ReportTarget) {
   if ("commentId" in target) return "este comentário";
   if ("quoteId" in target) return "esta citação";
   if ("listId" in target) return "esta lista";
+  if ("bookId" in target) return "este livro";
   if ("assistantMessageId" in target) return "esta resposta";
   return "este perfil";
 }
@@ -51,8 +55,13 @@ export default function ReportModal({
   const { pending, error, setError, run } = useAction();
   const noun = nounOf(target);
   const assistant = "assistantMessageId" in target;
+  const book = "bookId" in target;
   const reasons = Object.entries(
-    assistant ? ASSISTANT_REPORT_REASONS : REPORT_REASONS,
+    assistant
+      ? ASSISTANT_REPORT_REASONS
+      : book
+        ? BOOK_REPORT_REASONS
+        : REPORT_REASONS,
   ).filter(([key]) => !("profileId" in target && key === "spoiler"));
 
   const submit = (e: React.FormEvent) => {
@@ -71,7 +80,7 @@ export default function ReportModal({
             })
           : reportContent({
               ...target,
-              reason: reason as ReportReason,
+              reason: reason as ReportReason | BookReportReason,
               details,
             }),
       () => {
@@ -89,7 +98,9 @@ export default function ReportModal({
       description={
         assistant
           ? "A moderação recebe uma cópia desta resposta e da sua pergunta. O resto da conversa não é enviado."
-          : "A moderação analisa cada denúncia. A pessoa denunciada não fica sabendo quem denunciou."
+          : book
+            ? "A moderação confere o livro e pode tirá-lo do ar. Quem cadastrou o livro não fica sabendo quem denunciou."
+            : "A moderação analisa cada denúncia. A pessoa denunciada não fica sabendo quem denunciou."
       }
     >
       <form onSubmit={submit}>

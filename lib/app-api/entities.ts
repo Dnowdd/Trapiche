@@ -4,6 +4,7 @@ import { cleanAuthors, type BookData } from "../books";
 import { categoryLabels } from "../categories";
 import { db } from "../db";
 import type { Prisma } from "../generated/prisma/client";
+import { masked } from "../hidden-books";
 import { photoOf } from "../photos";
 import { privacySelect, profileAccess } from "../privacy";
 import type { Book as CoverBook } from "../types/book";
@@ -27,6 +28,7 @@ const bookSelect = {
   workId: true,
   curatedAt: true,
   addedById: true,
+  hiddenAt: true,
 } satisfies Prisma.BookSelect;
 
 const userSelect = {
@@ -47,7 +49,8 @@ type BookRow = Omit<
 
 type UserRow = Prisma.UserGetPayload<{ select: typeof userSelect }>;
 
-function shapeBook(b: BookRow, viewerId: string) {
+function shapeBook(row: BookRow, viewerId: string) {
+  const b = masked(row);
   return {
     id: b.id,
     workId: b.workId ?? b.id,
@@ -69,6 +72,7 @@ function shapeBook(b: BookRow, viewerId: string) {
     // Only the viewer may learn who registered a book: themselves.
     addedBy: b.addedById ? (b.addedById === viewerId ? viewerId : "") : null,
     curated: b.curatedAt != null,
+    hidden: b.hiddenAt != null,
     ...(b.description !== undefined ? { description: b.description } : {}),
   };
 }

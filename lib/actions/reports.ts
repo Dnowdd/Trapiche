@@ -3,6 +3,7 @@
 import { revalidate } from "../revalidate";
 import {
   expireBooks,
+  expireHiddenBook,
   expireList,
   expireListBooks,
   expireQuote,
@@ -10,13 +11,16 @@ import {
   expireReview,
 } from "../cache-tags";
 import { hasBlocked, isBlocked } from "../blocks";
+import { ensureBook } from "../books";
 import { db } from "../db";
 import { fail, throttle, withUser } from "./result";
 import {
   ASSISTANT_REPORT_REASONS,
+  BOOK_REPORT_REASONS,
   REPORT_DETAILS_MAX,
   REPORT_REASONS,
   type AssistantReportReason,
+  type BookReportReason,
   type ReportReason,
 } from "../report-reasons";
 import { lockUser } from "../shelf";
@@ -27,10 +31,11 @@ const TARGETS = [
   "quoteId",
   "listId",
   "profileId",
+  "bookId",
 ] as const;
 type Target = Record<(typeof TARGETS)[number], string | null>;
 
-async function ownerOf(target: Target) {
+async function ownerOf(target: Omit<Target, "bookId">) {
   const { reviewId, commentId, quoteId, listId, profileId } = target;
   if (reviewId) {
     const review = await db.review.findUnique({
@@ -82,13 +87,17 @@ function reasonText(
 
 export async function reportContent(
   input: Partial<Record<(typeof TARGETS)[number], string>> & {
-    reason: ReportReason;
+    reason: ReportReason | BookReportReason;
     details?: string;
   },
 ) {
   return withUser(async (userId) => {
     await throttle(userId, "report", 20, 3_600_000);
-    const reason = reasonText(REPORT_REASONS, input.reason, input.details);
+    const reason = reasonText(
+      input.bookId ? BOOK_REPORT_REASONS : REPORT_REASONS,
+      input.reason,
+      input.details,
+    );
     const given = TARGETS.filter((key) => input[key]);
     if (given.length !== 1 || typeof input[given[0]] !== "string")
       fail("Denúncia inválida.");
@@ -96,14 +105,17 @@ export async function reportContent(
     const target = Object.fromEntries(
       TARGETS.map((key) => [key, input[key] ?? null]),
     ) as Target;
-    const owner = await ownerOf(target);
-    const hiddenFromMe =
-      owner &&
-      (await isBlocked(userId, owner)) &&
-      !(await hasBlocked(userId, owner));
-    if (!owner || hiddenFromMe)
-      fail("Esse conteúdo não existe mais.", "not_found");
-    if (owner === userId) fail("Você não pode denunciar o próprio conteúdo.");
+    if (target.bookId) await ensureBook(target.bookId);
+    else {
+      const owner = await ownerOf(target);
+      const hiddenFromMe =
+        owner &&
+        (await isBlocked(userId, owner)) &&
+        !(await hasBlocked(userId, owner));
+      if (!owner || hiddenFromMe)
+        fail("Esse conteúdo não existe mais.", "not_found");
+      if (owner === userId) fail("Você não pode denunciar o próprio conteúdo.");
+    }
 
     const where = { reporterId: userId, status: "OPEN" as const, ...target };
     await db.$transaction(async (tx) => {
@@ -182,7 +194,13 @@ function targetOf(report: Target): Target {
 async function setHidden(
   tx: Pick<
     typeof db,
-    "review" | "reviewComment" | "quote" | "list" | "user" | "userAvatar"
+    | "review"
+    | "reviewComment"
+    | "quote"
+    | "list"
+    | "user"
+    | "userAvatar"
+    | "book"
   >,
   target: Target,
   hiddenAt: Date | null,
@@ -204,6 +222,8 @@ async function setHidden(
     });
   else if (target.listId)
     await tx.list.update({ where: { id: target.listId }, data: { hiddenAt } });
+  else if (target.bookId)
+    await tx.book.update({ where: { id: target.bookId }, data: { hiddenAt } });
   else if (target.profileId && hiddenAt) {
     await tx.userAvatar.deleteMany({ where: { userId: target.profileId } });
     await tx.user.update({
@@ -214,6 +234,7 @@ async function setHidden(
 }
 
 async function expireTarget(target: Target) {
+  if (target.bookId) return expireHiddenBook(target.bookId);
   if (target.profileId) {
     const profile = await db.user.findUnique({
       where: { id: target.profileId },
@@ -288,6 +309,33 @@ export async function resolveReport(
   });
 }
 
+export async function setBookHidden(bookId: string, hidden: boolean) {
+  return withAdmin(async () => {
+    const saved = await db.book.findUnique({
+      where: { id: String(bookId) },
+      select: { hiddenAt: true },
+    });
+    if (!saved && hidden) await ensureBook(bookId);
+    else if (!saved) fail("Livro não encontrado.", "not_found");
+    if (saved && (saved.hiddenAt !== null) === hidden) return;
+    const now = new Date();
+    await db.$transaction([
+      db.book.update({
+        where: { id: bookId },
+        data: { hiddenAt: hidden ? now : null },
+      }),
+      db.report.updateMany({
+        where: { bookId, status: hidden ? "OPEN" : "HIDDEN" },
+        data: hidden
+          ? { status: "HIDDEN", resolvedAt: now }
+          : { status: "DISMISSED" },
+      }),
+    ]);
+    await expireHiddenBook(bookId);
+    revalidate();
+  });
+}
+
 export async function restoreContent(reportId: string) {
   return withAdmin(async () => {
     const report = await db.report.findUnique({ where: { id: reportId } });
@@ -295,11 +343,13 @@ export async function restoreContent(reportId: string) {
     if (report.assistantMessageId) fail("Não há conteúdo para restaurar.");
     const target = targetOf(report);
     if (target.profileId) fail("Foto e bio removidas não voltam.");
-    const owner = await db.user.findUnique({
-      where: { id: (await ownerOf(target)) ?? "" },
-      select: { suspendedAt: true },
-    });
-    if (owner?.suspendedAt)
+    const owner =
+      !target.bookId &&
+      (await db.user.findUnique({
+        where: { id: (await ownerOf(target)) ?? "" },
+        select: { suspendedAt: true },
+      }));
+    if (owner && owner.suspendedAt)
       fail("Essa conta está suspensa. Reative a conta antes de restaurar.");
     await setHidden(db, target, null);
     await db.report.updateMany({

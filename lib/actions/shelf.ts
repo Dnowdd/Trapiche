@@ -170,7 +170,14 @@ export async function setShelfStatus(
   input: { startedAt?: string | null } = {},
 ) {
   return withUser(async (userId) => {
-    const book = await ensureBook(bookId);
+    // Leaving the shelf must work even for a hidden book.
+    if (
+      status === null &&
+      !(await db.userBook.count({ where: { userId, bookId } }))
+    )
+      return;
+    const pageCount =
+      status === null ? null : (await ensureBook(bookId)).pageCount;
     const start = parsePartial(input.startedAt, "a data de início");
     await db.$transaction(async (tx) => {
       let entry = await shelfEntry(tx, userId, bookId);
@@ -195,7 +202,7 @@ export async function setShelfStatus(
       }
 
       if (status !== "REREADING")
-        entry = await undoRecentFinish(tx, entry, book.pageCount);
+        entry = await undoRecentFinish(tx, entry, pageCount);
 
       if (status === "WANT") {
         await closeActive(tx, userId, bookId, entry.currentPage);

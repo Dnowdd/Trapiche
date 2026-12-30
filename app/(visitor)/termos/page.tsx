@@ -65,10 +65,10 @@ export default function TermsPage() {
 
       <h2 id="moderacao">Denúncia, bloqueio e suspensão</h2>
       <p>
-        <strong>Denunciar:</strong> quem tem conta pode denunciar resenhas,
-        comentários, citações, listas, perfis e respostas do Prático. Quem não
-        tem pode escrever para o e-mail abaixo. A pessoa denunciada não fica
-        sabendo quem denunciou.
+        <strong>Denunciar:</strong> quem tem conta pode denunciar livros,
+        resenhas, comentários, citações, listas, perfis e respostas do Prático.
+        Quem não tem pode escrever para o e-mail abaixo. A pessoa denunciada não
+        fica sabendo quem denunciou.
       </p>
       <p>
         <strong>Bloquear:</strong> no perfil, em uma resenha ou em um

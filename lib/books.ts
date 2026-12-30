@@ -6,6 +6,8 @@ import { sameTitle } from "./editions";
 import { linkWork } from "./works";
 import { autoLinkSeries } from "./series";
 import { isManualId } from "./manual-books";
+import { HIDDEN_BOOK, masked } from "./hidden-books";
+import { hasFakeIsbn, withRealIsbns } from "./isbn";
 import { bookSource, isGoogleBook } from "./book-source";
 import { findCblBook, getCblBook } from "./cbl";
 import {
@@ -54,7 +56,7 @@ function hashIndex(str: string, len: number) {
 export type BookSummary = Pick<
   BookRow,
   "id" | "title" | "authors" | "pageCount" | "coverUrl" | "publisher"
->;
+> & { hiddenAt?: Date | null };
 
 export const bookSummarySelect = {
   id: true,
@@ -64,13 +66,15 @@ export const bookSummarySelect = {
   coverUrl: true,
   publisher: true,
   workId: true,
+  hiddenAt: true,
 } as const;
 
 export function cleanAuthors(authors: string[]) {
   return authors.filter((a) => a.trim() && !PLACEHOLDER_AUTHOR.test(a.trim()));
 }
 
-export function toCover(book: BookSummary): CoverBook {
+export function toCover(summary: BookSummary): CoverBook {
+  const book = masked(summary);
   return {
     id: book.id,
     title: book.title,
@@ -149,6 +153,7 @@ export type BookData = ReturnType<typeof volumeToRow> & {
   workId?: string | null;
   curatedAt?: Date | null;
   addedById?: string | null;
+  hiddenAt?: Date | null;
 };
 
 const OPEN_DATA_STALE_MS = 30 * 86_400_000;
@@ -246,6 +251,7 @@ async function syncBook(
     cached &&
     (isManualId(id) ||
       cached.curatedAt ||
+      cached.hiddenAt ||
       keepsSaved(id) ||
       (isIsbndbId(id) && !isbndbEnabled()) ||
       Date.now() - cached.syncedAt.getTime() < staleMs)
@@ -282,8 +288,11 @@ async function fetchAndSave(
         });
       return { cached, fresh: null };
     }
+    // Kept for the team to see; an admin who restores the book is never overruled.
+    const fake = !cached && hasFakeIsbn([row.isbn13, row.isbn10]);
     const data = {
-      ...row,
+      ...(fake ? row : withRealIsbns(row)),
+      ...(fake && { hiddenAt: new Date() }),
       authors: row.authors.length ? row.authors : (cached?.authors ?? []),
       description: row.description ?? cached?.description ?? null,
       pageCount: row.pageCount ?? cached?.pageCount ?? null,
@@ -299,6 +308,7 @@ async function fetchAndSave(
       curatedAt: cached?.curatedAt ?? null,
       curatedById: cached?.curatedById ?? null,
       addedById: cached?.addedById ?? null,
+      hiddenAt: fake ? new Date() : (cached?.hiddenAt ?? null),
     };
     const shouldSave =
       (openData && !isIsbndbId(id)) || persist || cached != null;
@@ -324,7 +334,8 @@ export const loadBook = cache(async (id: string): Promise<BookData | null> => {
   );
   const book = fresh ?? cached;
   if (!book && err) throw err;
-  return book ? { ...book, authors: cleanAuthors(book.authors) } : null;
+  if (!book || book.hiddenAt) return null;
+  return { ...withRealIsbns(book), authors: cleanAuthors(book.authors) };
 });
 
 export async function loadSavedBook(id: string) {
@@ -342,8 +353,9 @@ export async function ensureBook(id: string) {
     true,
     SAVED_BOOK_PATIENCE_MS,
   );
-  if (fresh) return fresh;
-  if (cached) return cached;
+  const book = fresh ?? cached;
+  if (book?.hiddenAt) throw new ActionError(HIDDEN_BOOK, "not_found");
+  if (book) return book;
   throw err ?? new ActionError("Não encontramos esse livro.", "not_found");
 }
 

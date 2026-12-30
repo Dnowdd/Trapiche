@@ -1,6 +1,7 @@
 import { UnavailableError } from "./action-error";
 import { cachedJson } from "./api-cache";
 import { authorSurname, normalize, sameTitle, workKey } from "./editions";
+import { bestIsbn, parseIsbn } from "./isbn";
 import type { GoogleBooksVolume } from "./types/book";
 import { parseSeries } from "./series";
 
@@ -130,6 +131,7 @@ function editionToRow(
   const lang = e.languages?.[0]?.key.split("/").pop();
   const cover = e.covers?.find((c) => c > 0);
   const series = e.series?.map(parseSeries).find(Boolean) ?? null;
+  const isbn10 = bestIsbn(e.isbn_10);
   return {
     id: idOf(e.key),
     title: e.title,
@@ -142,8 +144,10 @@ function editionToRow(
     categories: [] as string[],
     description: text(e.description) ?? workDescription ?? null,
     coverUrl: cover ? `${COVERS_BASE}/b/id/${cover}-L.jpg` : null,
-    isbn10: e.isbn_10?.[0] ?? null,
-    isbn13: e.isbn_13?.[0] ?? toIsbn13(e.isbn_10?.[0]),
+    isbn10,
+    isbn13:
+      bestIsbn(e.isbn_13) ??
+      (isbn10 && parseIsbn(isbn10) ? toIsbn13(isbn10) : null),
     dimensions: e.physical_dimensions ?? null,
     googleRating: null,
     googleRatingsCount: null,
@@ -318,7 +322,7 @@ export async function findPublisherWorks(publisher: string, limit = 100) {
     lang: "por",
     limit: String(limit),
     fields:
-      "key,title,author_name,edition_count,first_publish_year,editions,editions.key,editions.title,editions.publisher,editions.cover_i,editions.publish_date",
+      "key,title,author_name,edition_count,first_publish_year,editions,editions.key,editions.title,editions.publisher,editions.cover_i,editions.isbn,editions.publish_date",
   });
   const res = await olFetch<{ docs: OLSearchDoc[] }>(`/search.json?${params}`);
   const wanted = normalize(core);
@@ -333,6 +337,7 @@ export async function findPublisherWorks(publisher: string, limit = 100) {
       return [
         {
           id: idOf(e.key),
+          isbns: e.isbn ?? [],
           title: e.title ?? d.title,
           author: d.author_name?.[0] ?? null,
           year:
@@ -394,7 +399,7 @@ export async function searchOpenLibrary(
     const authors = d.author_name?.filter((a) => !PLACEHOLDER_AUTHOR.test(a));
     if (!e || !authors?.length) return [];
     if (!e.cover_i && !e.isbn?.length) return [];
-    const isbn13 = e.isbn?.map(toIsbn13).find(Boolean);
+    const isbn = bestIsbn(e.isbn);
     return [
       {
         id: idOf(e.key),
@@ -410,8 +415,13 @@ export async function searchOpenLibrary(
           imageLinks: e.cover_i
             ? { thumbnail: `${COVERS_BASE}/b/id/${e.cover_i}-L.jpg` }
             : undefined,
-          industryIdentifiers: isbn13
-            ? [{ type: "ISBN_13", identifier: isbn13 }]
+          industryIdentifiers: isbn
+            ? [
+                {
+                  type: "ISBN_13",
+                  identifier: parseIsbn(isbn) ? toIsbn13(isbn)! : isbn,
+                },
+              ]
             : undefined,
           workEditions: d.edition_count,
           olWork: d.key,
