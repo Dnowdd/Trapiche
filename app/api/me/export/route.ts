@@ -81,6 +81,7 @@ export async function GET() {
         assistantShareData: true,
         lastReminderAt: true,
         lastDigestMonth: true,
+        founderFeatured: true,
         ...privacySelect,
       },
     }),

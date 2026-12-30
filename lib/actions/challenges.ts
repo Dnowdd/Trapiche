@@ -3,6 +3,7 @@
 import { db } from "../db";
 import { todayISO } from "../dates";
 import { getChallenges } from "../queries/challenges";
+import { FOUNDER, isFounder } from "../founder";
 import { revalidate } from "../revalidate";
 import { fail, throttle, withUser } from "./result";
 import {
@@ -103,7 +104,15 @@ export async function deleteChallenge(id: string) {
 
 export async function featureTrophy(id: string | null) {
   return withUser(async (userId) => {
-    if (id !== null) {
+    const founder = id === FOUNDER.id;
+    if (founder) {
+      const { createdAt } = await db.user.findUniqueOrThrow({
+        where: { id: userId },
+        select: { createdAt: true },
+      });
+      if (!isFounder(createdAt))
+        fail("Só dá para destacar um troféu que você já ganhou.");
+    } else if (id !== null) {
       const own = await getChallenges(userId);
       if (!own.some((c) => c.id === id && c.complete))
         fail("Só dá para destacar um troféu que você já ganhou.");
@@ -113,7 +122,11 @@ export async function featureTrophy(id: string | null) {
         where: { userId, featured: true },
         data: { featured: false },
       }),
-      ...(id === null
+      db.user.update({
+        where: { id: userId },
+        data: { founderFeatured: founder },
+      }),
+      ...(id === null || founder
         ? []
         : [
             db.challenge.updateMany({

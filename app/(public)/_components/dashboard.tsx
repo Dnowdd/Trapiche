@@ -1,5 +1,6 @@
 import Link from "next/link";
 import HomeChallenges from "@/components/challenges/home-challenges";
+import { isFounder } from "@/lib/founder";
 import BookCover from "@/components/shared/book-cover";
 import CoverMorph from "@/components/shared/cover-morph";
 import Voyage from "@/components/shared/voyage";
@@ -191,7 +192,11 @@ export default function Dashboard({ data }: { data: Data }) {
 
         <aside className="flex flex-col gap-10">
           <GoalCard goal={data.goal} isOwner handle={user.handle} />
-          <HomeChallenges items={data.challenges} tags={data.tags} />
+          <HomeChallenges
+            items={data.challenges}
+            tags={data.tags}
+            founder={isFounder(data.user.createdAt)}
+          />
         </aside>
       </div>
     </section>

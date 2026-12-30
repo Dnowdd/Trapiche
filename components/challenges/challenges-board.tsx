@@ -14,6 +14,7 @@ import {
   trophyOf,
   type Tier,
 } from "@/lib/challenges";
+import { FOUNDER } from "@/lib/founder";
 import type { ChallengeItem } from "@/lib/queries/challenges";
 import { cn } from "@/lib/utils";
 import ChallengeCard, { DeleteChallenge } from "./challenge-card";
@@ -63,9 +64,11 @@ const listCls = "m-0 p-0 list-none";
 export default function ChallengesBoard({
   items,
   tags,
+  founder,
 }: {
   items: ChallengeItem[];
   tags: TagOption[];
+  founder: string | null;
 }) {
   const { startTemplate, startCustom, dialog } = useChallengeDialog(tags);
   const running = items.filter((c) => !c.complete && !c.ended);
@@ -192,12 +195,29 @@ export default function ChallengesBoard({
         </Button>
       </section>
 
-      {conquered.length > 0 && (
+      {(conquered.length > 0 || founder) && (
         <Section title="Conquistados">
           <ul className={`${listCls} divide-y divide-(--rule)`}>
             {conquered.map((c) => (
               <PastRow key={c.id} c={c} />
             ))}
+            {founder && (
+              <li className="flex items-center gap-4 py-3.5">
+                <Trophy
+                  id={FOUNDER.trophy}
+                  tier={FOUNDER.tier}
+                  className="w-12"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="text-[15px] font-semibold text-(--ink-2)">
+                    {FOUNDER.title}
+                  </div>
+                  <div className="text-[13px] text-(--ink-4)">
+                    Troféu de {TIER_LABEL[FOUNDER.tier]}, no Trapiche {founder}
+                  </div>
+                </div>
+              </li>
+            )}
           </ul>
         </Section>
       )}

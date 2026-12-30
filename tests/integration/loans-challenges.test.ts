@@ -11,6 +11,7 @@ import {
   featureTrophy,
 } from "@/lib/actions/challenges";
 import { getOpenLoans, remindOverdueLoans } from "@/lib/queries/loans";
+import { FOUNDER } from "@/lib/founder";
 import { getChallenges } from "@/lib/queries/challenges";
 import { getRetroStats } from "@/lib/queries/retro-stats";
 import { getRecommendations } from "@/lib/queries/recommendations";
@@ -260,6 +261,16 @@ describe("challenges", () => {
     expect(await featured()).toEqual([second]);
     expect((await featureTrophy(running)).ok).toBe(false);
     expect(await featured()).toEqual([second]);
+
+    const founderFeatured = async () =>
+      (await testDb.user.findUniqueOrThrow({ where: { id: USER } }))
+        .founderFeatured;
+    expect((await featureTrophy(FOUNDER.id)).ok).toBe(true);
+    expect(await featured()).toEqual([]);
+    expect(await founderFeatured()).toBe(true);
+    expect((await featureTrophy(second)).ok).toBe(true);
+    expect(await featured()).toEqual([second]);
+    expect(await founderFeatured()).toBe(false);
 
     viewer.id = "someone-else";
     expect((await featureTrophy(first)).ok).toBe(false);

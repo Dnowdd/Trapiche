@@ -36,7 +36,9 @@ import CurtidasTab from "./_components/curtidas-tab";
 import CitacoesTab from "./_components/citacoes-tab";
 import { getUserTags } from "@/lib/queries/tags";
 import { getChallenges, type ChallengeItem } from "@/lib/queries/challenges";
-import { tierOf, TIERS, trophyOf } from "@/lib/challenges";
+import { countBooks, tierOf, TIERS, trophyOf } from "@/lib/challenges";
+import { FOUNDER } from "@/lib/founder";
+import type { WonTrophy } from "./_components/profile-trophies";
 import { TabSkeleton } from "./_components/skeletons";
 import BlockedProfile from "./_components/blocked-profile";
 import PrivateProfile from "./_components/private-profile";
@@ -278,22 +280,29 @@ async function TabContent({
   }
 }
 
-const wonTrophies = (challenges: ChallengeItem[]) =>
-  challenges
-    .filter((c) => c.complete)
-    .map((c) => ({
-      id: c.id,
-      title: c.title,
-      trophy: trophyOf(c),
-      tier: tierOf(c),
-      target: c.target,
-      featured: c.featured,
-    }))
-    .sort(
-      (a, b) =>
-        Number(b.featured) - Number(a.featured) ||
-        TIERS.indexOf(b.tier) - TIERS.indexOf(a.tier),
-    );
+const wonTrophies = (
+  challenges: ChallengeItem[],
+  founder: ProfileData["founder"],
+): WonTrophy[] =>
+  [
+    ...challenges
+      .filter((c) => c.complete)
+      .map((c) => ({
+        id: c.id,
+        title: c.title,
+        trophy: trophyOf(c),
+        tier: tierOf(c),
+        note: countBooks(c.target),
+        featured: c.featured,
+      })),
+    ...(founder?.since
+      ? [{ ...FOUNDER, note: founder.since, featured: founder.featured }]
+      : []),
+  ].sort(
+    (a, b) =>
+      Number(b.featured) - Number(a.featured) ||
+      TIERS.indexOf(b.tier) - TIERS.indexOf(a.tier),
+  );
 
 export default async function ProfilePage({ params, searchParams }: Props) {
   const { handle } = await params;
@@ -347,7 +356,7 @@ export default async function ProfilePage({ params, searchParams }: Props) {
       {preview && <VisitorPreviewBar handle={handle} />}
       <ProfileCard
         profile={profile}
-        trophies={wonTrophies(challenges)}
+        trophies={wonTrophies(challenges, profile.founder)}
         autoEdit={profile.isOwner ? sp.editar : undefined}
         preview={preview}
       />

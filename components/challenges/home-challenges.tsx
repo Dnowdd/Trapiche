@@ -11,6 +11,7 @@ import {
   type ChallengeTemplate,
   type TrophyId,
 } from "@/lib/challenges";
+import { FOUNDER } from "@/lib/founder";
 import type { ChallengeItem } from "@/lib/queries/challenges";
 import Medal from "./medal";
 import { TIER_COLOR } from "./trophy";
@@ -41,7 +42,7 @@ interface Badge {
   template?: ChallengeTemplate;
 }
 
-function badgesOf(items: ChallengeItem[]): Badge[] {
+function badgesOf(items: ChallengeItem[], founder: boolean): Badge[] {
   const running = items.filter((c) => !c.ended && !c.complete);
   const conquered = items.filter((c) => c.complete);
   const taken = new Set([...running, ...conquered].map((c) => trophyOf(c)));
@@ -64,6 +65,17 @@ function badgesOf(items: ChallengeItem[]): Badge[] {
       note: `Troféu de ${TIER_LABEL[tierOf(c)]}`,
       ring: { color: TIER_COLOR[tierOf(c)], percent: 100 },
     })),
+    ...(founder
+      ? [
+          {
+            key: FOUNDER.id,
+            trophy: FOUNDER.trophy,
+            title: FOUNDER.title,
+            note: `Troféu de ${TIER_LABEL[FOUNDER.tier]}`,
+            ring: { color: TIER_COLOR[FOUNDER.tier], percent: 100 },
+          },
+        ]
+      : []),
     ...TEMPLATES.filter((t) => !taken.has(t.trophy))
       .sort((a, b) => rank(a) - rank(b))
       .map((t) => ({
@@ -91,14 +103,16 @@ function Chip({ badge: b }: { badge: Badge }) {
 export default function HomeChallenges({
   items,
   tags,
+  founder,
 }: {
   items: ChallengeItem[];
   tags: TagOption[];
+  founder: boolean;
 }) {
   const { startTemplate, dialog } = useChallengeDialog(tags);
   const row = useRef<HTMLUListElement>(null);
   const [seen, setSeen] = useState(false);
-  const badges = badgesOf(items);
+  const badges = badgesOf(items, founder);
   const running = items.filter((c) => !c.ended && !c.complete).length;
 
   useEffect(() => {

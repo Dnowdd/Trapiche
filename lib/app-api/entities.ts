@@ -3,6 +3,7 @@ import { blockedAmong } from "../blocks";
 import { cleanAuthors, type BookData } from "../books";
 import { categoryLabels } from "../categories";
 import { db } from "../db";
+import { isFounder } from "../founder";
 import type { Prisma } from "../generated/prisma/client";
 import { masked } from "../hidden-books";
 import { photoOf } from "../photos";
@@ -39,6 +40,7 @@ const userSelect = {
   bio: true,
   city: true,
   createdAt: true,
+  founderFeatured: true,
   ...privacySelect,
 } satisfies Prisma.UserSelect;
 
@@ -84,6 +86,7 @@ function shapeUser(u: UserRow, viewerId: string, blockedByMe: boolean) {
     isOwner,
     viewerId !== "",
   );
+  const founder = access.sections.goal && isFounder(u.createdAt);
   return {
     id: u.id,
     name: u.name,
@@ -92,6 +95,8 @@ function shapeUser(u: UserRow, viewerId: string, blockedByMe: boolean) {
     bio: access.canView ? u.bio : null,
     city: access.showCity ? u.city : null,
     createdAt: u.createdAt.toISOString(),
+    founder,
+    founderFeatured: founder && u.founderFeatured,
     canView: access.canView,
     blockedByMe,
     privacy: {

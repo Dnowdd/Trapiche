@@ -37,6 +37,8 @@ model User {
   lastReminderAt     DateTime?
   lastDigestMonth    String?
 
+  founderFeatured Boolean @default(false)
+
   createdAt DateTime
   updatedAt DateTime
   sessions  Session[]

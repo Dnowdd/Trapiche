@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import ChallengesBoard from "@/components/challenges/challenges-board";
+import { founderSince } from "@/lib/founder";
 import { getChallenges } from "@/lib/queries/challenges";
 import { getUserTags } from "@/lib/queries/tags";
 import { requireSession } from "@/lib/session";
@@ -21,6 +22,7 @@ export default async function ChallengesPage() {
         <ChallengesBoard
           items={challenges}
           tags={tags.map(({ id, name }) => ({ id, name }))}
+          founder={founderSince(new Date(user.createdAt))}
         />
       </div>
     </div>

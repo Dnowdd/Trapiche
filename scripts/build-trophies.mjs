@@ -355,6 +355,19 @@ const PIECES = {
         fill(spark(51, 65, 17), "#ffe3ee") +
         line("M50 34c-9-12-3-26 8-22", SLATE[1], 4),
     ),
+  pier: () =>
+    line("M50 8v7M23 18l5 6M77 18l-5 6", YELLOW[1], 5.5) +
+    solid("M23 50a27 27 0 0 1 54 0v6H23z", YELLOW) +
+    solid(
+      "M8 52h84v20c0 12-8 20-20 20H28C16 92 8 84 8 72z",
+      BLUE,
+      line("M13 66q5-4 10 0M77 66q5-4 10 0", BLUE[0], 3.5),
+    ) +
+    solid("M42 52h16l16 40H26z", BROWN) +
+    line("M40 60h20M36.500 70h27M32 81h36", BROWN[2], 3) +
+    fill(box(33, 44, 7, 20, 3) + box(60, 44, 7, 20, 3), BROWN[2]) +
+    fill(box(20, 60, 10, 29, 4) + box(70, 60, 10, 29, 4), BROWN[2]) +
+    fill(box(20, 60, 10, 7, 3) + box(70, 60, 10, 7, 3), BROWN[0]),
 };
 
 function fade(svg) {

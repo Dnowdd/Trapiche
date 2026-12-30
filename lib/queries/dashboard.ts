@@ -54,7 +54,13 @@ export async function getDashboard(userId: string) {
     await Promise.all([
       db.user.findUniqueOrThrow({
         where: { id: userId },
-        select: { name: true, handle: true, image: true, bio: true },
+        select: {
+          name: true,
+          handle: true,
+          image: true,
+          bio: true,
+          createdAt: true,
+        },
       }),
       getReadingNow(userId, READING_PREVIEW),
       getGoal(userId, year),

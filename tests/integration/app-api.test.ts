@@ -356,6 +356,8 @@ describe("another reader", () => {
 
   it("shows only what is public", async () => {
     await fill(await addReader("bia"));
+    const { users } = await call("users.byId", { userId: "bia" });
+    expect(users[0]).toMatchObject({ founder: true, founderFeatured: false });
     expect(await seen("bia")).toEqual({
       lists: ["PUBLIC"],
       quotes: ["aberta"],
@@ -388,7 +390,11 @@ describe("another reader", () => {
       goal: null,
     });
     const { users } = await call("users.byHandle", { handle: "CAIO" });
-    expect(users[0]).toMatchObject({ bio: "bio", city: null });
+    expect(users[0]).toMatchObject({
+      bio: "bio",
+      city: null,
+      founder: false,
+    });
     expect(JSON.stringify(users)).not.toContain("@example.com");
     await expect(
       call("users.retrospective", { userId: "caio", year: 2026 }),
@@ -407,7 +413,12 @@ describe("another reader", () => {
       goal: null,
     });
     const { users } = await call("users.byId", { userId: "davi" });
-    expect(users[0]).toMatchObject({ bio: null, city: null, canView: false });
+    expect(users[0]).toMatchObject({
+      bio: null,
+      city: null,
+      canView: false,
+      founder: false,
+    });
 
     await testDb.user.update({
       where: { id: "davi" },

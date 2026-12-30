@@ -50,6 +50,7 @@ export const TINT: Record<TrophyId, string> = {
   notebook: INDIGO,
   helm: TEAL,
   tag: BLUE,
+  pier: ORANGE,
 };
 
 function sprite(id: TrophyId, sheet: "color" | "ghost") {

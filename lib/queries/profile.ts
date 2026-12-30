@@ -22,6 +22,7 @@ import {
   toISODay,
   WEEKDAYS_LONG,
 } from "../dates";
+import { founderSince } from "../founder";
 import { photoOf, photoSelect } from "../photos";
 import { initialsOf } from "./book";
 import { ratingsByWork, workOf } from "./ratings";
@@ -97,6 +98,7 @@ const profileUser = cache((handle: string) =>
       emailVerified: true,
       inactivityReminder: true,
       monthlyDigest: true,
+      founderFeatured: true,
       ...privacySelect,
     },
   }),
@@ -183,6 +185,9 @@ export async function getProfile(handle: string, viewerId: string | null) {
           since: `Desde ${fmtDay(dayOf(b.createdAt))}`,
         }))
       : [],
+    founder: access.sections.goal
+      ? { since: founderSince(user.createdAt), featured: user.founderFeatured }
+      : null,
     visibility: user.profileVisibility,
     access,
     isOwner,

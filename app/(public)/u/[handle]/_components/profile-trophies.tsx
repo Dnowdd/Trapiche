@@ -6,19 +6,14 @@ import Medal from "@/components/challenges/medal";
 import { TIER_COLOR } from "@/components/challenges/trophy";
 import { Button } from "@/components/shared/form";
 import Modal from "@/components/shared/modal";
-import {
-  countBooks,
-  TIER_LABEL,
-  type Tier,
-  type TrophyId,
-} from "@/lib/challenges";
+import { TIER_LABEL, type Tier, type TrophyId } from "@/lib/challenges";
 
 export interface WonTrophy {
   id: string;
   title: string;
   trophy: TrophyId;
   tier: Tier;
-  target: number;
+  note: string;
   featured: boolean;
 }
 
@@ -106,7 +101,7 @@ export function TrophyCollection({
             <span className="mt-0.5 text-[13px] text-(--ink-3)">
               {TIER_LABEL[t.tier][0].toUpperCase() +
                 TIER_LABEL[t.tier].slice(1)}
-              , {countBooks(t.target)}
+              , {t.note}
             </span>
             {t.featured && (
               <span className="mt-1.5 px-2.5 h-6 inline-flex items-center rounded-full bg-(--yellow) text-[12px] font-semibold text-(--ink)">

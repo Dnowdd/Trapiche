@@ -80,6 +80,7 @@ export const TROPHIES = [
   "notebook",
   "helm",
   "tag",
+  "pier",
 ] as const;
 export type TrophyId = (typeof TROPHIES)[number];
 
