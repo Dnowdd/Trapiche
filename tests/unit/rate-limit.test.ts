@@ -16,6 +16,8 @@ describe("rateLimited", () => {
     const { rateLimited, authRateLimitStorage } = await load({
       UPSTASH_REDIS_REST_URL: "",
       UPSTASH_REDIS_REST_TOKEN: "",
+      KV_REST_API_URL: "",
+      KV_REST_API_TOKEN: "",
     });
     expect(authRateLimitStorage).toBeUndefined();
     const results = [];
@@ -49,5 +51,22 @@ describe("rateLimited", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await rateLimited("down", 1, 60_000)).toBe(false);
     expect(await rateLimited("down", 1, 60_000)).toBe(true);
+  });
+
+  it("reads the names the Vercel integration sets", async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () =>
+      Response.json([{ result: 1 }, { result: 1 }]),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const { rateLimited } = await load({
+      UPSTASH_REDIS_REST_URL: undefined,
+      UPSTASH_REDIS_REST_TOKEN: undefined,
+      KV_REST_API_URL: "https://kv.test",
+      KV_REST_API_TOKEN: "kv",
+    });
+    await rateLimited("u", 2, 60_000);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("https://kv.test/pipeline");
+    expect(init?.headers).toMatchObject({ Authorization: "Bearer kv" });
   });
 });

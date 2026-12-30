@@ -33,7 +33,7 @@ Abra [http://localhost:3000](http://localhost:3000).
 | `GOOGLE_CLIENT_ID`             | Login com Google. Sem as duas variáveis, o botão nem aparece.                                 |
 | `GOOGLE_CLIENT_SECRET`         | Login com Google (OAuth client do Google Cloud).                                              |
 | `CRON_SECRET`                  | Protege `/api/cron/daily` (cache, resumo do mês e lembretes).                                 |
-| `UPSTASH_REDIS_REST_URL`       | Rate limit compartilhado. Sem ela, o limite fica em memória.                                  |
+| `UPSTASH_REDIS_REST_URL`       | Rate limit compartilhado. Sem ela, fica em memória. Também vale `KV_REST_API_URL`.            |
 | `UPSTASH_REDIS_REST_TOKEN`     | Token do Upstash.                                                                             |
 | `NEXT_PUBLIC_SENTRY_DSN`       | Monitoramento de erros (opcional).                                                            |
 | `OPENAI_API_KEY`               | Liga o Prático, o assistente de leitura. Sem ela, ele não aparece.                            |

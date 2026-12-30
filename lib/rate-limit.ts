@@ -9,8 +9,11 @@ function memoryCount(key: string, windowMs: number) {
   return recent.length;
 }
 
-const UPSTASH_URL = process.env.UPSTASH_REDIS_REST_URL;
-const UPSTASH_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
+// The Vercel Marketplace integration sets the KV_ names.
+const UPSTASH_URL =
+  process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+const UPSTASH_TOKEN =
+  process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
 
 async function upstash(commands: (string | number)[][]) {
   const res = await fetch(`${UPSTASH_URL}/pipeline`, {
