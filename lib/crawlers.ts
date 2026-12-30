@@ -39,6 +39,18 @@ const LINK_PREVIEWS = [
   "cardyb",
 ];
 
+const WELCOME = [
+  "google",
+  "bing",
+  "duckduckbot",
+  "applebot",
+  "oai-searchbot",
+  "chatgpt-user",
+  "perplexity",
+  "sentry",
+  "vercel",
+];
+
 // Header rules in next.config accept no flags or lookarounds, so each letter spells out both cases.
 const anyCase = (word: string) =>
   word.replace(/[a-z]/g, (c) => `[${c}${c.toUpperCase()}]`);
@@ -50,6 +62,9 @@ const NAMED_BOT = `[^uU]${anyCase("bot")}`;
 
 export const CRAWLER_AGENT = containing([NAMED_BOT, ...CRAWLERS.map(anyCase)]);
 export const LINK_PREVIEW_AGENT = containing(LINK_PREVIEWS.map(anyCase));
+export const WELCOME_AGENT = containing(
+  [...WELCOME, ...LINK_PREVIEWS].map(anyCase),
+);
 
 const crawler = new RegExp(`^${CRAWLER_AGENT}$`);
 const linkPreview = new RegExp(`^${LINK_PREVIEW_AGENT}$`);

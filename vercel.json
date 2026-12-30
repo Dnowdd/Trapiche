@@ -1,6 +1,36 @@
 {
-  "crons": [{ "path": "/api/cron/daily", "schedule": "0 6 * * *" }],
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "routes": [
+    {
+      "src": "^/(?!api/|robots\\.txt$|\\.well-known/).*",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(?:[^uU][bB][oO][tT]|[cC][rR][aA][wW][lL]|[sS][pP][iI][dD][eE][rR]|[sS][lL][uU][rR][pP]|[sS][cC][rR][aA][pP]|[iI][nN][dD][eE][xX][eE][rR]|[aA][rR][cC][hH][iI][vV][eE][rR]|[eE][xX][tT][eE][rR][nN][aA][lL][aA][gG][eE][nN][tT]|[eE][xX][tT][eE][rR][nN][aA][lL][fF][eE][tT][cC][hH][eE][rR]|[yY][oO][uU][bB][oO][tT]|[sS][eE][rR][aA][nN][kK][iI][nN][gG]|[bB][yY][tT][eE][dD][aA][nN][cC][eE]|[gG][oO][oO][gG][lL][eE][oO][tT][hH][eE][rR]|[gG][oO][oO][gG][lL][eE]-[iI][nN][sS][pP][eE][cC][tT][iI][oO][nN][tT][oO][oO][lL]|[mM][eE][dD][iI][aA][pP][aA][rR][tT][nN][eE][rR][sS]|[bB][iI][nN][gG][pP][rR][eE][vV][iI][eE][wW]|[pP][yY][tT][hH][oO][nN]|[cC][uU][rR][lL]/|[wW][gG][eE][tT]|[gG][oO]-[hH][tT][tT][pP]|[hH][tT][tT][pP][cC][lL][iI][eE][nN][tT]|[aA][xX][iI][oO][sS]|[nN][oO][dD][eE]-[fF][eE][tT][cC][hH]|[gG][uU][zZ][zZ][lL][eE]|[jJ][aA][vV][aA]/).*"
+        }
+      ],
+      "missing": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(?:[gG][oO][oO][gG][lL][eE]|[bB][iI][nN][gG]|[dD][uU][cC][kK][dD][uU][cC][kK][bB][oO][tT]|[aA][pP][pP][lL][eE][bB][oO][tT]|[oO][aA][iI]-[sS][eE][aA][rR][cC][hH][bB][oO][tT]|[cC][hH][aA][tT][gG][pP][tT]-[uU][sS][eE][rR]|[pP][eE][rR][pP][lL][eE][xX][iI][tT][yY]|[sS][eE][nN][tT][rR][yY]|[vV][eE][rR][cC][eE][lL]|[fF][aA][cC][eE][bB][oO][oO][kK][eE][xX][tT][eE][rR][nN][aA][lL][hH][iI][tT]|[wW][hH][aA][tT][sS][aA][pP][pP]|[tT][wW][iI][tT][tT][eE][rR][bB][oO][tT]|[sS][lL][aA][cC][kK][bB][oO][tT]|[tT][eE][lL][eE][gG][rR][aA][mM][bB][oO][tT]|[dD][iI][sS][cC][oO][rR][dD][bB][oO][tT]|[lL][iI][nN][kK][eE][dD][iI][nN][bB][oO][tT]|[pP][iI][nN][tT][eE][rR][eE][sS][tT][bB][oO][tT]|[rR][eE][dD][dD][iI][tT][bB][oO][tT]|[sS][kK][yY][pP][eE][uU][rR][iI][pP][rR][eE][vV][iI][eE][wW]|[cC][aA][rR][dD][yY][bB]).*"
+        }
+      ],
+      "mitigate": {
+        "action": "deny"
+      }
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/daily",
+      "schedule": "0 6 * * *"
+    }
+  ],
   "functions": {
-    "app/api/assistant/route.ts": { "supportsCancellation": true }
+    "app/api/assistant/route.ts": {
+      "supportsCancellation": true
+    }
   }
 }
