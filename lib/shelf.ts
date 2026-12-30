@@ -1,5 +1,10 @@
 import { fail } from "./actions/result";
-import { parsePartialISO, today, type PartialDate } from "./dates";
+import {
+  MIN_READING_YEAR,
+  parsePartialISO,
+  today,
+  type PartialDate,
+} from "./dates";
 import { db } from "./db";
 import type { Prisma } from "./generated/prisma/client";
 import { pageFromFraction, type ProgressState } from "./progress";
@@ -78,8 +83,10 @@ export function parsePartial(
   if (value == null || value === "") return null;
   const parsed = typeof value === "string" ? parsePartialISO(value) : null;
   if (!parsed) fail(`Confira ${label}.`);
-  if (parsed.date > today())
-    fail(`${label[0].toUpperCase()}${label.slice(1)} não pode ser no futuro.`);
+  const subject = `${label[0].toUpperCase()}${label.slice(1)}`;
+  if (parsed.date > today()) fail(`${subject} não pode ser no futuro.`);
+  if (parsed.date.getUTCFullYear() < MIN_READING_YEAR)
+    fail(`${subject} não pode ser antes de ${MIN_READING_YEAR}.`);
   return parsed;
 }
 

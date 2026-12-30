@@ -45,6 +45,26 @@ describe("reading start dates", () => {
       (await setShelfStatus(BOOK, "READING", { startedAt: future })).ok,
     ).toBe(false);
   });
+
+  it("refuses dates before 1900 everywhere a reading is dated", async () => {
+    const early = await setShelfStatus(BOOK, "READING", {
+      startedAt: "1899-12-31",
+    });
+    expect(early).toMatchObject({
+      ok: false,
+      error: "A data de início não pode ser antes de 1900.",
+    });
+    expect((await finishBook(BOOK, { finishedAt: "1899" })).ok).toBe(false);
+    expect(
+      (await setShelfStatus(BOOK, "READING", { startedAt: "1900" })).ok,
+    ).toBe(true);
+    expect(
+      (await updateProgress(BOOK, { currentPage: 5, startedAt: "1850-01" })).ok,
+    ).toBe(false);
+    expect(
+      await logReadingSession(BOOK, { date: "1850", pageEnd: 9, minutes: 10 }),
+    ).toMatchObject({ error: "A data não pode ser antes de 1900." });
+  });
 });
 
 describe("reading sessions with partial dates", () => {

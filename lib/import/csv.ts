@@ -1,4 +1,4 @@
-import { parsePartialISO, today } from "../dates";
+import { MIN_READING_YEAR, parsePartialISO, today } from "../dates";
 import { normalize } from "../editions";
 import { parseTagName, TAG_NAME_MAX } from "../tags";
 
@@ -231,7 +231,7 @@ function partialDate(...parts: string[]) {
   const iso = parts.map((p) => p.padStart(2, "0")).join("-");
   const parsed = parsePartialISO(iso);
   if (!parsed || parsed.date > today()) return null;
-  return parsed.date.getUTCFullYear() < 1900 ? null : iso;
+  return parsed.date.getUTCFullYear() < MIN_READING_YEAR ? null : iso;
 }
 
 function cleanIsbn(raw: string | undefined) {

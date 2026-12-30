@@ -1,6 +1,8 @@
 const TZ = "America/Sao_Paulo";
 const DAY = 86_400_000;
 
+export const MIN_READING_YEAR = 1900;
+
 const MONTHS = [
   "jan",
   "fev",
