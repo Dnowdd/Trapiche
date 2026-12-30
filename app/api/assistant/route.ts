@@ -2,6 +2,7 @@ import { NextResponse, after } from "next/server";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { consumeRateLimit } from "@/lib/rate-limit";
+import { sameOrigin } from "@/lib/same-origin";
 import {
   BURST_LIMIT,
   MAX_MESSAGE_CHARS,
@@ -37,16 +38,7 @@ export async function POST(request: Request) {
   const session = await getSession();
   if (!session) return fail("Entre na sua conta.", 401);
 
-  const origin = request.headers.get("origin");
-  if (!origin && request.headers.get("sec-fetch-site") !== "same-origin")
-    return fail("Origem não permitida.", 403);
-  const hosts = [
-    request.headers.get("x-forwarded-host"),
-    request.headers.get("host"),
-    new URL(request.url).host,
-  ];
-  if (origin && !hosts.includes(URL.parse(origin)?.host ?? "invalid"))
-    return fail("Origem não permitida.", 403);
+  if (!sameOrigin(request)) return fail("Origem não permitida.", 403);
 
   const body = (await request.json().catch(() => null)) as {
     message?: unknown;
