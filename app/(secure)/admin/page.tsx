@@ -3,173 +3,283 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireSession } from "@/lib/session";
 import { isAdmin } from "@/lib/queries/reports";
-import { getAdminOverview, getWeeklyCohorts } from "@/lib/queries/admin";
+import {
+  getAdminOverview,
+  getAdminQueues,
+  getDailySignups,
+  getWeeklyCohorts,
+  SIGNUP_DAYS,
+  type AdminQueues,
+} from "@/lib/queries/admin";
+import { getStaffTickets } from "@/lib/queries/support";
+import SignupsChart from "@/components/admin/signups-chart";
+import StaffTicketRow from "@/components/admin/ticket-row";
+import { Panel, PanelLink, plural } from "@/components/admin/ui";
 import Avatar from "@/components/shared/avatar";
-import SupportShell from "@/components/support/shell";
+import Boat from "@/components/shared/boat";
+import { SeaBack, SeaFront } from "@/components/shared/sea";
 
 export const metadata: Metadata = { title: "Painel admin" };
 
-const share = (part: number, whole: number) =>
-  whole ? `${part} (${Math.round((100 * part) / whole)}%)` : "após 7 dias";
+function waitingFor({ tickets, reports }: AdminQueues) {
+  const parts = [
+    tickets && plural(tickets, "ticket", "tickets"),
+    reports && plural(reports, "denúncia", "denúncias"),
+  ].filter(Boolean);
+  if (!parts.length) return "Mar calmo: nada esperando você.";
+  const one = tickets + reports === 1;
+  return `${parts.join(" e ")} ${one ? "espera" : "esperam"} por você.`;
+}
+
+const heroLink =
+  "inline-flex h-10.5 items-center rounded-full px-4.5 text-[14px] font-semibold transition-colors";
+
+function Harbor({ queues }: { queues: AdminQueues }) {
+  return (
+    <section className="deep relative mb-5 overflow-hidden rounded-[22px] px-5 pt-7 pb-24 sm:px-8 sm:pt-9 sm:pb-26">
+      <h1 className="relative z-3 m-0 max-w-140 text-[28px] leading-[1.12] font-extrabold tracking-[-0.025em] text-(--cream) text-balance sm:text-[38px]">
+        {waitingFor(queues)}
+      </h1>
+      <div className="relative z-3 mt-5 flex flex-wrap gap-2.5">
+        {queues.tickets > 0 && (
+          <Link
+            prefetch={false}
+            href="/admin/suporte?ordem=antigos"
+            className={`${heroLink} bg-(--yellow) text-(--ink) hover:bg-(--yellow-deep)`}
+          >
+            Responder tickets
+          </Link>
+        )}
+        {queues.reports > 0 && (
+          <Link
+            prefetch={false}
+            href="/admin/denuncias"
+            className={`${heroLink} border border-[rgba(255,248,213,0.45)] text-(--cream) hover:bg-[rgba(255,248,213,0.12)]`}
+          >
+            Analisar denúncias
+          </Link>
+        )}
+        {!queues.tickets && !queues.reports && (
+          <Link
+            prefetch={false}
+            href="/admin/curadoria"
+            className={`${heroLink} bg-(--yellow) text-(--ink) hover:bg-(--yellow-deep)`}
+          >
+            Cuidar da home
+          </Link>
+        )}
+      </div>
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        <SeaBack far="h-17" near="h-13" />
+        <div className="absolute right-[9%] bottom-6 z-1 w-19 text-(--yellow) sm:bottom-7 sm:w-30">
+          <Boat />
+        </div>
+        <SeaFront className="h-8" />
+      </div>
+    </section>
+  );
+}
+
+function change(now: number, before: number) {
+  if (now === before) return "igual à semana anterior";
+  return `${Math.abs(now - before)} ${now > before ? "a mais" : "a menos"} que na semana anterior`;
+}
+
+function Share({ part, whole }: { part: number; whole: number }) {
+  if (!whole) return <span className="text-(--ink-4)">após 7 dias</span>;
+  const percent = Math.round((100 * part) / whole);
+  return (
+    <span className="flex items-center justify-end gap-2.5">
+      <span>
+        {part} ({percent}%)
+      </span>
+      <span
+        aria-hidden
+        className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-[rgba(var(--ink-rgb),0.1)] sm:block"
+      >
+        <span
+          className="block h-full rounded-full bg-(--data-mark)"
+          style={{ width: `${percent}%` }}
+        />
+      </span>
+    </span>
+  );
+}
 
 export default async function AdminHome() {
   const session = await requireSession();
   if (!(await isAdmin(session.user.id))) notFound();
-  const [data, cohorts] = await Promise.all([
-    getAdminOverview(),
-    getWeeklyCohorts(),
-  ]);
-  const stats = [
-    { label: "leitores", value: data.stats.users },
-    { label: "novos em 7 dias", value: data.stats.newUsers },
-    { label: "ativos em 7 dias", value: data.stats.activeReaders },
-    { label: "livros nas estantes", value: data.stats.books },
-    { label: "resenhas", value: data.stats.reviews },
-  ];
-  const queues = [
+  const [{ stats, recent }, queues, waiting, signups, cohorts] =
+    await Promise.all([
+      getAdminOverview(),
+      getAdminQueues(),
+      getStaffTickets("OPEN", { oldest: true, take: 4 }),
+      getDailySignups(),
+      getWeeklyCohorts(),
+    ]);
+  const tiles = [
     {
-      href: "/admin/suporte",
-      label: "Tickets aguardando resposta",
-      value: data.queues.openTickets,
+      label: "Leitores",
+      value: stats.users,
+      note: `${plural(stats.newUsers, "novo", "novos")} em 7 dias`,
     },
     {
-      href: "/admin/denuncias",
-      label: "Denúncias abertas",
-      value: data.queues.openReports,
+      label: "Ativos em 7 dias",
+      value: stats.activeReaders,
+      note: change(stats.activeReaders, stats.activeBefore),
+    },
+    {
+      label: "Livros nas estantes",
+      value: stats.books,
+      note: `${plural(stats.newBooks, "novo", "novos")} em 7 dias`,
+    },
+    {
+      label: "Resenhas",
+      value: stats.reviews,
+      note: `${plural(stats.newReviews, "nova", "novas")} em 7 dias`,
     },
   ];
+  const joined = signups.reduce((sum, d) => sum + d.count, 0);
+  const cell = "px-3 py-2.5 whitespace-nowrap sm:px-5";
 
   return (
-    <SupportShell title="Visão geral">
-      <div className="grid grid-cols-2 sm:grid-cols-5 rounded-2xl border border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) overflow-hidden">
-        {stats.map((s, i) => (
+    <>
+      <Harbor queues={queues} />
+
+      <dl className="m-0 mb-5 grid grid-cols-2 gap-y-6 px-1 py-2 lg:grid-cols-4">
+        {tiles.map((t) => (
           <div
-            key={s.label}
-            className={`py-4 px-5 border-[rgba(var(--ink-rgb),0.08)] ${i > 0 ? "sm:border-l" : ""} ${i % 2 === 1 ? "max-sm:border-l" : ""} ${i >= 2 ? "max-sm:border-t" : ""}`}
+            key={t.label}
+            className="border-l-[3px] border-(--yellow-deep) pr-3 pl-4"
           >
-            <div className="text-[28px] font-extrabold tracking-[-0.03em] text-(--ink) leading-none tabular-nums">
-              {s.value.toLocaleString("pt-BR")}
-            </div>
-            <div className="mt-1.5 tabular-nums text-[12px] text-(--ink-4)">
-              {s.label}
-            </div>
+            <dt className="text-[13px] text-(--ink-3)">{t.label}</dt>
+            <dd className="m-0">
+              <span className="font-display my-1 block text-[34px] leading-none font-extrabold tracking-[-0.03em] text-(--ink)">
+                {t.value.toLocaleString("pt-BR")}
+              </span>
+              <span className="block text-[12px] leading-snug text-(--ink-4)">
+                {t.note}
+              </span>
+            </dd>
           </div>
         ))}
-      </div>
+      </dl>
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-2">
-        {queues.map((q) => (
-          <Link
-            prefetch={false}
-            key={q.href}
-            href={q.href}
-            className={`flex items-center justify-between gap-4 rounded-2xl border px-5 py-4 transition-colors ${q.value > 0 ? "border-(--yellow-deep) bg-(--yellow-soft) hover:bg-(--yellow)" : "border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) hover:bg-(--yellow-soft)"}`}
-          >
-            <span className="text-[14px] font-semibold text-(--ink-2)">
-              {q.label}
-            </span>
-            <span className="flex items-center gap-2">
-              <span className="text-[24px] font-extrabold text-(--ink) tabular-nums">
-                {q.value}
-              </span>
-              <span aria-hidden className="text-(--ink-3)">
-                →
-              </span>
-            </span>
-          </Link>
-        ))}
-      </div>
-
-      <h2 className="m-0 mt-8 text-[18px] font-bold text-(--ink)">
-        Quem chega e quem fica
-      </h2>
-      <p className="m-0 mt-1 mb-3 text-[14px] text-(--ink-3)">
-        Por semana de cadastro, sem contar admins. “Voltaram” é quem usou o
-        Trapiche 7 dias ou mais depois de criar a conta.
-      </p>
-      <div className="rounded-[22px] border border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) overflow-x-auto">
-        <table className="w-full text-[14px] text-(--ink-2) tabular-nums">
-          <thead>
-            <tr className="tabular-nums text-[12px] text-(--ink-4)">
-              {["Semana de", "Contas", "1º livro", "Voltaram"].map((h, i) => (
-                <th
-                  key={h}
-                  scope="col"
-                  className={`py-3 px-3 sm:px-5 font-medium whitespace-nowrap ${i ? "text-right" : "text-left"}`}
-                >
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {cohorts.map((c) => (
-              <tr key={c.week} className="border-t border-(--rule)">
-                <th
-                  scope="row"
-                  className="py-2.5 px-3 sm:px-5 text-left font-semibold whitespace-nowrap"
-                >
-                  {c.week}
-                </th>
-                <td className="py-2.5 px-3 sm:px-5 text-right">{c.joined}</td>
-                <td className="py-2.5 px-3 sm:px-5 text-right">
-                  {share(c.shelved, c.joined)}
-                </td>
-                <td className="py-2.5 px-3 sm:px-5 text-right">
-                  {share(c.returned, c.settled)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {cohorts.length === 0 && (
-          <p className="m-0 px-5 pb-4 text-[14px] text-(--ink-3)">
-            Ninguém criou conta ainda.
-          </p>
-        )}
-      </div>
-
-      <div className="mt-8 flex items-end justify-between gap-4 mb-3">
-        <h2 className="m-0 text-[18px] font-bold text-(--ink)">
-          Cadastros recentes
-        </h2>
-        <Link
-          prefetch={false}
-          href="/admin/usuarios"
-          className="text-[13px] text-(--ink-3) border-b border-(--ink-4) pb-px hover:text-(--ink)"
+      <div className="grid items-start gap-5 xl:grid-cols-2">
+        <Panel
+          title="Tickets que esperam há mais tempo"
+          aside={<PanelLink href="/admin/suporte">Ver todos</PanelLink>}
         >
-          Todos os usuários
-        </Link>
+          {waiting.length ? (
+            <ul className="m-0 list-none border-t border-(--rule) p-0">
+              {waiting.map((t) => (
+                <StaffTicketRow key={t.id} t={t} compact />
+              ))}
+            </ul>
+          ) : (
+            <p className="m-0 px-5 pb-5 text-[14px] text-(--ink-3)">
+              Todos os tickets já foram respondidos.
+            </p>
+          )}
+        </Panel>
+
+        <Panel
+          title="Quem acabou de chegar"
+          aside={<PanelLink href="/admin/usuarios">Ver todos</PanelLink>}
+        >
+          <ul className="m-0 list-none border-t border-(--rule) p-0">
+            {recent.map((u) => (
+              <li
+                key={u.id}
+                className="border-b border-(--rule) last:border-b-0"
+              >
+                <Link
+                  prefetch={false}
+                  href={`/u/${u.handle}`}
+                  className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-(--yellow-soft) sm:px-5"
+                >
+                  <Avatar
+                    name={u.name}
+                    image={u.image}
+                    size={36}
+                    className="border"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[14px] font-semibold text-(--ink)">
+                      {u.name}
+                    </div>
+                    <div className="truncate text-[13px] text-(--ink-4) tabular-nums">
+                      @{u.handle}, {plural(u.shelf, "livro", "livros")}
+                      {!u.emailVerified && ", e-mail não confirmado"}
+                    </div>
+                  </div>
+                  <span className="shrink-0 text-[13px] text-(--ink-4) tabular-nums">
+                    {u.joined}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+
+        <Panel
+          title={`Cadastros nos últimos ${SIGNUP_DAYS} dias`}
+          description={plural(joined, "conta nova", "contas novas")}
+          className="xl:col-span-2"
+        >
+          <SignupsChart days={signups} />
+        </Panel>
+
+        <Panel
+          title="Quem chega e quem fica"
+          description="Por semana de cadastro, sem contar admins. “Voltaram” é quem usou o Trapiche 7 dias ou mais depois de criar a conta."
+          className="xl:col-span-2"
+        >
+          <div className="overflow-x-auto">
+            <table className="w-full text-[14px] text-(--ink-2) tabular-nums">
+              <thead>
+                <tr className="text-[13px] text-(--ink-4)">
+                  {["Semana de", "Contas", "1º livro", "Voltaram"].map(
+                    (h, i) => (
+                      <th
+                        key={h}
+                        scope="col"
+                        className={`${cell} font-medium whitespace-nowrap ${i ? "text-right" : "text-left"}`}
+                      >
+                        {h}
+                      </th>
+                    ),
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {cohorts.map((c) => (
+                  <tr key={c.week} className="border-t border-(--rule)">
+                    <th
+                      scope="row"
+                      className={`${cell} text-left font-semibold whitespace-nowrap`}
+                    >
+                      {c.week}
+                    </th>
+                    <td className={`${cell} text-right`}>{c.joined}</td>
+                    <td className={`${cell} text-right`}>
+                      <Share part={c.shelved} whole={c.joined} />
+                    </td>
+                    <td className={`${cell} text-right`}>
+                      <Share part={c.returned} whole={c.settled} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {cohorts.length === 0 && (
+              <p className="m-0 px-5 pb-4 text-[14px] text-(--ink-3)">
+                Ninguém criou conta ainda.
+              </p>
+            )}
+          </div>
+        </Panel>
       </div>
-      <div className="rounded-[22px] border border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) overflow-hidden">
-        {data.recent.map((u) => (
-          <Link
-            prefetch={false}
-            key={u.id}
-            href={`/u/${u.handle}`}
-            className="flex items-center gap-3 px-5 py-3 border-b border-(--rule) last:border-b-0 hover:bg-(--yellow-soft)"
-          >
-            <Avatar
-              name={u.name}
-              image={u.image}
-              size={32}
-              className="border"
-            />
-            <div className="flex-1 min-w-0">
-              <div className="text-[14px] font-semibold text-(--ink) truncate">
-                {u.name}
-              </div>
-              <div className="tabular-nums text-[12px] text-(--ink-4)">
-                @{u.handle}, {u.shelf} {u.shelf === 1 ? "livro" : "livros"}
-                {!u.emailVerified && ", e-mail não confirmado"}
-              </div>
-            </div>
-            <span className="tabular-nums text-[12px] text-(--ink-4) whitespace-nowrap">
-              {u.joined}
-            </span>
-          </Link>
-        ))}
-      </div>
-    </SupportShell>
+    </>
   );
 }

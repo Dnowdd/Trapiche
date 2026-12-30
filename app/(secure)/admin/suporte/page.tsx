@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { requireSession } from "@/lib/session";
 import { isAdmin } from "@/lib/queries/reports";
 import {
@@ -8,9 +8,17 @@ import {
   getStaffTickets,
   TICKETS_PAGE,
 } from "@/lib/queries/support";
+import StaffTicketRow from "@/components/admin/ticket-row";
+import {
+  AdminPage,
+  plural,
+  ResultCount,
+  Rows,
+  SearchBar,
+  Tabs,
+} from "@/components/admin/ui";
+import { EmptyShelf } from "@/components/shared/shelf";
 import Pager, { pageIndex } from "@/components/support/pager";
-import SupportShell from "@/components/support/shell";
-import TicketRow from "@/components/support/ticket-row";
 
 export const metadata: Metadata = { title: "Tickets de suporte" };
 
@@ -21,107 +29,114 @@ const TABS = [
 ] as const;
 
 const ORDERS = [
-  { oldest: false, label: "Mais recentes" },
-  { oldest: true, label: "Mais antigos" },
+  { ordem: "", label: "Mais recentes" },
+  { ordem: "antigos", label: "Mais antigos" },
 ] as const;
 
 export default async function StaffSupportPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; ordem?: string; p?: string }>;
+  searchParams: Promise<{
+    status?: string;
+    ordem?: string;
+    q?: string;
+    p?: string;
+  }>;
 }) {
   const session = await requireSession();
   if (!(await isAdmin(session.user.id))) notFound();
-  const { status: raw, ordem, p } = await searchParams;
-  const status = TABS.find((t) => t.status === raw)?.status ?? "OPEN";
-  const oldest = ordem === "antigos";
-  const page = pageIndex(p);
-  const [tickets, counts] = await Promise.all([
-    getStaffTickets(status, { page, oldest }),
-    getStaffCounts(),
-  ]);
-  const total = counts[status];
-  const href = (next: { oldest?: boolean; page?: number }) => {
-    const params = new URLSearchParams({ status });
-    if (next.oldest ?? oldest) params.set("ordem", "antigos");
-    if (next.page) params.set("p", String(next.page));
-    return `/admin/suporte?${params}`;
+  const sp = await searchParams;
+  const status = TABS.find((t) => t.status === sp.status)?.status ?? "OPEN";
+  const ordem = sp.ordem === "antigos" ? "antigos" : "";
+  const q = typeof sp.q === "string" ? sp.q.trim() : "";
+  const page = pageIndex(sp.p);
+  const href = (to: {
+    status?: string;
+    ordem?: string;
+    q?: string;
+    p?: number;
+  }) => {
+    const params = Object.entries({ status, ordem, q, p: 0, ...to }).filter(
+      ([, value]) => value,
+    );
+    return `/admin/suporte?${new URLSearchParams(params.map(([k, v]) => [k, String(v)]))}`;
   };
+  const [tickets, counts] = await Promise.all([
+    getStaffTickets(status, { page, oldest: ordem === "antigos", query: q }),
+    getStaffCounts(q),
+  ]);
+  if (!tickets.length && page > 0) redirect(href({}));
+  const total = counts[status];
 
   return (
-    <SupportShell title="Tickets de suporte">
-      <nav className="flex gap-2 mb-6 flex-wrap">
-        {TABS.map((t) => (
-          <Link
-            prefetch={false}
-            key={t.status}
-            href={`/admin/suporte?status=${t.status}`}
-            aria-current={t.status === status ? "page" : undefined}
-            className="group h-9 px-4 inline-flex items-center gap-2 rounded-full border border-[rgba(var(--ink-rgb),0.15)] text-[14px] font-semibold text-(--ink-3) hover:bg-(--yellow-soft) aria-[current=page]:bg-(--ink-2) aria-[current=page]:text-(--yellow) aria-[current=page]:border-(--ink-2)"
-          >
-            {t.label}
-            <span className="tabular-nums text-[12px] text-(--ink-5) group-aria-[current=page]:text-(--yellow-soft)">
-              {counts[t.status]}
-            </span>
-          </Link>
-        ))}
-      </nav>
-      {total > 1 && (
-        <div className="mb-3 flex items-center justify-between gap-3 flex-wrap text-[13px]">
-          <span className="tabular-nums text-[12px] text-(--ink-4)">
-            {total.toLocaleString("pt-BR")} tickets
-          </span>
-          <nav aria-label="Ordem" className="flex gap-3">
-            {ORDERS.map((o) => (
-              <Link
-                prefetch={false}
-                key={o.label}
-                href={href({ oldest: o.oldest })}
-                aria-current={o.oldest === oldest ? "true" : undefined}
-                className="text-(--ink-4) hover:text-(--ink-2) aria-[current=true]:font-semibold aria-[current=true]:text-(--ink-2)"
-              >
-                {o.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
-      )}
+    <AdminPage title="Tickets de suporte">
+      <Tabs
+        label="Situação dos tickets"
+        items={TABS.map((t) => ({
+          href: href({ status: t.status }),
+          label: t.label,
+          active: t.status === status,
+          count: counts[t.status],
+        }))}
+      />
+      <SearchBar
+        placeholder="Buscar por assunto, mensagem, pessoa ou número"
+        query={q}
+        keep={{ status, ordem }}
+        clearHref={href({ q: "" })}
+      />
       {tickets.length === 0 ? (
-        <p className="text-[14px] text-(--ink-3)">
-          {total > 0 ? (
-            <>
-              Essa página não existe mais.{" "}
-              <Link
-                prefetch={false}
-                href={href({})}
-                className="font-semibold text-(--ink-2) underline"
-              >
-                Voltar ao início da fila
-              </Link>
-            </>
-          ) : status === "OPEN" ? (
-            "Nenhum ticket esperando resposta. Caixa zerada!"
-          ) : (
-            "Nada por aqui."
-          )}
-        </p>
+        q ? (
+          <p className="text-[14px] text-(--ink-3)">
+            Nenhum ticket com “{q}” nesta aba.
+          </p>
+        ) : (
+          <EmptyShelf
+            title={status === "OPEN" ? "Caixa zerada" : "Nada por aqui"}
+          >
+            {status === "OPEN"
+              ? "Nenhum ticket esperando resposta."
+              : status === "ANSWERED"
+                ? "Nenhuma conversa esperando o usuário."
+                : "Nenhum ticket foi fechado ainda."}
+          </EmptyShelf>
+        )
       ) : (
-        <div className="rounded-[22px] border border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) overflow-hidden">
-          {tickets.map((t) => (
-            <TicketRow
-              key={t.id}
-              t={t}
-              href={`/admin/suporte/${t.id}`}
-              staffView
-            />
-          ))}
-        </div>
+        <>
+          <ResultCount
+            query={q}
+            aside={
+              total > 1 && (
+                <nav aria-label="Ordem" className="flex gap-3">
+                  {ORDERS.map((o) => (
+                    <Link
+                      prefetch={false}
+                      key={o.label}
+                      href={href({ ordem: o.ordem })}
+                      aria-current={o.ordem === ordem ? "true" : undefined}
+                      className="hover:text-(--ink-2) aria-[current=true]:font-semibold aria-[current=true]:text-(--ink-2)"
+                    >
+                      {o.label}
+                    </Link>
+                  ))}
+                </nav>
+              )
+            }
+          >
+            {plural(total, "ticket", "tickets")}
+          </ResultCount>
+          <Rows>
+            {tickets.map((t) => (
+              <StaffTicketRow key={t.id} t={t} />
+            ))}
+          </Rows>
+        </>
       )}
       <Pager
         page={page}
         pages={Math.ceil(total / TICKETS_PAGE)}
-        href={(n) => href({ page: n })}
+        href={(n) => href({ p: n })}
       />
-    </SupportShell>
+    </AdminPage>
   );
 }

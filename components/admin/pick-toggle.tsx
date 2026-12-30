@@ -25,7 +25,7 @@ export default function PickToggle({
     <button
       type="button"
       aria-pressed={on}
-      aria-label={`Selecionar “${title}” para a home`}
+      aria-label={`${on ? "Selecionado" : "Selecionar"}: “${title}”`}
       disabled={pending}
       onClick={() =>
         run(() => setHomePick(kind, id, !picked), undefined, toast)

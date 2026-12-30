@@ -1,16 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { Plus, Search } from "lucide-react";
 import DismissMiss from "@/components/admin/dismiss-miss";
+import {
+  AdminPage,
+  plural,
+  ResultCount,
+  row,
+  Rows,
+} from "@/components/admin/ui";
+import { EmptyShelf } from "@/components/shared/shelf";
 import Pager, { pageIndex } from "@/components/support/pager";
-import SupportShell from "@/components/support/shell";
 import { getSearchMisses, MISSES_PAGE } from "@/lib/queries/admin";
 import { isAdmin } from "@/lib/queries/reports";
 import { requireSession } from "@/lib/session";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Buscas sem resultado" };
 
-const action = "text-[13px] font-semibold text-(--ink-2) hover:underline";
+const action =
+  "inline-flex h-9 items-center gap-1.5 rounded-full border border-[rgba(var(--ink-rgb),0.18)] px-3.5 text-[13px] font-semibold text-(--ink-2) transition-colors hover:bg-(--yellow-soft)";
 
 export default async function AdminSearchMisses({
   searchParams,
@@ -21,64 +31,71 @@ export default async function AdminSearchMisses({
   if (!(await isAdmin(session.user.id))) notFound();
   const page = pageIndex((await searchParams).p);
   const { items, total } = await getSearchMisses(page);
+  if (!items.length && page > 0) redirect("/admin/buscas");
   const addHref = (term: string, label: string) =>
     `/livro/novo?${new URLSearchParams(/^97[89]\d{10}$/.test(term) ? { isbn: term } : { titulo: label })}`;
 
   return (
-    <SupportShell title="Buscas sem resultado">
-      <p className="m-0 mb-5 text-[14px] leading-[1.6] text-(--ink-3)">
-        O que as pessoas procuraram e não acharam, do mais buscado para o menos.
-        Não guardamos quem buscou. Cada item some depois de 90 dias sem novas
-        buscas.
-      </p>
+    <AdminPage
+      title="Buscas sem resultado"
+      description="O que as pessoas procuraram e não acharam, do mais buscado para o menos. Não guardamos quem buscou. Cada item some depois de 90 dias sem novas buscas."
+    >
       {items.length === 0 ? (
-        <p className="text-[14px] text-(--ink-3)">
+        <EmptyShelf title="Tudo encontrado">
           Nenhuma busca ficou sem resultado.
-        </p>
+        </EmptyShelf>
       ) : (
-        <ul className="m-0 p-0 list-none rounded-[22px] border border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) overflow-hidden">
-          {items.map((m) => (
-            <li
-              key={m.term}
-              className="flex items-center gap-3 px-4 sm:px-5 py-3 border-b border-(--rule) last:border-b-0"
-            >
-              <span className="w-10 shrink-0 text-[20px] font-extrabold text-(--ink) tabular-nums">
-                {m.count}
-              </span>
-              <div className="flex-1 min-w-0">
-                <div className="text-[14px] font-semibold text-(--ink) wrap-break-word">
-                  {m.label}
+        <>
+          <ResultCount>{plural(total, "busca", "buscas")}</ResultCount>
+          <Rows>
+            {items.map((m) => (
+              <li
+                key={m.term}
+                className={cn(
+                  row,
+                  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 py-3.5 sm:grid-cols-[minmax(0,1fr)_auto_auto]",
+                )}
+              >
+                <div className="min-w-0">
+                  <div className="text-[15px] font-semibold text-(--ink) wrap-break-word">
+                    {m.label}
+                  </div>
+                  <div className="mt-0.5 text-[13px] text-(--ink-4) tabular-nums">
+                    <strong className="text-(--ink-2)">
+                      {plural(m.count, "vez", "vezes")}
+                    </strong>
+                    , a última {m.last}
+                  </div>
                 </div>
-                <div className="tabular-nums text-[12px] text-(--ink-4)">
-                  última vez {m.last}
+                <div className="flex gap-2 max-sm:order-last max-sm:col-span-2">
+                  <Link
+                    prefetch={false}
+                    href={`/search?${new URLSearchParams({ q: m.label })}`}
+                    className={action}
+                  >
+                    <Search size={14} aria-hidden />
+                    Buscar de novo
+                  </Link>
+                  <Link
+                    prefetch={false}
+                    href={addHref(m.term, m.label)}
+                    className={action}
+                  >
+                    <Plus size={14} aria-hidden />
+                    Cadastrar livro
+                  </Link>
                 </div>
-              </div>
-              <div className="shrink-0 flex flex-col sm:flex-row items-end sm:items-center gap-x-4 gap-y-1">
-                <Link
-                  prefetch={false}
-                  href={`/search?${new URLSearchParams({ q: m.label })}`}
-                  className={action}
-                >
-                  Buscar
-                </Link>
-                <Link
-                  prefetch={false}
-                  href={addHref(m.term, m.label)}
-                  className={action}
-                >
-                  Cadastrar
-                </Link>
-              </div>
-              <DismissMiss term={m.term} label={m.label} />
-            </li>
-          ))}
-        </ul>
+                <DismissMiss term={m.term} label={m.label} />
+              </li>
+            ))}
+          </Rows>
+        </>
       )}
       <Pager
         page={page}
         pages={Math.ceil(total / MISSES_PAGE)}
         href={(n) => `/admin/buscas?p=${n}`}
       />
-    </SupportShell>
+    </AdminPage>
   );
 }

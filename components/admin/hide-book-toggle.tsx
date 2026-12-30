@@ -27,7 +27,7 @@ export default function HideBookToggle({
         variant="ghost"
         className={className}
         loading={pending}
-        aria-label={`${hidden ? "Mostrar" : "Ocultar"} “${title}”`}
+        aria-label={`${hidden ? "Mostrar" : "Ocultar"} livro “${title}”`}
         onClick={async () => {
           const sure = await confirm(
             hidden

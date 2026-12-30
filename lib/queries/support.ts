@@ -1,6 +1,12 @@
 import { db } from "../db";
 import { fmtAgo } from "../dates";
-import { attachmentUrl, fmtMessageTime, type TicketStatusId } from "../support";
+import {
+  attachmentUrl,
+  fmtMessageTime,
+  type TicketCategoryId,
+  type TicketStatusId,
+} from "../support";
+import type { Prisma } from "../generated/prisma/client";
 import { initialsOf } from "./book";
 
 export const messageInclude = {
@@ -55,7 +61,7 @@ function toSummary(
     id: string;
     number: number;
     subject: string;
-    category: string;
+    category: TicketCategoryId;
     status: TicketStatusId;
     lastMessageAt: Date;
     createdAt: Date;
@@ -104,16 +110,36 @@ export type TicketSummary = Awaited<ReturnType<typeof getMyTickets>>[number];
 
 export const TICKETS_PAGE = 30;
 
+function ticketSearch(query: string): Prisma.SupportTicketWhereInput {
+  const q = query.trim().replace(/^[@#]/, "").slice(0, 100);
+  if (!q) return {};
+  const like = { contains: q, mode: "insensitive" as const };
+  const number = /^\d{1,9}$/.test(q) ? Number(q) : null;
+  return {
+    OR: [
+      { subject: like },
+      { user: { OR: [{ name: like }, { handle: like }, { email: like }] } },
+      { messages: { some: { body: like } } },
+      ...(number === null ? [] : [{ number }]),
+    ],
+  };
+}
+
 export async function getStaffTickets(
   status: TicketStatusId,
-  { page = 0, oldest = false }: { page?: number; oldest?: boolean } = {},
+  {
+    page = 0,
+    oldest = false,
+    query = "",
+    take = TICKETS_PAGE,
+  }: { page?: number; oldest?: boolean; query?: string; take?: number } = {},
 ) {
   const order = oldest ? "asc" : "desc";
   const rows = await db.supportTicket.findMany({
-    where: { status },
+    where: { status, ...ticketSearch(query) },
     orderBy: [{ lastMessageAt: order }, { number: order }],
-    skip: page * TICKETS_PAGE,
-    take: TICKETS_PAGE,
+    skip: page * take,
+    take,
     include: {
       user: { select: { name: true, handle: true, image: true } },
       messages: {
@@ -141,9 +167,10 @@ export type StaffTicketSummary = Awaited<
   ReturnType<typeof getStaffTickets>
 >[number];
 
-export async function getStaffCounts() {
+export async function getStaffCounts(query = "") {
   const groups = await db.supportTicket.groupBy({
     by: ["status"],
+    where: ticketSearch(query),
     _count: { status: true },
   });
   const count = (s: TicketStatusId) =>
@@ -167,6 +194,13 @@ export async function getTicket(id: string) {
           email: true,
           image: true,
           createdAt: true,
+          suspendedAt: true,
+          _count: {
+            select: {
+              shelf: { where: { status: { not: null } } },
+              supportTickets: true,
+            },
+          },
         },
       },
       messages: { orderBy: { createdAt: "asc" }, include: messageInclude },
