@@ -28,19 +28,36 @@ const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const folded = (column: Prisma.Sql) =>
   Prisma.sql`regexp_replace(normalize(${column}, NFD), ${"[\\u0300-\\u036f]"}, '', 'g')`;
 
+const likePattern = (q: string) => `%${fold(q).replace(/[\\%_]/g, "\\$&")}%`;
+
+const namesBook = (pattern: string) => Prisma.sql`(
+  ${folded(Prisma.sql`"title"`)} ILIKE ${pattern}
+  OR ${folded(Prisma.sql`array_to_string("authors", ' ')`)} ILIKE ${pattern}
+)`;
+
+export async function knownBookIds(query: string, take = 500) {
+  const isbns = isbnForms(query);
+  const hits = await db.$queryRaw<{ id: string }[]>`
+    SELECT "id" FROM "Book"
+    WHERE ${namesBook(likePattern(query))}
+      OR "isbn13" = ANY(${isbns}::text[])
+      OR "isbn10" = ANY(${isbns}::text[])
+    LIMIT ${take}
+  `;
+  return hits.map((h) => h.id);
+}
+
 const isManual = Prisma.sql`"id" >= 'TR' AND "id" < 'TS' AND "id" ~ '^TR[0-9A-Z]{14}$'`;
 
 export async function searchManualBooks(query: string, take = 12) {
   const q = query.trim();
   if (q.length < 2) return [];
   const isbns = isbnForms(q);
-  const pattern = `%${fold(q).replace(/[\\%_]/g, "\\$&")}%`;
   const hits = await db.$queryRaw<{ id: string }[]>`
     SELECT "id" FROM "Book"
     WHERE ${isManual}
       AND (
-        ${folded(Prisma.sql`"title"`)} ILIKE ${pattern}
-        OR ${folded(Prisma.sql`array_to_string("authors", ' ')`)} ILIKE ${pattern}
+        ${namesBook(likePattern(q))}
         OR "isbn13" = ANY(${isbns}::text[])
         OR "isbn10" = ANY(${isbns}::text[])
       )

@@ -11,6 +11,7 @@ import {
   LogOut,
   MessagesSquare,
   ShipWheel,
+  Sparkles,
   Trophy,
   UserRound,
 } from "lucide-react";
@@ -189,6 +190,13 @@ export default function Header({
                 >
                   <LayoutDashboard size={15} aria-hidden />
                   Painel
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className={itemCls}
+                  onClick={() => router.push("/admin/curadoria")}
+                >
+                  <Sparkles size={15} aria-hidden />
+                  Curadoria da home
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   className={itemCls}

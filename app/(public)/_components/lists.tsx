@@ -4,7 +4,8 @@ import Avatar from "@/components/shared/avatar";
 import Link from "next/link";
 import BookCover from "@/components/shared/book-cover";
 import { getHomeLists } from "@/lib/queries/home";
-import { listTag, readerTag, tagWith } from "@/lib/cache-tags";
+import { ANY_MEMBER } from "@/lib/photos";
+import { HOME_TAG, listTag, readerTag, tagWith } from "@/lib/cache-tags";
 
 const STACK_BASE: CSSProperties = {
   position: "absolute",
@@ -33,16 +34,31 @@ const STACK_POSITIONS: CSSProperties[] = [
 
 type HomeLists = Awaited<ReturnType<typeof getHomeLists>>;
 
-const Lists = async ({ invite = true }: { invite?: boolean }) => {
+const Lists = async ({
+  invite = true,
+  members = false,
+}: {
+  invite?: boolean;
+  members?: boolean;
+}) => {
   "use cache";
   cacheLife("hours");
-  const lists = await getHomeLists(3);
-  tagWith(lists.flatMap((l) => [listTag(l.id), readerTag(l.byHandle)]));
+  const lists = await getHomeLists(
+    undefined,
+    null,
+    members ? ANY_MEMBER : null,
+  );
+  tagWith([
+    HOME_TAG,
+    ...lists.flatMap((l) => [listTag(l.id), readerTag(l.byHandle)]),
+  ]);
   return <ListsSection lists={lists} invite={invite} />;
 };
 
 export async function ReaderLists({ viewerId }: { viewerId: string }) {
-  return <ListsSection lists={await getHomeLists(3, viewerId)} invite />;
+  return (
+    <ListsSection lists={await getHomeLists(undefined, viewerId)} invite />
+  );
 }
 
 function ListsSection({

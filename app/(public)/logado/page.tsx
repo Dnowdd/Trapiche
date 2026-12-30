@@ -24,8 +24,8 @@ export default async function Home() {
       <div className="flex flex-col gap-16 md:gap-20 mt-12 md:mt-16">
         <ForYou userId={userId} />
         <Popular />
-        {blocks ? <ReaderLists viewerId={userId} /> : <Lists />}
-        {blocks ? <ReaderReviews viewerId={userId} /> : <Reviews />}
+        {blocks ? <ReaderLists viewerId={userId} /> : <Lists members />}
+        {blocks ? <ReaderReviews viewerId={userId} /> : <Reviews members />}
       </div>
     </div>
   );

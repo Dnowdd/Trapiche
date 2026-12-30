@@ -1,15 +1,21 @@
 import { cacheLife } from "next/cache";
 import Link from "next/link";
 import BookCover from "@/components/shared/book-cover";
-import { getHomePopular } from "@/lib/queries/home";
+import { getHomeBooks } from "@/lib/queries/home";
+import { HOME_TAG, tagWith } from "@/lib/cache-tags";
 
 const Popular = async () => {
   "use cache";
   cacheLife("hours");
-  const items = await getHomePopular();
+  tagWith([HOME_TAG]);
+  const { curated, items } = await getHomeBooks();
   if (items.length === 0) return null;
 
-  const shelved = items.some((i) => i.readers > 0);
+  const [eyebrow, heading] = curated
+    ? ["Escolhidos pela equipe", "Livros pra descobrir"]
+    : items.some((i) => i.readers > 0)
+      ? ["Nas estantes", "Livros populares no Trapiche"]
+      : ["Pra começar", "Clássicos pra descobrir"];
 
   return (
     <section
@@ -19,10 +25,10 @@ const Popular = async () => {
     >
       <div className="pb-4">
         <div className="font-mono text-[11px] text-(--ink-4) tracking-[0.06em] uppercase mb-1.5">
-          {shelved ? "Nas estantes" : "Pra começar"}
+          {eyebrow}
         </div>
         <h2 className="m-0 text-[22px] font-bold text-(--ink-2) tracking-[-0.01em]">
-          {shelved ? "Livros populares no Trapiche" : "Clássicos pra descobrir"}
+          {heading}
         </h2>
       </div>
 

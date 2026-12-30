@@ -3,6 +3,7 @@
 import { revalidate } from "../revalidate";
 import {
   expireBooks,
+  expireHome,
   expireList,
   expireListBooks,
   expireQuote,
@@ -11,6 +12,7 @@ import {
 } from "../cache-tags";
 import { db } from "../db";
 import { sendAccountSuspended } from "../emails/send";
+import { HOME_PICKS_MAX, PICK_KINDS, type PickKind } from "../home-picks";
 import { lockUser } from "../shelf";
 import { isOnlyAdmin } from "../admins";
 import { fail, withUser } from "./result";
@@ -50,6 +52,42 @@ export async function dismissSearchMiss(term: string) {
   return withUser(async (userId) => {
     await requireAdmin(userId);
     await db.searchMiss.deleteMany({ where: { term: String(term) } });
+    revalidate();
+  });
+}
+
+const PICK_KEY = {
+  review: "reviewId",
+  list: "listId",
+  book: "bookId",
+} as const;
+
+export async function setHomePick(
+  kind: PickKind,
+  targetId: string,
+  picked: boolean,
+) {
+  return withUser(async (userId) => {
+    await requireAdmin(userId);
+    if (!PICK_KINDS.includes(kind)) fail("Escolha o que vai para a home.");
+    const key = PICK_KEY[kind];
+    const pick = { [key]: String(targetId) };
+    if (picked) {
+      const total = await db.homePick.count({
+        where: { [key]: { not: null } },
+      });
+      if (total >= HOME_PICKS_MAX)
+        fail(
+          `Dá para selecionar até ${HOME_PICKS_MAX}. Tire algum da seleção antes.`,
+        );
+      const added = await db.homePick
+        .createMany({ data: [pick], skipDuplicates: true })
+        .catch(() => null);
+      if (!added) fail("Esse item não existe mais.", "not_found");
+    } else {
+      await db.homePick.deleteMany({ where: pick });
+    }
+    expireHome();
     revalidate();
   });
 }

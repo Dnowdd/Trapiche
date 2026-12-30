@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { getFeaturedBooks } from "@/app/catalog";
 import { createManualBook, updateManualBook } from "../actions/books";
 import { ApiError } from "../api/http";
+import { searchCities } from "../cities";
 import { loadBook, volumeToRow } from "../books";
 import { sharpCover } from "../cover-url";
 import { spanDays } from "../dates";
@@ -11,7 +12,7 @@ import { searchOpenLibrary } from "../open-library";
 import { publicListWhere } from "../privacy";
 import { byAuthor, relatedBooks } from "../queries/book";
 import { withTeamFixes } from "../queries/curated";
-import { getHomePopular } from "../queries/home";
+import { getHomeBooks } from "../queries/home";
 import {
   canEditManualBook,
   manualBookIdByIsbn,
@@ -43,8 +44,8 @@ const get: Method = async ({ userId, params, out }) => {
 };
 
 const popular: Method = async ({ params, out }) => {
-  const books = await getHomePopular(params.limit(8, 24));
-  return books.map(({ book, readers }) => ({ id: out.cover(book), readers }));
+  const { items } = await getHomeBooks(params.limit(8, 24));
+  return items.map(({ book, readers }) => ({ id: out.cover(book), readers }));
 };
 
 const featured: Method = async ({ params, out }) =>
@@ -282,6 +283,9 @@ const shapeSeries = (series: SeriesShape, out: Entities) => ({
 });
 
 export const catalogMethods = {
+  "cities.search": async ({ params }) => ({
+    cities: await searchCities(params.text("q") ?? ""),
+  }),
   "books.get": get,
   "books.popular": popular,
   "books.featured": featured,

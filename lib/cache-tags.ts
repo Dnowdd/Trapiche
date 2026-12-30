@@ -9,6 +9,8 @@ export const listTag = (id: string) => `list:${id}`;
 export const seriesTag = (slug: string) => `series:${slug}`;
 export const readerTag = (handle: string) => `reader:${handle}`;
 
+export const HOME_TAG = "home";
+
 export function tagWith(tags: string[]) {
   if (tags.length) cacheTag(...new Set(tags));
 }
@@ -28,6 +30,8 @@ export const expireReader = (handle: string) =>
   expire([readerTag(handle)], "purge");
 
 export const expireReview = (id: string) => expire([reviewTag(id)], "purge");
+
+export const expireHome = () => expire([HOME_TAG]);
 
 export const expireList = (id: string, how?: Expiry) =>
   expire([listTag(id)], how);

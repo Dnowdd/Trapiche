@@ -22,6 +22,7 @@ import { cachedRanking } from "../api-cache";
 import { blockedAmong, unblocked } from "../blocks";
 import { db } from "../db";
 import type { Prisma } from "../generated/prisma/client";
+import { drawLists, drawReviews, inOrder } from "../home-picks";
 import { publicListWhere } from "../privacy";
 import { visibleListsWhere } from "../queries/lists";
 import { visibleQuotes } from "../queries/quotes";
@@ -111,16 +112,21 @@ export const reviewMethods = {
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     });
   },
-  "reviews.latest": (ctx) =>
-    reviews(ctx, {
-      where: {
-        text: { not: null },
-        hiddenAt: null,
-        user: unblocked(ctx.userId),
-      },
+  "reviews.latest": async (ctx) => {
+    const take = ctx.params.limit(6, 30);
+    const where = {
+      text: { not: null },
+      hiddenAt: null,
+      user: unblocked(ctx.userId),
+    };
+    const picks = await drawReviews(where, take);
+    const shown = await reviews(ctx, {
+      where: picks ? { id: { in: picks } } : where,
       orderBy: { createdAt: "desc" },
-      take: ctx.params.limit(6, 30),
-    }),
+      take,
+    });
+    return inOrder(shown, picks);
+  },
   "reviews.save": ({ params, act }) =>
     act(() =>
       saveReview(params.id("bookId"), {
@@ -221,6 +227,9 @@ const community: Method = async (ctx) => {
     ownerId: { not: ctx.userId },
     owner: unblocked(ctx.userId),
   };
+  const picks = await drawLists(where, limit);
+  if (picks)
+    return inOrder(await lists(ctx, { where: { id: { in: picks } } }), picks);
   const ranked = await cachedRanking("community-lists", [], async () => {
     const top = await db.list.findMany({
       where: { ...publicListWhere, items: { some: {} } },

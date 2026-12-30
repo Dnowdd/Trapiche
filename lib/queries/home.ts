@@ -3,11 +3,19 @@ import { unblocked } from "../blocks";
 import { db } from "../db";
 import { bookSummarySelect, toCover } from "../books";
 import { dayOf, fmtDay } from "../dates";
+import {
+  drawBooks,
+  drawLists,
+  drawReviews,
+  HOME_SHOWS,
+  inOrder,
+} from "../home-picks";
+import { photoOf, photoSelect } from "../photos";
 import { getFeaturedBooks } from "@/app/catalog";
 import { publicListWhere } from "../privacy";
 import { initialsOf } from "./book";
 
-export const HOME_POPULAR = 8;
+export const HOME_POPULAR = HOME_SHOWS.book;
 const POPULAR_SAMPLE = 5000;
 const POPULAR_MAX = 24;
 
@@ -74,19 +82,38 @@ export async function getHomePopular(limit = HOME_POPULAR) {
   return [...popular, ...fill];
 }
 
-export async function getHomeLists(limit = 3, viewerId: string | null = null) {
+export async function getHomeBooks(limit = HOME_POPULAR) {
+  const picks = await drawBooks(limit);
+  if (!picks) return { curated: false, items: await getHomePopular(limit) };
+  const rows = await db.book.findMany({
+    where: { id: { in: picks } },
+    select: bookSummarySelect,
+  });
+  return {
+    curated: true,
+    items: inOrder(rows, picks).map((r) => ({ book: toCover(r), readers: 0 })),
+  };
+}
+
+export async function getHomeLists(
+  limit = HOME_SHOWS.list,
+  viewerId: string | null = null,
+  photosFor = viewerId,
+) {
+  const where = {
+    ...publicListWhere,
+    items: { some: {} },
+    owner: unblocked(viewerId),
+  };
+  const picks = await drawLists(where, limit);
   const lists = await db.list.findMany({
-    where: {
-      ...publicListWhere,
-      items: { some: {} },
-      owner: unblocked(viewerId),
-    },
+    where: picks ? { id: { in: picks } } : where,
     orderBy: [{ followers: { _count: "desc" } }, { updatedAt: "desc" }],
     take: limit,
     select: {
       id: true,
       title: true,
-      owner: { select: { name: true, handle: true, image: true } },
+      owner: { select: { name: true, handle: true, ...photoSelect } },
       _count: { select: { items: true, followers: true } },
       items: {
         orderBy: { createdAt: "asc" },
@@ -95,14 +122,14 @@ export async function getHomeLists(limit = 3, viewerId: string | null = null) {
       },
     },
   });
-  return lists.map((l) => ({
+  return inOrder(lists, picks).map((l) => ({
     id: l.id,
     title: l.title,
     by: l.owner.name,
     byInitials: initialsOf(l.owner.name),
     byName: l.owner.name,
     byHandle: l.owner.handle,
-    byImage: l.owner.image,
+    byImage: photoOf(l.owner, photosFor),
     count: l._count.items,
     followers: l._count.followers,
     books: l.items.map((i) => toCover(i.book)),
@@ -110,15 +137,18 @@ export async function getHomeLists(limit = 3, viewerId: string | null = null) {
 }
 
 export async function getHomeReviews(
-  limit = 6,
+  limit = HOME_SHOWS.review,
   viewerId: string | null = null,
+  photosFor = viewerId,
 ) {
+  const where = {
+    text: { not: null },
+    hiddenAt: null,
+    user: unblocked(viewerId),
+  };
+  const picks = await drawReviews(where, limit);
   const reviews = await db.review.findMany({
-    where: {
-      text: { not: null },
-      hiddenAt: null,
-      user: unblocked(viewerId),
-    },
+    where: picks ? { id: { in: picks } } : where,
     orderBy: { createdAt: "desc" },
     take: limit,
     select: {
@@ -127,11 +157,11 @@ export async function getHomeReviews(
       text: true,
       spoiler: true,
       createdAt: true,
-      user: { select: { name: true, handle: true, image: true } },
+      user: { select: { name: true, handle: true, ...photoSelect } },
       book: { select: bookSummarySelect },
     },
   });
-  return reviews.map((r) => ({
+  return inOrder(reviews, picks).map((r) => ({
     id: r.id,
     stars: r.rating,
     text: r.text!,
@@ -140,7 +170,7 @@ export async function getHomeReviews(
     user: r.user.name,
     handle: r.user.handle,
     initials: initialsOf(r.user.name),
-    image: r.user.image,
+    image: photoOf(r.user, photosFor),
     book: toCover(r.book),
   }));
 }

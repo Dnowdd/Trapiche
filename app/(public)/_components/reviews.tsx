@@ -6,7 +6,8 @@ import BookCover from "@/components/shared/book-cover";
 import Stars from "@/components/shared/stars";
 import SpoilerText from "@/components/shared/spoiler-text";
 import { getHomeReviews } from "@/lib/queries/home";
-import { readerTag, reviewTag, tagWith } from "@/lib/cache-tags";
+import { ANY_MEMBER } from "@/lib/photos";
+import { HOME_TAG, readerTag, reviewTag, tagWith } from "@/lib/cache-tags";
 
 const REVIEW_BOOK_STYLE: CSSProperties = {
   width: 42,
@@ -18,16 +19,23 @@ const REVIEW_BOOK_STYLE: CSSProperties = {
 
 type HomeReviews = Awaited<ReturnType<typeof getHomeReviews>>;
 
-const Reviews = async () => {
+const Reviews = async ({ members = false }: { members?: boolean }) => {
   "use cache";
   cacheLife("hours");
-  const reviews = await getHomeReviews(6);
-  tagWith(reviews.flatMap((r) => [reviewTag(r.id), readerTag(r.handle)]));
+  const reviews = await getHomeReviews(
+    undefined,
+    null,
+    members ? ANY_MEMBER : null,
+  );
+  tagWith([
+    HOME_TAG,
+    ...reviews.flatMap((r) => [reviewTag(r.id), readerTag(r.handle)]),
+  ]);
   return <ReviewsSection reviews={reviews} />;
 };
 
 export async function ReaderReviews({ viewerId }: { viewerId: string }) {
-  return <ReviewsSection reviews={await getHomeReviews(6, viewerId)} />;
+  return <ReviewsSection reviews={await getHomeReviews(undefined, viewerId)} />;
 }
 
 function ReviewsSection({ reviews }: { reviews: HomeReviews }) {
@@ -41,10 +49,10 @@ function ReviewsSection({ reviews }: { reviews: HomeReviews }) {
     >
       <div className="pb-4">
         <div className="font-mono text-[11px] text-(--ink-4) tracking-[0.06em] uppercase mb-1.5">
-          Últimas resenhas
+          Resenhas
         </div>
         <h2 className="m-0 text-[22px] font-bold text-(--ink-2) tracking-[-0.01em]">
-          O que estão lendo agora
+          O que os leitores acharam
         </h2>
       </div>
 
