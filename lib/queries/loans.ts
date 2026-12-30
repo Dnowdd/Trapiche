@@ -1,6 +1,7 @@
 import { db } from "../db";
 import { bookSummarySelect, toCover } from "../books";
 import { daysBetween, fmtDay, today, toISODay } from "../dates";
+import { pushDueLoans } from "../notifications";
 import { editionIds } from "../works";
 
 type LoanRow = {
@@ -78,11 +79,16 @@ export async function remindOverdueLoans(now = new Date(), budgetMs = 20_000) {
       select: { id: true },
       take: REMINDER_BATCH,
     });
-    reminded += await db.$transaction(async (tx) => {
+    const loans = await db.$transaction(async (tx) => {
       const loans = await tx.loan.updateManyAndReturn({
         where: { ...overdue, id: { in: batch.map((l) => l.id) } },
         data: { remindedAt: now },
-        select: { id: true, userId: true },
+        select: {
+          id: true,
+          userId: true,
+          person: true,
+          book: { select: { title: true } },
+        },
       });
       await tx.notification.createMany({
         data: loans.map((loan) => ({
@@ -92,8 +98,10 @@ export async function remindOverdueLoans(now = new Date(), budgetMs = 20_000) {
           loanId: loan.id,
         })),
       });
-      return loans.length;
+      return loans;
     });
+    reminded += loans.length;
+    pushDueLoans(loans.map((l) => ({ ...l, title: l.book.title })));
     if (batch.length < REMINDER_BATCH || Date.now() >= deadline)
       return { reminded };
   }

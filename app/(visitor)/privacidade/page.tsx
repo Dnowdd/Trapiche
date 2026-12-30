@@ -81,7 +81,9 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Notificações e e-mails:</strong> as notificações do site e
-          suas preferências de e-mail (resumo do mês e lembrete de leitura).
+          suas preferências de e-mail (resumo do mês e lembrete de leitura). Se
+          você ligar os avisos no app, também um código do aparelho, apagado
+          quando você desliga os avisos ou sai da conta.
         </li>
         <li>
           <strong>Desenvolvedores:</strong> se você criar chaves de API,
@@ -116,6 +118,10 @@ export default function PrivacyPage() {
           armazenamento seguro do aparelho.
         </li>
         <li>
+          <strong>Notificações:</strong> só com a sua permissão. O lembrete de
+          leitura é criado no próprio aparelho, sem passar pelo nosso servidor.
+        </li>
+        <li>
           <strong>Relatórios de erro:</strong> se o app falhar, enviamos ao
           Sentry o erro, o modelo do aparelho, a versão e um identificador da
           instalação. Seu e-mail não vai junto.
@@ -138,10 +144,10 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Consentimento</strong> (art. 7º, I): e-mails opcionais (resumo
-          do mês e lembrete de leitura), o login com Google e o uso dos dados da
-          conta pelo assistente. Você pode desligar os e-mails a qualquer
-          momento, no perfil ou pelo link em cada e-mail, e desmarcar o uso dos
-          dados no próprio assistente.
+          do mês e lembrete de leitura), as notificações do app, o login com
+          Google e o uso dos dados da conta pelo assistente. Você pode desligar
+          os e-mails a qualquer momento, no perfil ou pelo link em cada e-mail,
+          e desmarcar o uso dos dados no próprio assistente.
         </li>
       </ul>
 
@@ -202,7 +208,11 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Google:</strong> se você entrar com o Google, ele confirma sua
-          identidade. O Google Books também fornece dados de alguns livros.
+          identidade. O Google Books também fornece dados de alguns livros. Se
+          você ligar os avisos no app, o Firebase, do Google, entrega as
+          notificações: ele recebe o código do aparelho e o texto do aviso, que
+          pode ter o assunto do ticket, o nome de quem comentou ou convidou, o
+          título do livro e o nome de quem está com ele.
         </li>
         <li>
           <strong>Open Library:</strong> fornece capas e dados dos livros. As

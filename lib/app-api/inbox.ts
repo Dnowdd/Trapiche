@@ -8,6 +8,8 @@ import { ApiError } from "../api/http";
 import { visibleNotices } from "../blocks";
 import { db } from "../db";
 import type { Prisma } from "../generated/prisma/client";
+import { forgetDevice, registerDevice } from "../push";
+import { getSession } from "../session";
 import {
   getMyTickets,
   getTicket,
@@ -140,7 +142,19 @@ const tickets: Method = async ({ userId }) => {
   });
 };
 
+async function sessionId() {
+  const id = (await getSession())?.session.id;
+  if (!id) throw new ApiError(401, "unauthenticated", "Entre na sua conta.");
+  return id;
+}
+
+const registerPush: Method = async ({ params }) => {
+  await registerDevice(params.id("installationId"), await sessionId());
+};
+
 export const inboxMethods = {
+  "push.register": registerPush,
+  "push.unregister": async () => forgetDevice(await sessionId()),
   "notifications.list": notifications,
   "notifications.readAll": ({ act }) =>
     act(() => markNotificationsRead(new Date().toISOString())),

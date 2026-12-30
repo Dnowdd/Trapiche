@@ -104,6 +104,14 @@ model Session {
   userAgent String?
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  pushDevice PushDevice?
+}
+
+model PushDevice {
+  fid       String  @id
+  sessionId String  @unique
+  session   Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 }
 
 model Account {

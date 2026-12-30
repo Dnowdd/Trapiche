@@ -22,7 +22,7 @@ import {
   type TicketCategoryId,
 } from "../support";
 import { lockUser, type Tx } from "../shelf";
-import type { NotificationKind } from "../generated/prisma/client";
+import { pushTicket } from "../notifications";
 
 async function access(ticketId: string, userId: string) {
   const [ticket, viewer] = await Promise.all([
@@ -87,7 +87,7 @@ async function replaceNotice(
   recipients: string[],
   actorId: string,
   ticketId: string,
-  kind: NotificationKind,
+  kind: "SUPPORT_REPLIED" | "SUPPORT_MESSAGE",
   createdAt: Date,
 ) {
   const to = recipients.filter((id) => id !== actorId);
@@ -106,6 +106,7 @@ async function replaceNotice(
       })),
     }),
   ]);
+  pushTicket(to, ticketId, kind);
 }
 
 async function emailReply(ticketId: string, body: string, sentAt: Date) {
