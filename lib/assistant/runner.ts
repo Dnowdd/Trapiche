@@ -55,6 +55,9 @@ export function openaiClient(): ResponsesClient {
   return shared;
 }
 
+export const safetyId = (userId: string) =>
+  createHash("sha256").update(userId).digest("hex").slice(0, 32);
+
 export interface RunInput {
   userId: string;
   shareData: boolean;
@@ -229,7 +232,7 @@ async function saveQuestion(
     });
 }
 
-async function recordUsage(
+export async function recordUsage(
   userId: string,
   inputTokens: number,
   outputTokens: number,
@@ -255,7 +258,7 @@ function threadGone(err: unknown) {
   );
 }
 
-const tokensIn = (chars: number) => Math.ceil(chars / 4);
+export const tokensIn = (chars: number) => Math.ceil(chars / 4);
 
 function friendlyError(err: unknown) {
   if (err instanceof OpenAI.APIError) {
@@ -421,10 +424,7 @@ export async function runAssistant(input: RunInput) {
             store: false,
             max_output_tokens: MAX_OUTPUT_TOKENS,
             prompt_cache_key: "trapiche-assistant-v1",
-            safety_identifier: createHash("sha256")
-              .update(userId)
-              .digest("hex")
-              .slice(0, 32),
+            safety_identifier: safetyId(userId),
             ...(effort
               ? {
                   reasoning: {

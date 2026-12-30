@@ -43,6 +43,14 @@ function plan(body) {
       return { text: "Deixei pronto para você confirmar." };
     return { text: "Pronto." };
   }
+  if (/equipe de suporte/.test(body.instructions ?? "")) {
+    const prompt = lastUserText(input);
+    if (/simule um erro/.test(prompt)) return { fail: true };
+    if (/Reescreva o rascunho/.test(prompt)) return { text: "Texto ajustado." };
+    if (/Decisão: Não acatado/.test(prompt))
+      return { text: "Desta vez não vamos seguir com o pedido." };
+    return { text: "Seu pedido foi aceito e a capa já foi trocada." };
+  }
   const text = lastUserText(input).toLowerCase();
   const bookId = /\(id ([\w-]+)\)/.exec(body.instructions ?? "")?.[1];
   if (/quero ler|pilha/.test(text) && bookId)

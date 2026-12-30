@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { WandSparkles } from "lucide-react";
 import Avatar from "@/components/shared/avatar";
 import { Button } from "@/components/shared/form";
 import { toast } from "@/components/shared/toast";
@@ -14,6 +16,7 @@ import { startPolling } from "@/lib/polling";
 import type { TicketMessage } from "@/lib/queries/support";
 import { mergeMessages } from "@/lib/support-thread";
 import { MESSAGE_MAX, type TicketStatusId } from "@/lib/support";
+import { hasBlank } from "@/lib/support-draft";
 import { cn } from "@/lib/utils";
 import StatusBadge from "./status-badge";
 import {
@@ -22,6 +25,7 @@ import {
   PendingList,
   useAttachments,
 } from "./attachments";
+import ReplyWriter, { useReplyWriter } from "./reply-writer";
 
 const POLL = { min: 4000, max: 30_000 };
 
@@ -31,13 +35,16 @@ export default function ChatThread({
   initialStatus,
   viewerId,
   staffView,
+  writer: canWrite = false,
 }: {
   ticketId: string;
   initialMessages: TicketMessage[];
   initialStatus: TicketStatusId;
   viewerId: string;
   staffView: boolean;
+  writer?: boolean;
 }) {
+  const router = useRouter();
   const [received, setReceived] = useState(initialMessages);
   const messages = useMemo(
     () => mergeMessages(received, initialMessages),
@@ -48,6 +55,9 @@ export default function ChatThread({
   const [sending, setSending] = useState(false);
   const closing = useAction();
   const files = useAttachments();
+  const writer = useReplyWriter(ticketId, draft, setDraft);
+  const [writerOpen, setWriterOpen] = useState(false);
+  const input = useRef<HTMLTextAreaElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const cursor = useRef(
     initialMessages.at(-1)?.at ?? new Date(0).toISOString(),
@@ -97,9 +107,22 @@ export default function ChatThread({
     return () => current.end();
   }, [ticketId, viewerId, initialStatus]);
 
+  useEffect(() => {
+    const el = input.current;
+    if (writer.writing && el) el.scrollTop = el.scrollHeight;
+  }, [draft, writer.writing]);
+
+  useEffect(() => {
+    if (writer.writing) input.current?.scrollIntoView({ block: "nearest" });
+  }, [writer.writing]);
+
+  const blocked = sending || files.busy || writer.writing;
+
   const send = async () => {
     const body = draft.trim();
-    if ((!body && !files.items.length) || sending || files.busy) return;
+    if ((!body && !files.items.length) || blocked) return;
+    if (staffView && hasBlank(body))
+      return toast("Preencha o trecho [completar: …] antes de enviar.");
     setSending(true);
     const res = await sendSupportMessage(ticketId, body, files.toForm()).catch(
       () => null,
@@ -109,10 +132,13 @@ export default function ChatThread({
     if (!res.ok) return toast(res.error);
     setDraft("");
     files.clear();
+    writer.reset();
+    setWriterOpen(false);
     stick.current = true;
     setReceived((prev) => mergeMessages(prev, [res.data!.message]));
     setStatus(res.data!.status as TicketStatusId);
     poller.current?.wake();
+    if (staffView) router.refresh();
   };
 
   const toggleClosed = (closed: boolean) =>
@@ -122,6 +148,7 @@ export default function ChatThread({
         setStatus(closed ? "CLOSED" : staffView ? "OPEN" : status);
         if (!closed) poller.current?.wake();
         toast(closed ? "Ticket fechado." : "Ticket reaberto.");
+        if (staffView) router.refresh();
       },
       toast,
     );
@@ -248,17 +275,42 @@ export default function ChatThread({
           onRemove={files.remove}
           busy={files.busy}
         />
-        <div className="flex gap-2 items-end">
+        {canWrite && (
+          <button
+            type="button"
+            aria-expanded={writerOpen}
+            disabled={writer.writing}
+            onClick={() => setWriterOpen(!writerOpen)}
+            className={cn(
+              "inline-flex h-9 cursor-pointer items-center gap-2 self-start rounded-full px-3.5 text-[13px] font-semibold transition-colors disabled:cursor-not-allowed",
+              writerOpen
+                ? "bg-(--sea-soft) text-(--ink)"
+                : "bg-(--sea-deep) text-[#fff8d5] hover:bg-[#0f6476]",
+            )}
+          >
+            <WandSparkles size={15} aria-hidden />
+            {writerOpen ? "Fechar IA" : "Escrever com IA"}
+          </button>
+        )}
+        {writerOpen && (
+          <ReplyWriter writer={writer} hasDraft={draft.trim() !== ""} />
+        )}
+        <div className="flex flex-wrap items-end justify-between gap-2 sm:flex-nowrap">
           <AttachButton
             onPick={files.add}
             disabled={files.busy}
             count={files.items.length}
           />
           <textarea
+            ref={input}
             value={draft}
             maxLength={MESSAGE_MAX}
-            rows={2}
-            placeholder="Escreva uma mensagem…"
+            rows={staffView ? 4 : 2}
+            readOnly={writer.writing}
+            aria-busy={writer.writing}
+            placeholder={
+              writer.writing ? "A IA está escrevendo…" : "Escreva uma mensagem…"
+            }
             aria-label="Mensagem"
             onChange={(e) => setDraft(e.target.value)}
             onPaste={(e) => {
@@ -278,12 +330,16 @@ export default function ChatThread({
                 send();
               }
             }}
-            className="flex-1 min-h-11 max-h-48 resize-y rounded-xl border-[1.5px] border-[rgba(var(--ink-rgb),0.14)] bg-(--cream) px-3.5 py-2.5 text-[14px] text-(--ink-2) leading-normal outline-none focus:border-(--ink-3) focus:bg-(--cream-card) placeholder:text-(--ink-4)"
+            className="flex-1 scroll-mb-28 max-sm:order-first max-sm:basis-full min-h-11 max-h-72 resize-y rounded-xl border-[1.5px] border-[rgba(var(--ink-rgb),0.14)] bg-(--cream) px-3.5 py-2.5 text-[14px] text-(--ink-2) leading-normal outline-none focus:border-(--ink-3) focus:bg-(--cream-card) placeholder:text-(--ink-4)"
           />
           <Button
             type="submit"
             loading={sending}
-            disabled={(!draft.trim() && !files.items.length) || files.busy}
+            disabled={
+              (!draft.trim() && !files.items.length) ||
+              files.busy ||
+              writer.writing
+            }
             className="h-11"
           >
             Enviar

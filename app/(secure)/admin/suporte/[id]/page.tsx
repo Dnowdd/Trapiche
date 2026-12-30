@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireSession } from "@/lib/session";
+import { assistantEnabled } from "@/lib/assistant/config";
 import { isAdmin } from "@/lib/queries/reports";
 import { getTicket, markTicketRead } from "@/lib/queries/support";
 import { fmtJoined } from "@/lib/dates";
-import { TICKET_CATEGORIES } from "@/lib/support";
+import { CategoryTag } from "@/components/admin/ticket-row";
+import { AdminPage, plural, Tag } from "@/components/admin/ui";
 import Avatar from "@/components/shared/avatar";
 import ReadSignal from "@/components/notifications/read-signal";
-import SupportShell from "@/components/support/shell";
 import ChatThread from "@/components/support/chat-thread";
 
 export const metadata: Metadata = { title: "Ticket de suporte" };
@@ -26,53 +27,73 @@ export default async function StaffTicketPage({
   const staff = ticket.user.id !== session.user.id;
   await markTicketRead(ticket.id, session.user.id, staff, ticket.messages);
   const u = ticket.user;
+  const facts = [
+    { label: "E-mail", value: u.email },
+    { label: "Conta criada", value: fmtJoined(u.createdAt) },
+    { label: "Na estante", value: plural(u._count.shelf, "livro", "livros") },
+    {
+      label: "Já abriu",
+      value: plural(u._count.supportTickets, "ticket", "tickets"),
+    },
+  ];
 
   return (
-    <SupportShell
-      detail={`Ticket #${ticket.number}, ${TICKET_CATEGORIES[ticket.category]}, aberto em ${ticket.opened}`}
+    <AdminPage
       title={ticket.subject}
       back={{ href: "/admin/suporte", label: "Tickets" }}
+      description={
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <CategoryTag category={ticket.category} />
+          Ticket #{ticket.number}, aberto em {ticket.opened}
+        </span>
+      }
     >
       <ReadSignal />
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_260px] items-start">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_250px]">
         <ChatThread
           ticketId={ticket.id}
           initialMessages={ticket.messages}
           initialStatus={ticket.status}
           viewerId={session.user.id}
           staffView={staff}
+          writer={staff && assistantEnabled()}
         />
-        <aside className="rounded-[22px] border border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) p-5 lg:sticky lg:top-6">
-          <div className="tabular-nums text-[12px] text-(--ink-4) mb-3">
-            Quem abriu
-          </div>
+        <aside className="rounded-[18px] border border-[rgba(var(--ink-rgb),0.1)] bg-(--cream-card) p-5 xl:sticky xl:top-5">
           <div className="flex items-center gap-3">
-            <Avatar name={u.name} image={u.image} size={44} />
+            <Avatar name={u.name} image={u.image} size={48} />
             <div className="min-w-0">
-              <div className="text-[14px] font-bold text-(--ink) truncate">
-                {u.name}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="truncate text-[16px] font-bold text-(--ink)">
+                  {u.name}
+                </span>
+                {u.suspendedAt && <Tag tone="danger">suspensa</Tag>}
               </div>
               <Link
                 prefetch={false}
                 href={`/u/${u.handle}`}
-                className="tabular-nums text-[12px] text-(--ink-4) hover:text-(--ink-2)"
+                className="text-[13px] text-(--ink-4) hover:text-(--ink-2) hover:underline"
               >
                 @{u.handle}
               </Link>
             </div>
           </div>
-          <dl className="m-0 mt-4 flex flex-col gap-2.5 text-[13px]">
-            <div>
-              <dt className="text-(--ink-4)">E-mail</dt>
-              <dd className="m-0 text-(--ink-2) break-all">{u.email}</dd>
-            </div>
-            <div>
-              <dt className="text-(--ink-4)">Conta criada</dt>
-              <dd className="m-0 text-(--ink-2)">{fmtJoined(u.createdAt)}</dd>
-            </div>
+          <dl className="m-0 mt-4 grid grid-cols-2 gap-3 text-[14px] md:max-xl:grid-cols-4 xl:grid-cols-1">
+            {facts.map((f) => (
+              <div key={f.label} className="min-w-0 first:max-md:col-span-2">
+                <dt className="text-[13px] text-(--ink-4)">{f.label}</dt>
+                <dd className="m-0 text-(--ink-2) wrap-anywhere">{f.value}</dd>
+              </div>
+            ))}
           </dl>
+          <Link
+            prefetch={false}
+            href={`/admin/usuarios?${new URLSearchParams({ q: u.handle })}`}
+            className="mt-4 inline-block text-[13px] font-semibold text-(--sea) underline-offset-3 hover:underline"
+          >
+            Gerenciar conta
+          </Link>
         </aside>
       </div>
-    </SupportShell>
+    </AdminPage>
   );
 }

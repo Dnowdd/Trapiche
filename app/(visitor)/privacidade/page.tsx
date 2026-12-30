@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Política de Privacidade" updated="29 de dezembro de 2026">
+    <LegalPage title="Política de Privacidade" updated="30 de dezembro de 2026">
       <p>
         Esta página explica, em linguagem simples, quais dados o Trapiche
         guarda, por que guarda, o que fica público, com quem compartilha e como
@@ -196,8 +196,9 @@ export default function PrivacyPage() {
           envia o conteúdo das suas resenhas.
         </li>
         <li>
-          <strong>OpenAI:</strong> gera as respostas do Prático, só quando você
-          usa o assistente. Veja os detalhes logo abaixo.
+          <strong>OpenAI:</strong> gera as respostas do Prático, quando você usa
+          o assistente, e pode ajudar a nossa equipe a redigir respostas do
+          suporte. Veja os detalhes logo abaixo.
         </li>
         <li>
           <strong>Google:</strong> se você entrar com o Google, ele confirma sua
@@ -262,6 +263,17 @@ export default function PrivacyPage() {
           Prático
         </Link>
         . As respostas são automáticas e podem ter erros.
+      </p>
+
+      <h2 id="suporte-com-ia">Respostas do suporte com ajuda de IA</h2>
+      <p>
+        Ao responder um ticket, a nossa equipe pode pedir à OpenAI um rascunho.
+        Nesse caso, enviamos o assunto, a categoria e o texto das mensagens
+        daquele ticket, além da orientação de quem está respondendo. Não
+        enviamos as imagens nem os dados do seu cadastro, e os endereços de
+        e-mail escritos no ticket são trocados por [e-mail]. Uma pessoa da
+        equipe sempre revisa o texto e decide o que enviar. Valem as mesmas
+        regras de guarda e de treinamento descritas acima para o Prático.
       </p>
 
       <h2>Por quanto tempo</h2>

@@ -521,6 +521,53 @@ test("admins see the searches that found nothing", async ({ page }) => {
   await expect(row).toBeHidden();
 });
 
+test("admins draft a ticket reply with AI and review it before sending", async ({
+  page,
+  browser,
+}) => {
+  const reader = await browser.newContext();
+  const readerPage = await reader.newPage();
+  await signUp(readerPage);
+  await readerPage.goto("/suporte/novo");
+  await readerPage.getByLabel("Assunto").fill("A capa está errada");
+  await readerPage.getByLabel("Mensagem").fill("É de outra edição.");
+  await readerPage.getByRole("button", { name: "Abrir ticket" }).click();
+  await readerPage.waitForURL(/\/suporte\/(?!novo)/);
+  const ticketId = readerPage.url().split("/").at(-1);
+
+  const user = await signUp(page);
+  await sql(`update "User" set "isAdmin" = true where handle = $1`, [
+    user.handle,
+  ]);
+  await page.goto(`/admin/suporte/${ticketId}`);
+  const message = page.getByRole("textbox", { name: "Mensagem" });
+  await page.getByRole("button", { name: "Escrever com IA" }).click();
+  await page.getByRole("button", { name: "Acatado", exact: true }).click();
+  await page
+    .getByLabel("O que a resposta precisa dizer?")
+    .fill("A capa já foi trocada");
+  await page.getByRole("button", { name: "Escrever resposta" }).click();
+  const draft =
+    "Oi, Leitora!\n\nSeu pedido foi aceito e a capa já foi trocada.";
+  await expect(message).toHaveValue(draft);
+
+  await page.getByRole("button", { name: "Encurtar" }).click();
+  await expect(message).toHaveValue("Oi, Leitora!\n\nTexto ajustado.");
+  await page.getByRole("button", { name: "Desfazer" }).click();
+  await expect(message).toHaveValue(draft);
+
+  await message.fill("Volta em [completar: prazo].");
+  await page.getByRole("button", { name: "Enviar" }).click();
+  await expect(page.getByText(/Preencha o trecho/)).toBeVisible();
+  await message.fill("Capa trocada!");
+  await page.getByRole("button", { name: "Enviar" }).click();
+  await expect(page.getByText("Aguardando usuário")).toBeVisible();
+  await expect(readerPage.getByText("Capa trocada!")).toBeVisible({
+    timeout: 40_000,
+  });
+  await reader.close();
+});
+
 test("the yearly recap plays as scenes", async ({ page }) => {
   const user = await signUp(page);
   await page.goto(`/book/${BOOK}`);
