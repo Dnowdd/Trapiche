@@ -73,8 +73,9 @@ export default function ProfileTabs({
 
   return (
     <nav
+      id="secoes"
       aria-label="Seções do perfil"
-      className="px-4 sm:px-8 lg:px-15 border-b border-[rgba(var(--ink-rgb),0.12)]"
+      className="scroll-mt-4 px-4 sm:px-8 lg:px-15 border-b border-[rgba(var(--ink-rgb),0.12)]"
     >
       <div className="relative -mx-4 sm:mx-0">
         <ul

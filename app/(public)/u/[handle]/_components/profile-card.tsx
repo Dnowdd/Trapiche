@@ -220,8 +220,7 @@ export default function ProfileCard({
           return s.href ? (
             <Link
               prefetch={false}
-              href={`/u/${u.handle}?tab=${s.href}${preview ? "&visitante=1" : ""}`}
-              scroll={false}
+              href={`/u/${u.handle}?tab=${s.href}${preview ? "&visitante=1" : ""}#secoes`}
               className="hover:underline underline-offset-4 decoration-(--ink-4)"
               key={s.label}
             >
