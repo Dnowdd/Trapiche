@@ -7,7 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import Avatar from "@/components/shared/avatar";
+import ZoomableAvatar from "@/components/shared/zoomable-avatar";
 import { cn } from "@/lib/utils";
 import { toast } from "@/components/shared/toast";
 import { settle } from "@/components/reading/use-action";
@@ -77,7 +77,7 @@ export default function AvatarEditor({
 
   return (
     <div className="relative shrink-0 group/avatar">
-      <Avatar
+      <ZoomableAvatar
         name={name}
         image={image}
         size={size}

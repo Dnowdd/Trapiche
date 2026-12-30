@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { shareLink } from "@/components/reading/share";
-import Avatar from "@/components/shared/avatar";
+import ZoomableAvatar from "@/components/shared/zoomable-avatar";
 import type { ProfileData } from "@/lib/queries/profile";
 import EditProfileModal from "./edit-profile-modal";
 import AvatarEditor from "./avatar-editor";
@@ -71,7 +71,7 @@ export default function ProfileCard({
               className={avatarCls}
             />
           ) : (
-            <Avatar
+            <ZoomableAvatar
               name={u.name}
               image={u.image}
               size={112}

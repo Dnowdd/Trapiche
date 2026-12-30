@@ -50,6 +50,32 @@ test("renaming the profile updates the header right away", async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`/u/${handle}$`));
 });
 
+test("the profile photo opens in full screen", async ({ page, browser }) => {
+  const user = await signUp(page);
+  await page.goto(`/u/${user.handle}`);
+  const open = { name: `Ver foto de ${user.name} em tela cheia` };
+  await expect(
+    page.getByRole("button", { name: "Alterar foto" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", open)).toHaveCount(0);
+
+  await page.locator("input[type=file]").setInputFiles("public/google.png");
+  await expect(page.getByText("Foto atualizada.")).toBeVisible();
+
+  const visitor = await browser.newContext();
+  const anon = await visitor.newPage();
+  await anon.goto(`/u/${user.handle}`);
+  for (const viewer of [page, anon]) {
+    await viewer.getByRole("button", open).click();
+    const dialog = viewer.getByRole("dialog", { name: `Foto de ${user.name}` });
+    await expect(dialog.getByRole("img", { name: user.name })).toBeVisible();
+    await viewer.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(viewer.getByRole("button", open)).toBeFocused();
+  }
+  await visitor.close();
+});
+
 test("feature a trophy on the profile", async ({ page, browser }) => {
   const user = await signUp(page);
   await sql(

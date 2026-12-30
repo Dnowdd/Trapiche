@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Avatar from "@/components/shared/avatar";
+import ZoomableAvatar from "@/components/shared/zoomable-avatar";
 import { loginHref } from "@/lib/links";
 import BlockButton from "@/components/moderation/block-button";
 import ReportButton from "@/components/moderation/report-button";
@@ -22,7 +22,7 @@ export default function PrivateProfile({
         className="absolute inset-x-0 top-0 h-40 bg-linear-to-b from-(--yellow-soft) to-transparent pointer-events-none"
       />
       <div className="relative">
-        <Avatar
+        <ZoomableAvatar
           name={u.name}
           image={u.image}
           size={104}
