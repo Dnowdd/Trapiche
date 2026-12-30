@@ -125,12 +125,15 @@ const signInFirst = () =>
 
 async function identify(request: Request) {
   const userId = (await getSession())?.user.id;
-  const user = userId
-    ? await db.user.findUnique({
-        where: { id: userId },
-        select: { suspendedAt: true },
-      })
-    : null;
+  const [user, limited] = userId
+    ? await Promise.all([
+        db.user.findUnique({
+          where: { id: userId },
+          select: { suspendedAt: true },
+        }),
+        rateLimited(`app:${userId}`, REQUESTS_PER_MINUTE, 60_000),
+      ])
+    : [null, false];
   if (!userId || !user) {
     if (isMultipart(request)) throw signInFirst();
     const ip = clientIp(request.headers);
@@ -146,8 +149,7 @@ async function identify(request: Request) {
   }
   if (user.suspendedAt)
     throw new ApiError(403, "account_suspended", SUSPENDED_MESSAGE);
-  if (await rateLimited(`app:${userId}`, REQUESTS_PER_MINUTE, 60_000))
-    throw tooFast();
+  if (limited) throw tooFast();
   return userId;
 }
 

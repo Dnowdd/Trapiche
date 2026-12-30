@@ -32,23 +32,19 @@ export const iso = (d: Date | null | undefined) => d?.toISOString() ?? null;
 export const partial = (date: Date | null, precision: Precision) =>
   partialToISO(date, precision) || null;
 
-export async function readerAccess(userId: string, viewerId: string) {
-  const user = await db.user.findFirst({
-    where: { id: userId, suspendedAt: null, ...unblocked(viewerId) },
-    select: privacySelect,
-  });
-  if (!user) return null;
-  return profileAccess(user, userId === viewerId, true);
-}
-
 export async function canSee(
   userId: string,
   viewerId: string,
   section?: Section,
 ) {
-  const access = await readerAccess(userId, viewerId);
-  if (!access?.canView) return false;
-  return section ? access.sections[section] : true;
+  if (userId === viewerId) return true;
+  const user = await db.user.findFirst({
+    where: { id: userId, suspendedAt: null, ...unblocked(viewerId) },
+    select: privacySelect,
+  });
+  if (!user) return false;
+  const access = profileAccess(user, false, true);
+  return access.canView && (section ? access.sections[section] : true);
 }
 
 const CATALOG_PER_MINUTE = 40;
