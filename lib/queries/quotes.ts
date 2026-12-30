@@ -2,11 +2,12 @@ import { unblocked } from "../blocks";
 import { db } from "../db";
 import { bookSummarySelect, toCover } from "../books";
 import { dayOf, fmtDay } from "../dates";
+import { photoOf, photoSelect } from "../photos";
 import { editionIds } from "../works";
 import { initialsOf } from "./book";
 
 const quoteInclude = {
-  user: { select: { name: true, handle: true, image: true } },
+  user: { select: { name: true, handle: true, ...photoSelect } },
 } as const;
 
 type QuoteRow = {
@@ -18,7 +19,7 @@ type QuoteRow = {
   hiddenAt: Date | null;
   createdAt: Date;
   userId: string;
-  user: { name: string; handle: string; image: string | null };
+  user: { name: string; handle: string } & Parameters<typeof photoOf>[0];
 };
 
 function shape(q: QuoteRow, viewerId: string | null) {
@@ -31,7 +32,12 @@ function shape(q: QuoteRow, viewerId: string | null) {
     hidden: q.hiddenAt != null,
     when: fmtDay(dayOf(q.createdAt)),
     mine: q.userId === viewerId,
-    user: { ...q.user, initials: initialsOf(q.user.name) },
+    user: {
+      name: q.user.name,
+      handle: q.user.handle,
+      image: photoOf(q.user, viewerId),
+      initials: initialsOf(q.user.name),
+    },
   };
 }
 

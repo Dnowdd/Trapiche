@@ -7,6 +7,7 @@ import {
   updateProfile,
 } from "@/lib/actions/profile";
 import { appUrl } from "@/lib/emails/layout";
+import { photoOf } from "@/lib/photos";
 import { privacySelect } from "@/lib/privacy";
 
 async function me(userId: string) {
@@ -25,6 +26,7 @@ async function me(userId: string) {
       ...privacySelect,
     },
   });
+  const image = photoOf(user, userId);
   const shelf = await db.userBook.groupBy({
     by: ["status"],
     where: { userId, status: { not: null } },
@@ -37,10 +39,11 @@ async function me(userId: string) {
       handle: user.handle,
       bio: user.bio,
       city: user.city,
-      image: user.image?.startsWith("/") ? appUrl(user.image) : user.image,
+      image: image?.startsWith("/") ? appUrl(image) : image,
       createdAt: user.createdAt.toISOString(),
       privacy: {
         profileVisibility: user.profileVisibility,
+        photoVisibility: user.photoVisibility,
         searchIndexing: user.searchIndexing,
         showShelf: user.showShelf,
         showDiary: user.showDiary,
@@ -114,6 +117,9 @@ export const PATCH = apiRoute(
             "MEMBERS",
             "PRIVATE",
           ]) ?? current.profileVisibility,
+        photoVisibility:
+          oneOf(privacy, "photoVisibility", ["PUBLIC", "MEMBERS", "PRIVATE"]) ??
+          current.photoVisibility,
         ...Object.fromEntries(
           FLAGS.map((f) => [f, bool(privacy, f) ?? current[f]]),
         ),

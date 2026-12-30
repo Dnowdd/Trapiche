@@ -21,6 +21,7 @@ model User {
   suspendedAt    DateTime?
 
   profileVisibility ProfileVisibility @default(PUBLIC)
+  photoVisibility   ProfileVisibility @default(PUBLIC)
   searchIndexing    Boolean           @default(true)
   showShelf         Boolean           @default(true)
   showDiary         Boolean           @default(true)
@@ -203,11 +204,24 @@ model Book {
   activities Activity[]
   quotes     Quote[]
   loans      Loan[]
+  homePick   HomePick?
   work       Work?            @relation(fields: [workId], references: [id], onDelete: SetNull)
   addedBy    User?            @relation("AddedBooks", fields: [addedById], references: [id], onDelete: SetNull)
 
   @@index([workId])
   @@index([addedById])
+}
+
+model HomePick {
+  id        String   @id @default(cuid())
+  reviewId  String?  @unique
+  listId    String?  @unique
+  bookId    String?  @unique
+  createdAt DateTime @default(now())
+
+  review Review? @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  list   List?   @relation(fields: [listId], references: [id], onDelete: Cascade)
+  book   Book?   @relation(fields: [bookId], references: [id], onDelete: Cascade)
 }
 
 model SearchMiss {
@@ -328,6 +342,7 @@ model Review {
   activities    Activity[]
   reports       Report[]
   notifications Notification[]
+  homePick      HomePick?
 
   @@unique([userId, bookId])
   @@index([bookId, createdAt])
@@ -378,6 +393,7 @@ model List {
   activities    Activity[]
   notifications Notification[]
   reports       Report[]
+  homePick      HomePick?
 
   @@index([ownerId])
 }

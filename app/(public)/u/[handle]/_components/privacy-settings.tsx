@@ -27,7 +27,7 @@ const OPTIONS = [
   {
     id: "MEMBERS",
     title: "Só quem tem conta",
-    body: "Visitantes sem login veem só seu nome e sua foto.",
+    body: "Visitantes sem login veem só seu nome.",
     icon: (
       <>
         <circle cx="9" cy="8" r="3.5" />
@@ -48,6 +48,19 @@ const OPTIONS = [
     ),
   },
 ] as const;
+
+const PHOTO_OPTIONS = [
+  { id: "PUBLIC", label: "Todos" },
+  { id: "MEMBERS", label: "Só quem tem conta" },
+  { id: "PRIVATE", label: "Só eu" },
+] as const;
+
+const PHOTO_HINT = {
+  PUBLIC:
+    "Sua foto aparece no perfil, nas resenhas, nas citações e nas listas.",
+  MEMBERS: "Visitantes sem login veem suas iniciais no lugar da foto.",
+  PRIVATE: "Os outros leitores veem suas iniciais no lugar da foto.",
+};
 
 const SECTIONS = [
   {
@@ -97,6 +110,7 @@ export default function PrivacySettings({
   const { pending, error, run } = useAction();
   const set = <K extends keyof PrivacyInput>(k: K, v: PrivacyInput[K]) =>
     setValue((prev) => ({ ...prev, [k]: v }));
+  const photo = value.photoVisibility ?? "PUBLIC";
   const closed = value.profileVisibility === "PRIVATE";
 
   const submit = (e: React.FormEvent) => {
@@ -182,6 +196,34 @@ export default function PrivacySettings({
           );
         })}
       </div>
+
+      <h3 id="photo-privacy" className={cn(settingsTitle, "mt-8")}>
+        Quem pode ver sua foto
+      </h3>
+      <div
+        role="radiogroup"
+        aria-labelledby="photo-privacy"
+        className="mt-3 flex flex-wrap gap-2"
+      >
+        {PHOTO_OPTIONS.map((o) => (
+          <label
+            key={o.id}
+            className="relative h-10 inline-flex items-center rounded-full border-[1.5px] border-[rgba(var(--ink-rgb),0.12)] px-4 text-[14px] font-semibold text-(--ink-3) cursor-pointer transition-colors duration-150 hover:bg-[rgba(var(--ink-rgb),0.03)] has-checked:border-(--ink-2) has-checked:bg-(--yellow-soft) has-checked:text-(--ink) has-focus-visible:shadow-[0_0_0_4px_rgba(255,231,103,0.55)]"
+          >
+            <input
+              type="radio"
+              name="photoVisibility"
+              className="absolute inset-0 m-0 size-full cursor-pointer opacity-0"
+              checked={photo === o.id}
+              onChange={() => set("photoVisibility", o.id)}
+            />
+            {o.label}
+          </label>
+        ))}
+      </div>
+      <p className="m-0 mt-2 text-[13px] text-(--ink-4)" aria-live="polite">
+        {PHOTO_HINT[photo]}
+      </p>
 
       <h3 className={cn(settingsTitle, "mt-8")}>
         O que aparece para os outros

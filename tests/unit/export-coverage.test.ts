@@ -54,6 +54,7 @@ const NOT_EXPORTED: Record<string, string> = {
   "Book.curatedAt": "moderation of the catalogue",
   "Book.curatedById": "moderation of the catalogue",
   "Book.syncedAt": "catalogue refresh",
+  "HomePick.createdAt": "what the team chose for the home page",
 };
 
 interface Field {

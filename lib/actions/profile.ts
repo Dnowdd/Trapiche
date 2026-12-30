@@ -8,6 +8,7 @@ import { fail, withUser } from "./result";
 import { imageType } from "../image-type";
 import { HANDLE_RULE, cleanHandle, validHandle } from "../handle-rule";
 import { handleTaken } from "../handles";
+import { uploadedPhoto } from "../photos";
 
 export async function updateProfile(input: {
   name: string;
@@ -83,7 +84,7 @@ export async function uploadAvatar(form: FormData) {
       update: { data: bytes, mimeType },
       select: { updatedAt: true },
     });
-    const image = `/api/avatars/${userId}?v=${avatar.updatedAt.getTime()}`;
+    const image = uploadedPhoto(userId, avatar.updatedAt);
     const { handle } = await db.user.update({
       where: { id: userId },
       data: { image },
@@ -121,14 +122,19 @@ const PRIVACY_FLAGS = [
 
 export type PrivacyInput = {
   profileVisibility: (typeof VISIBILITIES)[number];
+  photoVisibility?: (typeof VISIBILITIES)[number];
 } & Record<(typeof PRIVACY_FLAGS)[number], boolean>;
 
 export async function updatePrivacy(input: PrivacyInput) {
   return withUser(async (userId) => {
     if (!VISIBILITIES.includes(input.profileVisibility))
       fail("Escolha quem pode ver seu perfil.");
+    const { photoVisibility } = input;
+    if (photoVisibility && !VISIBILITIES.includes(photoVisibility))
+      fail("Escolha quem pode ver sua foto.");
     const data: Partial<PrivacyInput> = {
       profileVisibility: input.profileVisibility,
+      photoVisibility,
     };
     for (const flag of PRIVACY_FLAGS) data[flag] = input[flag] === true;
     const { handle } = await db.user.update({

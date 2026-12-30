@@ -10,6 +10,7 @@ import { notify, notifyOnce, unnotify } from "../notifications";
 import { fail, throttle, withUser } from "./result";
 import { getViewerId } from "../session";
 import { fmtAgo } from "../dates";
+import { photoOf, photoSelect } from "../photos";
 import { initialsOf } from "../queries/book";
 import { parseReview, upsertReview, type ReviewInput } from "../reviews";
 import { lockUser } from "../shelf";
@@ -126,7 +127,9 @@ export async function getReviewComments(reviewId: string) {
     where: { reviewId, hiddenAt: null, user: unblocked(viewerId) },
     orderBy: { createdAt: "asc" },
     take: 200,
-    include: { user: { select: { name: true, handle: true, image: true } } },
+    include: {
+      user: { select: { name: true, handle: true, ...photoSelect } },
+    },
   });
   return rows.map((c) => ({
     id: c.id,
@@ -135,7 +138,7 @@ export async function getReviewComments(reviewId: string) {
     user: c.user.name,
     handle: c.user.handle,
     initials: initialsOf(c.user.name),
-    image: c.user.image,
+    image: photoOf(c.user, viewerId),
     date: fmtAgo(c.createdAt),
     canDelete: viewerId === c.userId || viewerId === review.userId,
     mine: viewerId === c.userId,

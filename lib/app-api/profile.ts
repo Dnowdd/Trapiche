@@ -247,6 +247,9 @@ const setPrivacy: Method = async ({ userId, params, act }) => {
       profileVisibility:
         params.oneOf("profileVisibility", ["PUBLIC", "MEMBERS", "PRIVATE"]) ??
         current.profileVisibility,
+      photoVisibility:
+        params.oneOf("photoVisibility", ["PUBLIC", "MEMBERS", "PRIVATE"]) ??
+        current.photoVisibility,
       searchIndexing: params.flag("searchIndexing") ?? current.searchIndexing,
       showShelf: params.flag("showShelf") ?? current.showShelf,
       showDiary: params.flag("showDiary") ?? current.showDiary,

@@ -2,6 +2,7 @@ import type { ProfileVisibility } from "./generated/prisma/client";
 
 export const privacySelect = {
   profileVisibility: true,
+  photoVisibility: true,
   searchIndexing: true,
   showShelf: true,
   showDiary: true,

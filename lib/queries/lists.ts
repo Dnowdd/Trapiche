@@ -4,6 +4,7 @@ import { db } from "../db";
 import { bookSummarySelect, toCover } from "../books";
 import { fmtAgo } from "../dates";
 import { initialsOf } from "./book";
+import { photoOf, photoSelect } from "../photos";
 import { publicListWhere } from "../privacy";
 import type { Prisma } from "../generated/prisma/client";
 
@@ -34,11 +35,11 @@ export const getListPage = cache(async function getListPage(
   const list = await db.list.findFirst({
     where: { id, ...visibleListsWhere(viewerId) },
     include: {
-      owner: { select: { id: true, name: true, handle: true, image: true } },
+      owner: { select: { name: true, handle: true, ...photoSelect } },
       members: {
         orderBy: { createdAt: "asc" },
         include: {
-          user: { select: { id: true, name: true, handle: true, image: true } },
+          user: { select: { name: true, handle: true, ...photoSelect } },
         },
       },
       items: {
@@ -76,7 +77,10 @@ export const getListPage = cache(async function getListPage(
     hidden: list.hiddenAt != null,
     updated: fmtAgo(list.updatedAt),
     owner: {
-      ...list.owner,
+      id: list.owner.id,
+      name: list.owner.name,
+      handle: list.owner.handle,
+      image: photoOf(list.owner, viewerId),
       initials: initialsOf(list.owner.name),
     },
     by: byLine(list.owner, list.members.length, list.ownerId === viewerId),
@@ -86,7 +90,7 @@ export const getListPage = cache(async function getListPage(
       name: m.user.name,
       handle: m.user.handle,
       initials: initialsOf(m.user.name),
-      image: m.user.image,
+      image: photoOf(m.user, viewerId),
       role: m.role,
     })),
     items: list.items.map((i) => ({

@@ -1,6 +1,7 @@
 import { visibleNotices } from "../blocks";
 import { db } from "../db";
 import { fmtAgo } from "../dates";
+import { photoOf, photoSelect } from "../photos";
 import { initialsOf } from "./book";
 
 export async function getNotifications(userId: string, take = 30) {
@@ -10,7 +11,7 @@ export async function getNotifications(userId: string, take = 30) {
       orderBy: { createdAt: "desc" },
       take,
       include: {
-        actor: { select: { name: true, handle: true, image: true } },
+        actor: { select: { name: true, handle: true, ...photoSelect } },
         review: { select: { book: { select: { id: true, title: true } } } },
         list: {
           select: {
@@ -80,7 +81,7 @@ export async function getNotifications(userId: string, take = 30) {
         id: n.id,
         actor,
         initials: system ? "TR" : initialsOf(n.actor.name),
-        image: system ? null : n.actor.image,
+        image: system ? null : photoOf(n.actor, userId),
         text,
         href,
         when: fmtAgo(n.createdAt),

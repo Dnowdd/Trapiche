@@ -4,6 +4,7 @@ import { cleanAuthors, type BookData } from "../books";
 import { categoryLabels } from "../categories";
 import { db } from "../db";
 import type { Prisma } from "../generated/prisma/client";
+import { photoOf } from "../photos";
 import { privacySelect, profileAccess } from "../privacy";
 import type { Book as CoverBook } from "../types/book";
 
@@ -83,7 +84,7 @@ function shapeUser(u: UserRow, viewerId: string, blockedByMe: boolean) {
     id: u.id,
     name: u.name,
     handle: u.handle,
-    image: u.image,
+    image: photoOf(u, viewerId || null),
     bio: access.canView ? u.bio : null,
     city: access.showCity ? u.city : null,
     createdAt: u.createdAt.toISOString(),

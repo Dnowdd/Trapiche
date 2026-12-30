@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { toCover } from "@/lib/books";
 import { bookSummarySelect } from "@/lib/books";
+import { photoOf } from "@/lib/photos";
 import { privacySelect, profileAccess } from "@/lib/privacy";
 import { finishedCount } from "@/lib/queries/stats";
 import {
@@ -87,7 +88,10 @@ export default async function Image({
   });
   if (!user) return ogImage(<Blank />, "reader");
   const access = profileAccess(user, false, false);
-  const avatar = await avatarImage(user, 260);
+  const avatar = await avatarImage(
+    { id: user.id, image: photoOf(user, null) },
+    260,
+  );
   const nameSize = fit(user.name, [
     [14, 76],
     [22, 64],

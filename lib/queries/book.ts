@@ -1,5 +1,6 @@
 import { cachedRanking } from "../api-cache";
 import { unblocked } from "../blocks";
+import { photoOf, photoSelect } from "../photos";
 import { publicListWhere } from "../privacy";
 import { db } from "../db";
 import { fmtDuration, progressOf } from "../progress";
@@ -105,7 +106,7 @@ export async function getReviews(
       take: opts.take,
       skip: opts.skip ?? 0,
       include: {
-        user: { select: { name: true, handle: true, image: true } },
+        user: { select: { name: true, handle: true, ...photoSelect } },
         book: { select: { publisher: true } },
         _count: { select: { likes: true, comments: true } },
         likes: viewerId
@@ -127,7 +128,7 @@ export async function getReviews(
       user: r.user.name,
       handle: r.user.handle,
       initials: initialsOf(r.user.name),
-      image: r.user.image,
+      image: photoOf(r.user, viewerId),
       stars: r.rating,
       date: fmtDay(dayOf(r.createdAt)),
       publishedAt: r.createdAt.toISOString().slice(0, 10),

@@ -21,6 +21,7 @@ import {
   toISODay,
   WEEKDAYS_LONG,
 } from "../dates";
+import { photoOf, photoSelect } from "../photos";
 import { initialsOf } from "./book";
 import { ratingsByWork, workOf } from "./ratings";
 import { finishedCount } from "./stats";
@@ -149,7 +150,7 @@ export async function getProfile(handle: string, viewerId: string | null) {
       handle: user.handle,
       bio: access.canView ? user.bio : null,
       city: access.showCity ? user.city : null,
-      image: user.image,
+      image: photoOf(user, viewerId),
       createdAt: user.createdAt,
       initials: initialsOf(user.name),
       joined: fmtJoined(user.createdAt),
@@ -157,6 +158,7 @@ export async function getProfile(handle: string, viewerId: string | null) {
     privacy: isOwner
       ? {
           profileVisibility: user.profileVisibility,
+          photoVisibility: user.photoVisibility,
           searchIndexing: user.searchIndexing,
           showShelf: user.showShelf,
           showDiary: user.showDiary,
@@ -173,7 +175,10 @@ export async function getProfile(handle: string, viewerId: string | null) {
       : null,
     blocked: isOwner
       ? (await getBlockedUsers(userId)).map((b) => ({
-          ...b.blocked,
+          id: b.blocked.id,
+          name: b.blocked.name,
+          handle: b.blocked.handle,
+          image: photoOf(b.blocked, userId),
           since: `Desde ${fmtDay(dayOf(b.createdAt))}`,
         }))
       : [],
@@ -263,7 +268,7 @@ export async function getBlockedProfile(handle: string, viewerId: string) {
     id: user.id,
     name: user.name,
     handle: user.handle,
-    image: user.image,
+    image: photoOf(user, viewerId),
   };
 }
 
@@ -958,7 +963,7 @@ export async function getReviewsPage(
 export type ReviewsPage = Awaited<ReturnType<typeof getReviewsPage>>;
 
 const listCard = {
-  owner: { select: { name: true, image: true } },
+  owner: { select: { name: true, ...photoSelect } },
   members: { select: { userId: true, pinned: true } },
   items: {
     orderBy: { createdAt: "desc" },
@@ -998,7 +1003,7 @@ export async function getListas(userId: string, viewerId: string | null) {
     following,
     byInitials: initialsOf(l.owner.name),
     byName: l.owner.name,
-    byImage: l.owner.image,
+    byImage: photoOf(l.owner, viewerId),
     by: byLine(l.owner, l.members.length, l.ownerId === userId),
     updated: fmtAgo(l.updatedAt),
     pinned: l.members.find((m) => m.userId === userId)?.pinned ?? false,

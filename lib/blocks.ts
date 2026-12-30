@@ -1,5 +1,6 @@
 import { db } from "./db";
 import type { NotificationKind, Prisma } from "./generated/prisma/client";
+import { photoSelect } from "./photos";
 
 const SYSTEM_NOTICES: NotificationKind[] = [
   "SUPPORT_REPLIED",
@@ -100,7 +101,7 @@ export function getBlockedUsers(blockerId: string) {
     orderBy: [{ createdAt: "desc" }, { blockedId: "asc" }],
     select: {
       createdAt: true,
-      blocked: { select: { id: true, name: true, handle: true, image: true } },
+      blocked: { select: { name: true, handle: true, ...photoSelect } },
     },
   });
 }
