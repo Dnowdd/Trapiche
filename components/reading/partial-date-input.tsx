@@ -2,10 +2,10 @@
 
 import { useId, useState } from "react";
 import { TextInput } from "@/components/shared/form";
+import { MIN_READING_YEAR } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
-const MIN_YEAR = 1500;
-const MAX_YEAR = 2100;
+const MAX_YEAR = 2099;
 
 type Kind = "Y" | "MY" | "DMY";
 
@@ -15,30 +15,51 @@ const MASKS: Record<Kind, string> = {
   DMY: "dd/mm/aaaa",
 };
 
-function yearPrefixOk(p: string) {
-  if (!p) return true;
-  const lo = Number(p.padEnd(4, "0"));
-  const hi = Number(p.padEnd(4, "9"));
-  return hi >= MIN_YEAR && lo <= MAX_YEAR;
+function prefixOk(typed: string, length: number, min: number, max: number) {
+  return (
+    typed.length <= length &&
+    Number(typed.padEnd(length, "9")) >= min &&
+    Number(typed.padEnd(length, "0")) <= max
+  );
 }
 
-function monthPrefixOk(p: string) {
-  if (p.length < 2) return p === "" || p === "0" || p === "1";
-  const m = Number(p);
-  return m >= 1 && m <= 12;
-}
+const dayOk = (d: string) => prefixOk(d, 2, 1, 31);
+const monthOk = (m: string) => prefixOk(m, 2, 1, 12);
+const yearOk = (y: string) => prefixOk(y, 4, MIN_READING_YEAR, MAX_YEAR);
+
+const FITS: Record<Kind, (digits: string) => boolean> = {
+  Y: yearOk,
+  MY: (n) => monthOk(n.slice(0, 2)) && yearOk(n.slice(2)),
+  DMY: (n) =>
+    dayOk(n.slice(0, 2)) && monthOk(n.slice(2, 4)) && yearOk(n.slice(4)),
+};
+
+const fits = (digits: string) =>
+  Object.values(FITS).some((accepts) => accepts(digits));
 
 function kindOf(digits: string): Kind {
-  const n = digits.length;
-  if (n >= 3 && n <= 4 && yearPrefixOk(digits)) return "Y";
-  if (
-    n >= 5 &&
-    n <= 6 &&
-    monthPrefixOk(digits.slice(0, 2)) &&
-    yearPrefixOk(digits.slice(2))
-  )
-    return "MY";
-  return "DMY";
+  if (digits.length < 3) return "DMY";
+  return (["Y", "DMY", "MY"] as const).find((k) => FITS[k](digits)) ?? "DMY";
+}
+
+function whyNot(digits: string) {
+  if (!dayOk(digits.slice(0, 2))) return "O dia vai de 1 a 31.";
+  if (!monthOk(digits.slice(2, 4))) return "O mês vai de 1 a 12.";
+  return `O ano começa em ${MIN_READING_YEAR}.`;
+}
+
+export function typeDate(typed: string, digits: string) {
+  const erasing = typed.length < maskDigits(digits).length;
+  const next = typed
+    .replace(/(?<!\d)(\d)(?=\/)/g, "0$1")
+    .replace(/\D/g, "")
+    .slice(0, 8);
+  if (erasing || fits(next)) return { digits: next, refused: "" };
+  const padded = `${next.slice(0, -1)}0${next.slice(-1)}`;
+  if ((next.length === 1 || next.length === 3) && fits(padded))
+    return { digits: padded, refused: "" };
+  if (!fits(digits)) return { digits: next, refused: "" };
+  return { digits, refused: whyNot(next) };
 }
 
 function format(digits: string, kind: Kind) {
@@ -67,7 +88,7 @@ export function valueFromDigits(digits: string): string | null {
     const d = +digits.slice(0, 2);
     const m = +digits.slice(2, 4);
     const y = +digits.slice(4);
-    if (y < MIN_YEAR || y > MAX_YEAR || !validDay(y, m, d)) return null;
+    if (y < MIN_READING_YEAR || y > MAX_YEAR || !validDay(y, m, d)) return null;
     return `${digits.slice(4)}-${digits.slice(2, 4)}-${digits.slice(0, 2)}`;
   }
   return null;
@@ -96,6 +117,7 @@ export default function PartialDateInput({
   const id = useId();
   const [digits, setDigits] = useState(value ? digitsFromValue(value) : "");
   const [blurred, setBlurred] = useState(false);
+  const [refused, setRefused] = useState("");
 
   const kind = kindOf(digits);
   const text = format(digits, kind);
@@ -108,6 +130,7 @@ export default function PartialDateInput({
   const invalid = value === null && (blurred || complete);
 
   const set = (next: string) => {
+    setRefused("");
     setDigits(next);
     onChange(valueFromDigits(next));
   };
@@ -116,7 +139,7 @@ export default function PartialDateInput({
     ? "Data incompleta ou inválida. Ex.: 2021, 03/2021 ou 12/03/2021."
     : future
       ? "Essa data está no futuro."
-      : "";
+      : refused;
 
   return (
     <div className="mb-4 min-w-0">
@@ -151,9 +174,14 @@ export default function PartialDateInput({
           )}
           onChange={(e) => {
             setBlurred(false);
-            set(e.target.value.replace(/\D/g, "").slice(0, 8));
+            const next = typeDate(e.target.value, digits);
+            if (next.refused) setRefused(next.refused);
+            else set(next.digits);
           }}
-          onBlur={() => setBlurred(true)}
+          onBlur={() => {
+            setBlurred(true);
+            setRefused("");
+          }}
         />
         {ghost && (
           <span
@@ -167,6 +195,7 @@ export default function PartialDateInput({
       </div>
       <div
         id={`${id}-hint`}
+        aria-live="polite"
         className={cn(
           "mt-1.5 text-[12px] leading-normal",
           invalid || future ? "text-(--danger)" : "text-(--ink-4)",
