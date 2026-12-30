@@ -210,6 +210,24 @@ describe("format and edition", () => {
     expect((await testDb.loan.findFirstOrThrow()).bookId).toBe("book-2");
   });
 
+  it("keeps the rating until the last edition leaves the shelf", async () => {
+    await testDb.work.create({
+      data: { id: "work-1", key: "obra", title: "Obra" },
+    });
+    await testDb.book.update({
+      where: { id: BOOK },
+      data: { workId: "work-1" },
+    });
+    await addBook("book-2", { workId: "work-1" });
+    await finishBook(BOOK, { review: { rating: 4 } });
+    await setShelfStatus("book-2", "WANT");
+
+    await setShelfStatus(BOOK, null);
+    expect(await testDb.review.count()).toBe(1);
+    await setShelfStatus("book-2", null);
+    expect(await testDb.review.count()).toBe(0);
+  });
+
   it("keeps the page the reader confirms, within the new edition", async () => {
     await testDb.work.create({
       data: { id: "work-1", key: "obra", title: "Obra" },

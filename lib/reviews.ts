@@ -62,3 +62,22 @@ export async function upsertReview(
   }
   return review.id;
 }
+
+export async function dropBareRating(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  editionIds: string[],
+) {
+  const bookId = { in: editionIds };
+  const shelved = await tx.userBook.count({
+    where: { userId, bookId, status: { not: null } },
+  });
+  if (shelved) return [];
+  const bare = await tx.review.findMany({
+    where: { userId, bookId, OR: [{ text: null }, { text: "" }] },
+    select: { id: true },
+  });
+  const ids = bare.map((r) => r.id);
+  await tx.review.deleteMany({ where: { id: { in: ids } } });
+  return ids;
+}

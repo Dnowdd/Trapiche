@@ -77,6 +77,19 @@ function iconButtonState(active: boolean) {
     : "bg-(--cream-card) border-[rgba(var(--ink-rgb),0.14)] text-(--ink-3) hover:text-(--ink) hover:bg-(--yellow-soft)";
 }
 
+function removeWarning({
+  review,
+  otherEditions,
+}: NonNullable<BookPageData["viewer"]>) {
+  if (!review)
+    return "Remover da estante? As datas e o histórico de leitura deste livro serão apagados.";
+  if (review.text)
+    return "Remover da estante? As datas e o histórico de leitura deste livro serão apagados. Sua resenha continua.";
+  if (otherEditions.length)
+    return "Remover da estante? As datas e o histórico de leitura deste livro serão apagados. Sua nota continua, porque outra edição está na sua estante.";
+  return "Remover da estante? As datas, o histórico de leitura e a sua nota deste livro serão apagados.";
+}
+
 interface BookHeroProps {
   data: BookPageData;
   today: string;
@@ -119,13 +132,7 @@ export default function BookHero({
 
   const chooseStatus = (s: Status | null) => {
     if (!viewer) return router.push(loginHref());
-    if (
-      s === null &&
-      !window.confirm(
-        "Remover da estante? As datas e o histórico de leitura deste livro serão apagados. Sua resenha continua.",
-      )
-    )
-      return;
+    if (s === null && !window.confirm(removeWarning(viewer))) return;
     if (s === "READ") return setModal("finish");
     if (s === "ABANDONED") return setModal("abandon");
     if ((s === "READING" || s === "REREADING") && !viewer.reading)

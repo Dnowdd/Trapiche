@@ -41,9 +41,16 @@ export default function MyReadings({
 
   const remove = (r: Reading) => {
     const last = finished === 1 && r.status === "FINISHED";
-    const warning = last
-      ? "Apagar essa leitura? Era a única concluída, então o livro sai de “Lido”."
-      : "Apagar essa leitura?";
+    const losesRating =
+      v.status === "READ" &&
+      v.review != null &&
+      !v.review.text &&
+      v.otherEditions.length === 0;
+    const warning = !last
+      ? "Apagar essa leitura?"
+      : losesRating
+        ? "Apagar essa leitura? Era a única concluída, então o livro sai de “Lido” e a sua nota é apagada."
+        : "Apagar essa leitura? Era a única concluída, então o livro sai de “Lido”.";
     if (!window.confirm(warning)) return;
     run(
       () => deleteReading(r.id),

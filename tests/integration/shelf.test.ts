@@ -77,6 +77,42 @@ describe("shelf status", () => {
     expect(entry.status).toBeNull();
   });
 
+  it("removing from the shelf drops a rating without text", async () => {
+    await finishBook(BOOK, { review: { rating: 4 } });
+    await setShelfStatus(BOOK, null);
+
+    expect(await testDb.review.count()).toBe(0);
+    expect(await kinds()).toEqual([]);
+  });
+
+  it("keeps the rating when the book only changes status", async () => {
+    await finishBook(BOOK, { review: { rating: 4 } });
+    await setShelfStatus(BOOK, "WANT");
+    expect(await testDb.review.count()).toBe(1);
+  });
+
+  it("keeps other readers' ratings when one removes the book", async () => {
+    await testDb.user.create({
+      data: {
+        id: "other",
+        name: "Outra",
+        email: "outra@example.com",
+        handle: "outra",
+        emailVerified: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    });
+    await testDb.review.create({
+      data: { userId: "other", bookId: BOOK, rating: 2 },
+    });
+    await finishBook(BOOK, { review: { rating: 4 } });
+    await setShelfStatus(BOOK, null);
+    expect((await testDb.review.findMany()).map((r) => r.userId)).toEqual([
+      "other",
+    ]);
+  });
+
   it("does not count a re-added book as a reread", async () => {
     await finishBook(BOOK, {});
     await setShelfStatus(BOOK, null);
@@ -240,6 +276,16 @@ describe("reading history", () => {
     await deleteReading(r.id);
     expect(await readings()).toHaveLength(0);
     expect(await status()).toBeNull();
+  });
+
+  it("deleting the only finished reading drops the rating but not a written review", async () => {
+    await finishBook(BOOK, { review: { rating: 4 } });
+    await deleteReading((await readings())[0].id);
+    expect(await testDb.review.count()).toBe(0);
+
+    await finishBook(BOOK, { review: { rating: 4, text: "Lindo" } });
+    await deleteReading((await readings())[0].id);
+    expect(await testDb.review.count()).toBe(1);
   });
 
   it("removes the feed entry of a deleted reading and keeps the others", async () => {

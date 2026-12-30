@@ -16,7 +16,12 @@ import {
 import { editionsOf } from "../queries/book";
 import { getShelfPage } from "../queries/profile";
 import { fail, throttle, withUser } from "./result";
-import { parseReview, upsertReview, type ReviewInput } from "../reviews";
+import {
+  dropBareRating,
+  parseReview,
+  upsertReview,
+  type ReviewInput,
+} from "../reviews";
 import {
   fractionOf,
   pageFromFraction,
@@ -179,9 +184,11 @@ export async function setShelfStatus(
     const pageCount =
       status === null ? null : (await ensureBook(bookId)).pageCount;
     const start = parsePartial(input.startedAt, "a data de início");
-    await db.$transaction(async (tx) => {
+    const ids = status === null ? await editionIds(bookId) : [];
+    const dropped = await db.$transaction(async (tx) => {
+      if (status === null) await lockUser(tx, userId);
       let entry = await shelfEntry(tx, userId, bookId);
-      if (entry.status === status) return;
+      if (entry.status === status) return [];
 
       if (status === null) {
         await tx.reading.deleteMany({ where: { userId, bookId } });
@@ -198,7 +205,7 @@ export async function setShelfStatus(
             wantsToReturn: true,
           },
         });
-        return;
+        return dropBareRating(tx, userId, ids);
       }
 
       if (status !== "REREADING")
@@ -216,7 +223,7 @@ export async function setShelfStatus(
           kind: "ADDED_TO_SHELF",
           text: "Quero ler",
         });
-        return;
+        return [];
       }
 
       const active = await activeReading(tx, userId, bookId);
@@ -249,7 +256,9 @@ export async function setShelfStatus(
           abandonReason: null,
         },
       });
+      return [];
     });
+    dropped.forEach(expireReview);
     await expireBooks([bookId]);
     revalidate();
   });
@@ -749,7 +758,13 @@ export async function updateReading(
 
 export async function deleteReading(readingId: string) {
   return withUser(async (userId) => {
-    const bookId = await db.$transaction(async (tx) => {
+    const target = await db.reading.findUnique({
+      where: { id: readingId },
+      select: { bookId: true },
+    });
+    const ids = target ? await editionIds(target.bookId) : [];
+    const { bookId, dropped } = await db.$transaction(async (tx) => {
+      await lockUser(tx, userId);
       const reading = await ownReading(tx, userId, readingId);
       const { bookId } = reading;
       const entry = await shelfEntry(tx, userId, bookId);
@@ -759,19 +774,22 @@ export async function deleteReading(readingId: string) {
       await dropUnlinkedActivity(tx, userId, bookId, "STARTED");
       await renumber(tx, userId, bookId);
       const done = await finishedCount(tx, userId, bookId);
-      if (done > 0) return bookId;
-      if (entry.status === "READ")
+      if (done > 0) return { bookId, dropped: [] };
+      if (entry.status === "READ") {
         await tx.userBook.update({
           where: { id: entry.id },
           data: { status: null, statusChangedAt: new Date(), currentPage: 0 },
         });
-      else if (entry.status === "REREADING")
+        return { bookId, dropped: await dropBareRating(tx, userId, ids) };
+      }
+      if (entry.status === "REREADING")
         await tx.userBook.update({
           where: { id: entry.id },
           data: { status: "READING" },
         });
-      return bookId;
+      return { bookId, dropped: [] };
     });
+    dropped.forEach(expireReview);
     await expireBooks([bookId]);
     revalidate();
   });

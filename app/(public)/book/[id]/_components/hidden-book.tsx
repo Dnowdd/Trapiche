@@ -19,7 +19,7 @@ export default function HiddenBook({ book }: { book: HiddenBookData }) {
     const sure = await confirm({
       title: "Remover da estante?",
       description:
-        "As datas e o histórico de leitura deste livro serão apagados. Sua resenha continua.",
+        "As datas, o histórico de leitura e a nota deste livro serão apagados. Se você escreveu uma resenha, ela continua com a nota.",
       confirmLabel: "Remover da estante",
     });
     if (!sure) return;
