@@ -1,5 +1,7 @@
+import { cacheLife } from "next/cache";
 import { cachedRanking } from "../api-cache";
 import { unblocked } from "../blocks";
+import { HOME_TAG, tagWith } from "../cache-tags";
 import { db } from "../db";
 import { bookSummarySelect, toCover } from "../books";
 import { dayOf, fmtDay } from "../dates";
@@ -99,6 +101,13 @@ export async function getHomeBooks(limit = HOME_POPULAR) {
     curated: true,
     items: inOrder(rows, picks).map((r) => ({ book: toCover(r), readers: 0 })),
   };
+}
+
+export async function getCachedHomeBooks() {
+  "use cache";
+  cacheLife("hours");
+  tagWith([HOME_TAG]);
+  return getHomeBooks();
 }
 
 export async function getHomeLists(

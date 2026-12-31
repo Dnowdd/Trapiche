@@ -1,21 +1,16 @@
-import { cacheLife } from "next/cache";
 import Link from "next/link";
 import BookCover from "@/components/shared/book-cover";
-import { getHomeBooks } from "@/lib/queries/home";
-import { HOME_TAG, tagWith } from "@/lib/cache-tags";
+import { getCachedHomeBooks } from "@/lib/queries/home";
 
 const Popular = async () => {
-  "use cache";
-  cacheLife("hours");
-  tagWith([HOME_TAG]);
-  const { curated, items } = await getHomeBooks();
+  const { curated, items } = await getCachedHomeBooks();
   if (items.length === 0) return null;
 
   const [eyebrow, heading] = curated
     ? ["Escolhidos pela equipe", "Livros pra descobrir"]
     : items.some((i) => i.readers > 0)
       ? ["Nas estantes", "Livros populares no Trapiche"]
-      : ["Pra começar", "Clássicos pra descobrir"];
+      : ["Pra começar", "Livros brasileiros pra descobrir"];
 
   return (
     <section

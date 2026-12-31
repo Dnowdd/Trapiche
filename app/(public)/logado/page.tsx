@@ -8,6 +8,7 @@ import Landing, { shell } from "../_components/landing";
 import Lists, { ReaderLists } from "../_components/lists";
 import Popular from "../_components/popular";
 import Reviews, { ReaderReviews } from "../_components/reviews";
+import ThemeShelves from "../_components/theme-shelves";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -24,6 +25,7 @@ export default async function Home() {
       <div className="flex flex-col gap-16 md:gap-20 mt-12 md:mt-16">
         <ForYou userId={userId} />
         <Popular />
+        <ThemeShelves userId={userId} />
         {blocks ? <ReaderLists viewerId={userId} /> : <Lists members />}
         {blocks ? <ReaderReviews viewerId={userId} /> : <Reviews members />}
       </div>

@@ -1,11 +1,9 @@
 import Link from "next/link";
 import BookCover from "@/components/shared/book-cover";
-import { getRecommendations } from "@/lib/queries/recommendations";
+import { getForYou } from "@/lib/queries/home-shelves";
 
 export default async function ForYou({ userId }: { userId: string }) {
-  const items = await getRecommendations(userId, 8, {
-    fallback: false,
-  }).catch(() => []);
+  const items = await getForYou(userId);
   if (items.length === 0) return null;
 
   return (
