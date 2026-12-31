@@ -16,6 +16,7 @@ const BATCH_SIZE = 100;
 const BATCH_WAIT_MS = 40;
 const SEARCH_RESERVE = { rate: 15, daily: 1000 };
 const PAGE_RESERVE = { rate: 15, daily: 2000 };
+const TYPING_RESERVE = { rate: 25, daily: 2500 };
 const FEWEST_PAGES = 5;
 const SHORTEST_SYNOPSIS = 40;
 const SHARP_COVER_BYTES = 12_000;
@@ -32,6 +33,7 @@ interface IsbndbRecord {
   pages?: number;
   image?: string;
   synopsis?: string;
+  binding?: string;
 }
 
 export const isIsbndbCover = (url?: string | null) =>
@@ -149,6 +151,14 @@ const SMALL_WORDS = new Set(
 );
 const CLASSROOM_COPY =
   /\bpnld\b|(?:material|livro|manual) do professor|material (?:de apoio|digital|di$)/i;
+const SHOP_NOTE =
+  /\s*[([][^)\]]*(?:autografad|brinde|pr[eé]-?venda|p[oô]ster|\bleia (?:sp|paran))[^)\]]*[)\]]|\s*\+ marcador\b.*$|\s+-\s+governo$/gi;
+const ARTICLE_LAST = /^([^,]+), (os?|as?|uma?)$/i;
+const BUNDLE = /\b(?:kit|combo)\b/i;
+const DIGEST =
+  /^\W*s[uú]mula\b|\bresumo (?:liter|estend|pormen|e an[aá]l|d[aeo]\b)|\(an[aá]lise do livro\)|\broteiro de leitura\b/i;
+const USED_BOOK_SHOP = /^fisicalbook$/i;
+const NOT_A_BOOK = /^(?:video|merchandise|kit)$/i;
 const NO_AUTHOR = /^[\W_]*$|^v[aá]rios|autor(?:es)? desconhecido/i;
 
 function repaired(text: string) {
@@ -204,7 +214,13 @@ const authorsOf = (record: IsbndbRecord) =>
     .filter((a) => a && !NO_AUTHOR.test(a) && !PLACEHOLDER_AUTHOR.test(a));
 
 const titleOf = (record: IsbndbRecord) =>
-  clean(record.title?.replace(EDITION_NOTE, ""));
+  clean(
+    record.title
+      ?.replace(EDITION_NOTE, "")
+      .replace(SHOP_NOTE, "")
+      .trim()
+      .replace(ARTICLE_LAST, "$2 $1"),
+  );
 
 function splitEdition(title: string) {
   const [, main, edition] = NAMED_EDITION.exec(title) ?? [];
@@ -293,7 +309,21 @@ function answers(query: string) {
   };
 }
 
+function isWorthShowing(query: string) {
+  const unwanted = [CLASSROOM_COPY, BUNDLE, DIGEST].filter(
+    (kind) => !kind.test(query),
+  );
+  return (record: IsbndbRecord) =>
+    isUsable(record) &&
+    !USED_BOOK_SHOP.test(record.publisher?.trim() ?? "") &&
+    !NOT_A_BOOK.test(record.binding ?? "") &&
+    !unwanted.some((kind) => kind.test(record.title!));
+}
+
 export const canSearchIsbndb = () => isbndbEnabled() && hasQuota(reserve());
+
+export const canTypeOnIsbndb = () =>
+  canSearchIsbndb() && hasQuota(TYPING_RESERVE);
 
 export async function searchIsbndb(query: string, limit = 20) {
   if (!canSearchIsbndb()) return [];
@@ -318,9 +348,6 @@ export async function searchIsbndb(query: string, limit = 20) {
   );
   const relevant = answers(query);
   return Promise.all(
-    books
-      .filter(relevant)
-      .filter((b) => isUsable(b) && !CLASSROOM_COPY.test(b.title!))
-      .map(toVolume),
+    books.filter(relevant).filter(isWorthShowing(query)).map(toVolume),
   );
 }

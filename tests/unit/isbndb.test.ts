@@ -217,21 +217,104 @@ describe("search with ISBNdb", () => {
     expect(calls("googleapis")).toHaveLength(0);
   });
 
-  it("is skipped while typing when Open Library already has the book", async () => {
+  const inOpenLibrary = {
+    key: "/works/OL1W",
+    title: "Duna",
+    author_name: ["Frank Herbert"],
+    editions: { docs: [{ key: "/books/OL1M", title: "Duna", isbn: [DUNA] }] },
+  };
+  const quotaLeft = async (daily: number) => {
+    books = [record(TORTO)];
+    bulk = () => ({
+      body: { data: books },
+      quota: `"rate";r=50;t=0, "daily";r=${daily};t=100`,
+    });
+    await isbndb.findIsbndbBook(TORTO);
+  };
+
+  it("does not wait for a slow Open Library once it has the title", async () => {
+    vi.useFakeTimers();
+    try {
+      const answer = fetchMock.getMockImplementation()!;
+      fetchMock.mockImplementation((url, init) =>
+        String(url).includes("openlibrary.org")
+          ? new Promise(() => {})
+          : answer(url, init),
+      );
+      found = () => duna(DUNA, REAL);
+      let works: unknown[] | undefined;
+      void search.smartSearch("duna").then((r) => (works = r.works));
+      await vi.advanceTimersByTimeAsync(600);
+      expect(works).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(200);
+      expect(works).toHaveLength(1);
+
+      let byAuthor: unknown[] | undefined;
+      void search
+        .smartSearch("frank herbert")
+        .then((r) => (byAuthor = r.works));
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(byAuthor).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(600);
+      expect(byAuthor).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("goes back to second place while typing when the day is running out", async () => {
+    await quotaLeft(2000);
+    openLibrary = [inOpenLibrary];
+    await search.smartSearch("duna");
+    expect(calls("/books/duna")).toHaveLength(0);
+    await search.smartSearch("duna", 10, { thorough: true });
+    expect(calls("/books/duna")).toHaveLength(2);
+  });
+
+  it("is not asked for the first letters of a title", async () => {
     openLibrary = [
       {
-        key: "/works/OL1W",
-        title: "Duna",
-        author_name: ["Frank Herbert"],
-        editions: {
-          docs: [{ key: "/books/OL1M", title: "Duna", isbn: [DUNA] }],
-        },
+        ...inOpenLibrary,
+        title: "It",
+        editions: { docs: [{ key: "/books/OL2M", title: "It", cover_i: 1 }] },
       },
     ];
-    await search.smartSearch("duna");
+    await search.smartSearch("it");
     expect(calls("api2.isbndb.com")).toHaveLength(0);
-    await search.smartSearch("duna", 10, { thorough: true });
-    expect(calls("api2.isbndb.com")).toHaveLength(2);
+  });
+
+  it("leaves out bundles, digests and used book listings", async () => {
+    const listed = [
+      record("9788535914849", { title: "Kit Duna 6 volumes" }),
+      record("9788532530783", {
+        title: "Resumo literário e comentado de Duna",
+      }),
+      record("9786559210572", { publisher: "FisicalBook" }),
+      record("9786555320268", { title: "Duna em vídeo", binding: "Video" }),
+      record(DUNA, { title: "DUNA (PRÉ-VENDA COM BRINDE)" }),
+    ];
+    found = (language) => ({
+      body: { books: language === "pt" ? listed : [] },
+    });
+    const ids = async (query: string) =>
+      (await isbndb.searchIsbndb(query)).map((v) => v.id);
+    expect(await ids("duna")).toEqual([`IDB${DUNA}`]);
+    expect(await ids("kit duna")).toEqual(["IDB9788535914849"]);
+  });
+
+  it("cleans the notes a shop left in the title", async () => {
+    const titled = async (title: string) => {
+      books = [record(DUNA, { title })];
+      vi.resetModules();
+      const fresh: Isbndb = await import("@/lib/isbndb");
+      return (await fresh.findIsbndbBook(DUNA))?.volumeInfo.title;
+    };
+    expect(await titled("VILAREJO, O (AUTOGRAFADO)")).toBe("O Vilarejo");
+    expect(await titled("Conectadas + marcador")).toBe("Conectadas");
+    expect(await titled("Sapiens - GOVERNO")).toBe("Sapiens");
+    expect(await titled("Marcelo, Marmelo, Martelo")).toBe(
+      "Marcelo, Marmelo, Martelo",
+    );
   });
 
   it("finds a title typed with its author and leaves out classroom copies", async () => {

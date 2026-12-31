@@ -10,7 +10,12 @@ import { cachedJson, GOOGLE_TTL } from "./api-cache";
 import { findCblBook } from "./cbl";
 import { sharpCover } from "./cover-url";
 import { OutOfReach } from "./reach";
-import { canSearchIsbndb, findIsbndbBook, searchIsbndb } from "./isbndb";
+import {
+  canSearchIsbndb,
+  canTypeOnIsbndb,
+  findIsbndbBook,
+  searchIsbndb,
+} from "./isbndb";
 import {
   searchOpenLibrary,
   searchOpenLibraryAuthors,
@@ -21,6 +26,7 @@ import {
 import {
   authorSurname,
   groupWorks,
+  normalize,
   queryMatch,
   sameWork,
   sortEditions,
@@ -114,6 +120,8 @@ export interface SearchAuthor {
 const SEARCH_TIMEOUT_MS = 4000;
 const SHORT_TIMEOUT_MS = 2500;
 const LAST_RESORT_TIMEOUT_MS = 8000;
+const GRACE_MS = 700;
+const SHORTEST_TYPED = 4;
 const GOOGLE_RESULTS = 3;
 const ENOUGH_RESULTS = 3;
 
@@ -169,6 +177,24 @@ function putAuthorFirst(works: Work[], byAuthor: GoogleBooksVolume[]) {
     ? { works: [...own, ...others], isAuthor: true }
     : { works, isAuthor: false };
 }
+
+const settled = <T>(search: Promise<Attempt<T>>, patience: number) =>
+  attempt(
+    search.then(({ items, failed }) =>
+      failed ? Promise.reject(new Error("Open Library failed")) : items,
+    ),
+    patience,
+  );
+
+// An author's name is left out: only Open Library knows which of their books matter most.
+const namesTitle = (volumes: GoogleBooksVolume[], query: string) =>
+  volumes.some(
+    (v) =>
+      queryMatch(v, query) >= 4 &&
+      !v.volumeInfo.authors?.some((a) =>
+        normalize(a).includes(normalize(query)),
+      ),
+  );
 
 const only = (book: Promise<GoogleBooksVolume | null>) =>
   book.then((v) => (v ? [v] : []));
@@ -228,30 +254,34 @@ export async function smartSearch(
   const q = query.trim().replace(/\s+/g, " ").toLowerCase();
   const isbn = asIsbn(q);
   if (isbn) return searchByIsbn(isbn);
-  // Open Library often takes seconds; there is no need to wait that long while ISBNdb can answer.
   const paid = canSearchIsbndb();
-  const patience = paid ? SHORT_TIMEOUT_MS : SEARCH_TIMEOUT_MS;
   const slowly = attempt(searchOpenLibraryPt(q, 20), LAST_RESORT_TIMEOUT_MS);
+  const authorSearch = attempt(searchOpenLibraryAuthors(q));
+  const authorBooks = authorSearch.then(({ items: [author] }) =>
+    author
+      ? attempt(searchOpenLibraryByAuthor(author))
+      : { items: [], failed: false },
+  );
   const fromIsbndb = () => attempt(searchIsbndb(q));
-  const authorSearch = attempt(searchOpenLibraryAuthors(q), patience);
-  const [quickly, authors, byAuthor, alongside] = await Promise.all([
-    attempt(
-      slowly.then(({ items, failed }) =>
-        failed ? Promise.reject(new Error("Open Library failed")) : items,
-      ),
-      patience,
-    ),
-    authorSearch,
-    authorSearch.then(({ items: [author] }) =>
-      author ? attempt(searchOpenLibraryByAuthor(author), patience) : null,
-    ),
-    thorough ? fromIsbndb() : null,
+  const leads = thorough
+    ? paid
+    : q.length >= SHORTEST_TYPED && canTypeOnIsbndb();
+  const alongside = leads ? await fromIsbndb() : null;
+  const patience = !paid
+    ? SEARCH_TIMEOUT_MS
+    : namesTitle(alongside?.items ?? [], q)
+      ? GRACE_MS
+      : SHORT_TIMEOUT_MS;
+  const [quickly, authors, byAuthor] = await Promise.all([
+    settled(slowly, patience),
+    settled(authorSearch, patience),
+    settled(authorBooks, patience),
   ]);
   let openLibrary = quickly;
   const rank = (isbndb: GoogleBooksVolume[]) => {
     const { works, isAuthor } = putAuthorFirst(
       groupWorks([...openLibrary.items, ...isbndb], q),
-      byAuthor?.items ?? [],
+      byAuthor.items,
     );
     const match = Math.max(0, ...works.map((w) => queryMatch(w.main, q)));
     return {
