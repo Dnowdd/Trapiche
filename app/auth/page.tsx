@@ -22,7 +22,7 @@ async function Auth({ searchParams }: { searchParams: SearchParams }) {
   const { token, next } = await searchParams;
   if (!token && (await getSession())) redirect(safeNext(next) ?? "/");
 
-  const books = shuffle(await getFeaturedBooks());
+  const books = shuffle(await getFeaturedBooks(60)).slice(0, 24);
   return <AuthContent books={books} googleEnabled={googleEnabled} />;
 }
 

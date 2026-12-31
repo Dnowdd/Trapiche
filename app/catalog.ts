@@ -1,20 +1,13 @@
 import catalogData from "@/lib/data/books.json";
+import { isbndbRetiredAt } from "@/lib/isbndb";
 import type { Book, CatalogBook } from "@/lib/types/book";
 
-/**
- * Catálogo local de destaques da home (hero, login e reserva dos populares).
- *
- * Os dados vêm de lib/data/books.json, gerado por `npm run books`
- * (scripts/build-books.mjs) a partir da lista em scripts/data/book-list.mjs.
- * Para adicionar livros: edite a lista e rode o script de novo — ele só busca
- * na API do Google o que ainda não estiver em cache.
- */
-const CATALOG = (catalogData.books ?? []) as unknown as CatalogBook[];
-
-export const catalogMeta = {
-  generatedAt: catalogData.generatedAt,
-  total: catalogData.total,
+const { generatedAt, books } = catalogData as unknown as {
+  generatedAt: string;
+  books: CatalogBook[];
 };
+
+export const catalogMeta = { generatedAt };
 
 function norm(value: string): string {
   return value
@@ -50,39 +43,28 @@ function spreadByAuthor(books: CatalogBook[]): CatalogBook[] {
   return out;
 }
 
-const WITH_COVER = CATALOG.filter((b) => Boolean(b.coverUrl));
-const FEATURED = spreadByAuthor(WITH_COVER);
+// ISBNdb lets its covers be shown only while the subscription lasts.
+const shown = (list: CatalogBook[]) =>
+  isbndbRetiredAt()
+    ? list.map((book) => ({ ...book, coverUrl: undefined }))
+    : list;
 
-// ---------- acesso ao catálogo ----------
+const FEATURED = spreadByAuthor(books);
 
 export function getCatalog(): CatalogBook[] {
-  return CATALOG;
-}
-
-export function getBookById(id: string): CatalogBook | undefined {
-  return CATALOG.find((b) => b.id === id || b.slug === id);
-}
-
-export function getBooksByAuthor(author: string, limit = 12): CatalogBook[] {
-  const needle = norm(author);
-  return CATALOG.filter((b) => norm(b.author).includes(needle)).slice(0, limit);
-}
-
-export function getAuthors(): string[] {
-  return [...new Set(CATALOG.map((b) => b.author))].sort((a, b) =>
-    a.localeCompare(b, "pt-BR"),
-  );
+  return shown(books);
 }
 
 export function searchCatalog(query: string, limit = 10): CatalogBook[] {
   const needle = norm(query);
   if (needle.length < 2) return [];
-  return CATALOG.filter(
-    (b) => norm(b.title).includes(needle) || norm(b.author).includes(needle),
-  ).slice(0, limit);
+  return getCatalog()
+    .filter(
+      (b) => norm(b.title).includes(needle) || norm(b.author).includes(needle),
+    )
+    .slice(0, limit);
 }
 
-/** Destaques da home — variados por autor, sempre com capa. */
 export async function getFeaturedBooks(maxResults = 24): Promise<Book[]> {
-  return FEATURED.slice(0, maxResults);
+  return shown(FEATURED.slice(0, maxResults));
 }

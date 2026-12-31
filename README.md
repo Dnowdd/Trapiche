@@ -24,7 +24,7 @@ Abra [http://localhost:3000](http://localhost:3000).
 | `BETTER_AUTH_SECRET`           | Segredo do Better Auth (assina os cookies de sessão).                                         |
 | `BETTER_AUTH_URL`              | URL base do servidor de auth (ex.: `http://localhost:3000`).                                  |
 | `NEXT_PUBLIC_APP_URL`          | URL pública da app, usada pelo client de auth.                                                |
-| `GOOGLE_BOOKS_API_KEY`         | Busca e página de livro, e o script `npm run books`.                                          |
+| `GOOGLE_BOOKS_API_KEY`         | Busca e página de livro, como último recurso.                                                 |
 | `ISBN_DB_API_KEY`              | ISBNdb, a fonte principal de livros. Sem ela, a busca usa as outras fontes.                   |
 | `ISBNDB_RETIRED_AT`            | Só ao cancelar o ISBNdb: dia em que o plano acaba. O cron troca os dados por fontes abertas.  |
 | `RESEND_API_KEY`               | Envio dos e-mails de verificação e de recuperação de senha.                                   |

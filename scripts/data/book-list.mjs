@@ -1,269 +1,436 @@
 // eslint-disable-next-line import/no-anonymous-default-export
 export default [
-  "8lhmAwAAQBAJ", // Memórias Póstumas de Brás Cubas - Machado de Assis
-  "CB5GEQAAQBAJ", // Dom Casmurro - Machado de Assis
-  "Qnv1DwAAQBAJ", // Quincas Borba - Machado de Assis
-  "0XnlDwAAQBAJ", // O Alienista - Machado de Assis
-  "RIwkEAAAQBAJ", // Esaú e Jacó - Machado de Assis
-  "VSr4UvZgOeAC", // Memorial de Aires - Machado de Assis
-  "jgrgEAAAQBAJ", // Helena - Machado de Assis
-  "1gAJEQAAQBAJ", // A Mão e a Luva - Machado de Assis
-  "cOh0EQAAQBAJ", // Ressurreição - Machado de Assis
-  "y140EQAAQBAJ", // Histórias da Meia-Noite - Machado de Assis
-  "d9OuDwAAQBAJ", // Papéis Avulsos - Machado de Assis
-  "pmE0EQAAQBAJ", // Várias Histórias - Machado de Assis
-
-  "SWR1AQAAQBAJ", // Grande Sertão: Veredas - João Guimarães Rosa
-  "9w-XDwAAQBAJ", // Sagarana - João Guimarães Rosa
-  "L1a6DwAAQBAJ", // Primeiras Estórias - João Guimarães Rosa
-  "UTtLAQAAQBAJ", // Tutameia - João Guimarães Rosa
-  "KcoSAAAAQBAJ", // Corpo de Baile - João Guimarães Rosa
-
-  "_WD5EAAAQBAJ", // Vidas Secas - Graciliano Ramos
-  "pRAuEQAAQBAJ", // São Bernardo - Graciliano Ramos
-  "97zsEAAAQBAJ", // Angústia - Graciliano Ramos
-  "8_vRDwAAQBAJ", // Memórias do Cárcere - Graciliano Ramos
-  "weHWDwAAQBAJ", // Infância - Graciliano Ramos
-  "OVo5qXC5HskC", // Insônia - Graciliano Ramos
-
-  "82UHEAAAQBAJ", // A Hora da Estrela - Clarice Lispector
-  "LnueC7NGnnEC", // A Paixão Segundo G.H. - Clarice Lispector
-  "QoW4DwAAQBAJ", // Perto do Coração Selvagem - Clarice Lispector
-  "jB7GEQAAQBAJ", // Laços de Família - Clarice Lispector
-  "kpnTEQAAQBAJ", // Felicidade Clandestina - Clarice Lispector
-  "7Gz6DwAAQBAJ", // Uma Aprendizagem ou O Livro dos Prazeres - Clarice Lispector
-  "3FE3EQAAQBAJ", // Água Viva - Clarice Lispector
-  "4cneDwAAQBAJ", // A Maçã no Escuro - Clarice Lispector
-  "3lE3EQAAQBAJ", // Um Sopro de Vida - Clarice Lispector
-
-  "FDJ1_r4MCIEC", // Capitães da Areia - Jorge Amado
-  "oI6bEAAAQBAJ", // Gabriela, Cravo e Canela - Jorge Amado
-  "hweoBAAAQBAJ", // Dona Flor e Seus Dois Maridos - Jorge Amado
-  "XUcadsMU6fMC", // Tenda dos Milagres - Jorge Amado
-  "Iv6nBAAAQBAJ", // Terras do Sem-Fim - Jorge Amado
-  "ZbcQ5hGrS2QC", // São Jorge dos Ilhéus - Jorge Amado
-  "j4eBBx07pqQC", // O País do Carnaval - Jorge Amado
-  "gfJv89k-vkYC", // Cacau - Jorge Amado
-  "DiVvy6J28YkC", // Suor - Jorge Amado
-  "HeCG30-fCF8C", // Os Pastores da Noite - Jorge Amado
-
-  "RV_4DwAAQBAJ", // Casa de Pensão - Aluísio Azevedo
-  "2An2DwAAQBAJ", // O Mulato - Aluísio Azevedo
-
-  "LNVeDAAAQBAJ", // Iracema - José de Alencar
-  "9_s4EQAAQBAJ", // Senhora - José de Alencar
-  "5mHKAgAAQBAJ", // Lucíola - José de Alencar
-  "GqgKEQAAQBAJ", // Diva - José de Alencar
-  "X7QOEQAAQBAJ", // Til - José de Alencar
-
-  "Rnv1DwAAQBAJ", // Triste Fim de Policarpo Quaresma - Lima Barreto
-  "RL257hYLUZgC", // Clara dos Anjos - Lima Barreto
-  "aGEd__ulE1UC", // Recordações do Escrivão Isaías Caminha - Lima Barreto
-  "-m8tDwAAQBAJ", // O Homem que Sabia Javanês - Lima Barreto
-  "_jObEQAAQBAJ", // Vida e Morte de M. J. Gonzaga de Sá - Lima Barreto
-
-  "m9JBDwAAQBAJ", // Macunaíma - Mário de Andrade
-  "PPQorm3I9sEC", // Amar, Verbo Intransitivo - Mário de Andrade
-  "ItY7EAAAQBAJ", // Pauliceia Desvairada - Mário de Andrade
-  "oe13EAAAQBAJ", // Contos Novos - Mário de Andrade
-
-  "t_m1cwyp6MwC", // Serafim Ponte Grande - Oswald de Andrade
-  "UxBEEQAAQBAJ", // Memórias Sentimentais de João Miramar - Oswald de Andrade
-  "CuKyDgAAQBAJ", // Manifesto Antropófago - Oswald de Andrade
-  "b-gJ8MKumVkC", // Pau-Brasil - Oswald de Andrade
-
-  "yO5dNAaCS24C", // O Continente - Erico Verissimo
-  "dZovFV0ZZtAC", // O Retrato - Erico Verissimo
-  "qxrauWEO1p4C", // O Arquipélago - Erico Verissimo
-  "LZMQsXTAgJAC", // Incidente em Antares - Erico Verissimo
-  "a27JrDbjreQC", // Olhai os Lírios do Campo - Erico Verissimo
-  "QXlUAku5HfIC", // Clarissa - Erico Verissimo
-  "aH6YBz3kKc8C", // Caminhos Cruzados - Erico Verissimo
-
-  "EGoLDQAAQBAJ", // Morte e Vida Severina - João Cabral de Melo Neto
-
-  "SEiMEAAAQBAJ", // A Rosa do Povo - Carlos Drummond de Andrade
-  "G4JlEAAAQBAJ", // Alguma Poesia - Carlos Drummond de Andrade
-  "H4JlEAAAQBAJ", // Sentimento do Mundo - Carlos Drummond de Andrade
-  "IYJlEAAAQBAJ", // Claro Enigma - Carlos Drummond de Andrade
-  "9ysqEQAAQBAJ", // José - Carlos Drummond de Andrade
-  "9qp5EQAAQBAJ", // Contos Plausíveis - Carlos Drummond de Andrade
-
-  "IOKGDwAAQBAJ", // Viagem - Cecília Meireles
-
-  "TuGGDwAAQBAJ", // Libertinagem - Manuel Bandeira
-  "OuGGDwAAQBAJ", // Estrela da Manhã - Manuel Bandeira
-
-  "KZ0WEQAAQBAJ", // Lira dos Vinte Anos - Álvares de Azevedo
-  "vmgNEQAAQBAJ", // Noite na Taverna - Álvares de Azevedo
-  "7u4WEQAAQBAJ", // Macário - Álvares de Azevedo
-
-  "mrXlEAAAQBAJ", // Marília de Dirceu - Tomás Antônio Gonzaga
-  "0QeoBAAAQBAJ", // Cartas Chilenas - Tomás Antônio Gonzaga
-
-  "k2MHPSTfD0UC", // Os Sertões - Euclides da Cunha
-
-  "nIvTEQAAQBAJ", // A Moreninha - Joaquim Manuel de Macedo
-  "QQ9QAQAAQBAJ", // O Moço Loiro - Joaquim Manuel de Macedo
-
-  "dHvkDwAAQBAJ", // A Escrava Isaura - Bernardo Guimarães
-  "WMrCEQAAQBAJ", // O Seminarista - Bernardo Guimarães
-
-  "LTrYCwAAQBAJ", // O Navio Negreiro - Castro Alves
-  "dQIHEAAAQBAJ", // Espumas Flutuantes - Castro Alves
-
-  "SgIVEQAAQBAJ", // Missal - Cruz e Sousa
-
-  "V8cgEQAAQBAJ", // Via Láctea - Olavo Bilac
-
-  "gveUEQAAQBAJ", // Obras Poéticas - Gregório de Matos
-
-  "YTQzEAAAQBAJ", // Casa de Alvenaria - Carolina Maria de Jesus
-
-  "fx2oBAAAQBAJ", // Um Copo de Cólera - Raduan Nassar
-  "WZmfBQAAQBAJ", // Menina a Caminho - Raduan Nassar
-
-  "YUZ4wgrUPuEC", // Crônica da Casa Assassinada - Lúcio Cardoso
-  "FOIbJjzpLFQC", // Inácio - Lúcio Cardoso
-
-  "7c0UfrZ9RKgC", // Vestido de Noiva - Nelson Rodrigues
-  "QmiMDwAAQBAJ", // O Beijo no Asfalto - Nelson Rodrigues
-  "8r1RFbfAql0C", // Álbum de Família - Nelson Rodrigues
-  "J60X3WoUKYoC", // Anjo Negro - Nelson Rodrigues
-  "JQmHAAAAQBAJ", // A Falecida - Nelson Rodrigues
-  "StQTxw4gZ3AC", // Otto Lara Resende ou Bonitinha, mas Ordinária - Nelson Rodrigues
-
-  "I0pWDwAAQBAJ", // Auto da Compadecida - Ariano Suassuna
-  "DUBIEAAAQBAJ", // A Pedra do Reino - Ariano Suassuna
-  "XtlwDwAAQBAJ", // O Santo e a Porca - Ariano Suassuna
-  "xb_yDwAAQBAJ", // A Farsa da Boa Preguiça - Ariano Suassuna
-
-  "kuMJU0BSLZwC", // O Quinze - Rachel de Queiroz
-  "mbR8GdTiPREC", // Memorial de Maria Moura - Rachel de Queiroz
-  "LfhwEAAAQBAJ", // João Miguel - Rachel de Queiroz
-  "VNfzEAAAQBAJ", // Caminho de Pedras - Rachel de Queiroz
-
-  "7KQNDgAAQBAJ", // A Bagaceira - José Américo de Almeida
-
-  "9sL4DwAAQBAJ", // Menino de Engenho - José Lins do Rego
-  "3_IeEAAAQBAJ", // Fogo Morto - José Lins do Rego
-  "ttHYmqX4DccC", // Doidinho - José Lins do Rego
-  "nU9EEAAAQBAJ", // Usina - José Lins do Rego
-
-  "0vBMEAAAQBAJ", // O Ateneu - Raul Pompeia
-
-  "9MH4DwAAQBAJ", // O Missionário - Inglês de Sousa
-
-  "-TwJEQAAQBAJ", // A Normalista - Adolfo Caminha
-  "Diglo_N07v8C", // Bom-Crioulo - Adolfo Caminha
-
-  "JpXxet02A9AC", // As Meninas - Lygia Fagundes Telles
-  "lQ2q7qlm4rEC", // Antes do Baile Verde - Lygia Fagundes Telles
-  "w5OoV8IkmbIC", // As Horas Nuas - Lygia Fagundes Telles
-
-  "BwyvDwAAQBAJ", // Morangos Mofados - Caio Fernando Abreu
-  "W2_IEQAAQBAJ", // Onde Andará Dulce Veiga? - Caio Fernando Abreu
-
-  "av1bEQAAQBAJ", // Feliz Ano Novo - Rubem Fonseca
-  "UxZ_Q-KvIOAC", // O Cobrador - Rubem Fonseca
-  "YNxdEQAAQBAJ", // A Grande Arte - Rubem Fonseca
-  "jNVILU1p0vsC", // Bufo & Spallanzani - Rubem Fonseca
-
-  "awqoBAAAQBAJ", // O Xangô de Baker Street - Jô Soares
-  "lbCgBQAAQBAJ", // Assassinatos na Academia Brasileira de Letras - Jô Soares
-  "DH5fEAAAQBAJ", // O Homem que Matou Getúlio Vargas - Jô Soares
-
-  "3qLqDAAAQBAJ", // Poema Sujo - Ferreira Gullar
-  "QjZuDwAAQBAJ", // Dentro da Noite Veloz - Ferreira Gullar
-
-  "rcQADAAAQBAJ", // Catatau - Paulo Leminski
-  "isuYDgAAQBAJ", // Distraídos Venceremos - Paulo Leminski
-  "Y8QADAAAQBAJ", // Agora é Que São Elas - Paulo Leminski
-
-  "yatcBAAAQBAJ", // Poemas dos Becos de Goiás e Estórias Mais - Cora Coralina
-  "wKhcBAAAQBAJ", // Meu Livro de Cordel - Cora Coralina
-  "m6hcBAAAQBAJ", // Vintém de Cobre - Cora Coralina
-
-  "xjMtDwAAQBAJ", // O Guardador de Águas - Manoel de Barros
-  "FeVtDQAAQBAJ", // Livro sobre Nada - Manoel de Barros
-  "eOdHDAAAQBAJ", // O Livro das Ignorãças - Manoel de Barros
-  "UQBRDwAAQBAJ", // Memórias Inventadas - Manoel de Barros
-
-  "84jSgiit7IMC", // Balão Cativo - Pedro Nava
-
-  "MXD2DwAAQBAJ", // Ponciá Vicêncio - Conceição Evaristo
-  "g0kyDAAAQBAJ", // Olhos d'Água - Conceição Evaristo
-  "OJNlDwAAQBAJ", // Becos da Memória - Conceição Evaristo
-
-  "nK2GEAAAQBAJ", // Um Defeito de Cor - Ana Maria Gonçalves
-
-  "lL2GDwAAQBAJ", // Torto Arado - Itamar Vieira Junior
-  "m-GzEAAAQBAJ", // Salvar o Fogo - Itamar Vieira Junior
-
-  "nXe_CwAAQBAJ", // A Resistência - Julián Fuks
-  "zpm2DwAAQBAJ", // A Ocupação - Julián Fuks
-
-  "cC_tDwAAQBAJ", // O Avesso da Pele - Jeferson Tenório
-  "EUNdEQAAQBAJ", // De Onde Eles Vêm - Jeferson Tenório
-
-  "0wI9TIshq2MC", // O Filho Eterno - Cristovão Tezza
-  "A Máquina de Madeira - Cristovão Tezza", // ⚠ não encontrado no Google Books - confira título/autor
-
-  "v8yHgHjOU70C", // Barba Ensopada de Sangue - Daniel Galera
-  "8nHNKiQjz4QC", // Até o Dia em que o Cão Morreu - Daniel Galera
-
-  "1hWoBAAAQBAJ", // Eles Eram Muitos Cavalos - Luiz Ruffato
-
-  "XzbyCwAAQBAJ", // A Vida Invisível de Eurídice Gusmão - Martha Batalha
-  "hQFRDwAAQBAJ", // Nunca Houve um Castelo - Martha Batalha
-
-  "OYnKEnTnzicC", // O Alquimista - Paulo Coelho
-  "VlIsDwAAQBAJ", // Brida - Paulo Coelho
-  "WlIsDwAAQBAJ", // Veronika Decide Morrer - Paulo Coelho
-  "VFIsDwAAQBAJ", // O Diário de um Mago - Paulo Coelho
-  "BwfQDwAAQBAJ", // As Valkírias - Paulo Coelho
-  "eNpVDwAAQBAJ", // O Demônio e a Srta. Prym - Paulo Coelho
-
-  "gIiGQLEJak4C", // Estação Carandiru - Drauzio Varella
-
-  "OJmHDwAAQBAJ", // Holocausto Brasileiro - Daniela Arbex
-  "bK2rDwAAQBAJ", // Cova 312 - Daniela Arbex
-
-  "8SAgAQAAQBAJ", // 1968: O Ano que Não Terminou - Zuenir Ventura
-
-  "rwJDDwAAQBAJ", // A Elite do Atraso - Jessé Souza
-
-  "6V-IDwAAQBAJ", // Casa-Grande & Senzala - Gilberto Freyre
-  "y7hcBAAAQBAJ", // Sobrados e Mucambos - Gilberto Freyre
-
-  "u4zSDAAAQBAJ", // Raízes do Brasil - Sérgio Buarque de Holanda
-
-  "VIFLyrjSNA8C", // Formação do Brasil Contemporâneo - Caio Prado Júnior
-
-  "0phkBQAAQBAJ", // O Povo Brasileiro - Darcy Ribeiro
-
-  "0KeTEAAAQBAJ", // O Meu Pé de Laranja Lima - José Mauro de Vasconcelos
-  "kgGqDwAAQBAJ", // Rosinha, Minha Canoa - José Mauro de Vasconcelos
-  "RFyDCnAC438C", // Vamos Aquecer o Sol - José Mauro de Vasconcelos
-
-  "yqCIEQAAQBAJ", // A Droga da Obediência - Pedro Bandeira
-  "NmaPEQAAQBAJ", // Pântano de Sangue - Pedro Bandeira
-  "O Fantasma da Escola - Pedro Bandeira", // ⚠ não encontrado no Google Books - confira título/autor
-  "UmaPEQAAQBAJ", // A Marca de uma Lágrima - Pedro Bandeira
-
-  "ziTpEAAAQBAJ", // O Menino Maluquinho - Ziraldo
-  "hAGqDwAAQBAJ", // Flicts - Ziraldo
-  "cBsqTCsfbdIC", // A Turma do Pererê - Ziraldo
-
-  "Nf5NEAAAQBAJ", // Reinações de Narizinho - Monteiro Lobato
-  "rg5IEAAAQBAJ", // Caçadas de Pedrinho - Monteiro Lobato
-  "4vNPEAAAQBAJ", // Emília no País da Gramática - Monteiro Lobato
-  "66dQEAAAQBAJ", // Memórias da Emília - Monteiro Lobato
-  "CNtSEAAAQBAJ", // O Saci - Monteiro Lobato
-  "dR59DwAAQBAJ", // Viagem ao Céu - Monteiro Lobato
-  "JppUEAAAQBAJ", // Histórias de Tia Nastácia - Monteiro Lobato
-
-  "CWeNDwAAQBAJ", // A Arca de Noé - Vinicius de Moraes
-  "cBioBAAAQBAJ", // Livro de Sonetos - Vinicius de Moraes
-  "txeoBAAAQBAJ", // Antologia Poética - Vinicius de Moraes
+  "9786580309313 | Torto Arado | Itamar Vieira Junior | contemporaneo sertao familia raca",
+  "9788525053251 | Memórias Póstumas de Brás Cubas | Machado de Assis | classico humor",
+  "9786555871784 | Tudo é Rio | Carla Madeira | contemporaneo familia romance",
+  "9788535928358 | Jantar Secreto | Raphael Montes | suspense terror",
+  "9786555325218 | A Hora da Estrela | Clarice Lispector | classico intimista",
+  "9788508196555 | Quarto de Despejo | Carolina Maria de Jesus | memorias raca sociedade",
+  "9788554517793 | O Avesso da Pele | Jeferson Tenório | contemporaneo raca familia",
+  "9788563397386 | Capitães da Areia | Jorge Amado | classico aventura sociedade",
+  "9788579624162 | Ainda Estou Aqui | Marcelo Rubens Paiva | memorias familia ditadura",
+  "9788576860761 | A Batalha do Apocalipse | Eduardo Spohr | fantasia aventura",
+  "9788520936580 | Grande Sertão: Veredas | João Guimarães Rosa | classico sertao",
+  "9788555343445 | Conectadas | Clara Alves | jovem romance lgbt",
+  "9788535922233 | Toda Poesia | Paulo Leminski | poesia",
+  "9786556925769 | Vidas Secas | Graciliano Ramos | classico sertao",
+  "9786555876154 | Um Defeito de Cor | Ana Maria Gonçalves | historico raca",
+  "9788520938393 | Auto da Compadecida | Ariano Suassuna | teatro humor sertao",
+  "9788535923698 | A Cabeça do Santo | Socorro Acioli | contemporaneo sertao magico",
+  "9788595710139 | Angola Janga | Marcelo D'Salete | hq historico raca",
+  "9788535933581 | Ideias para Adiar o Fim do Mundo | Ailton Krenak | ensaio indigena natureza",
+  "9788534705974 | Olhos d'Água | Conceição Evaristo | contos raca contemporaneo",
+  "9788535914306 | As Meninas | Lygia Fagundes Telles | classico ditadura intimista",
+  "9788576863069 | Perdida | Carina Rissi | romance jovem magico",
+  "9788503011501 | O Quinze | Rachel de Queiroz | classico sertao",
+  "9788551004647 | Holocausto Brasileiro | Daniela Arbex | reportagem historia",
+  "9788535932874 | Pequeno Manual Antirracista | Djamila Ribeiro | ensaio raca",
+  "9788535932669 | Morangos Mofados | Caio Fernando Abreu | contos lgbt intimista",
+  "9788508111176 | O Vampiro que Descobriu o Brasil | Ivan Jaf | jovem historico humor",
+  "9788576573388 | Os Sete | André Vianco | terror fantasia",
+  "9788525063151 | Quinze Dias | Vitor Martins | jovem lgbt romance",
+  "9786580634033 | Escravidão, vol. 1 | Laurentino Gomes | historia raca",
+  "9788506086896 | O Meu Pé de Laranja Lima | José Mauro de Vasconcelos | infantil familia classico",
+  "9786556920634 | Suíte Tóquio | Giovana Madalosso | contemporaneo familia",
+  "9786556920719 | Os Supridores | José Falero | contemporaneo sociedade humor",
+  "9788535906400 | Estação Carandiru | Drauzio Varella | reportagem sociedade",
+  "9788584395767 | O Alquimista | Paulo Coelho | espiritual aventura magico",
+  "9788555341540 | Enquanto Eu Não Te Encontro | Pedro Rhuas | jovem lgbt romance",
+  "9786555876383 | A Rosa do Povo | Carlos Drummond de Andrade | poesia classico",
+  "9788579624193 | Feliz Ano Velho | Marcelo Rubens Paiva | memorias",
+  "9788501091208 | O Filho Eterno | Cristovão Tezza | contemporaneo familia",
+  "9788582356098 | Fazendo Meu Filme | Paula Pimenta | jovem romance",
+  "9788543805658 | A Vida Invisível de Eurídice Gusmão | Martha Batalha | historico familia contemporaneo",
+  "9788554510800 | O Sol na Cabeça | Geovani Martins | contos sociedade contemporaneo",
+  "9788580865028 | Barba Ensopada de Sangue | Daniel Galera | contemporaneo suspense",
+  "9788535926200 | A Queda do Céu | Davi Kopenawa | indigena natureza ensaio",
+  "9788580868845 | Um Copo de Cólera | Raduan Nassar | intimista classico",
+  "9788542212198 | Tudo Nela Brilha e Queima | Ryane Leão | poesia raca",
+  "9788574068367 | Amoras | Emicida | infantil raca",
+  "9788525063304 | Rita Lee: Uma Autobiografia | Rita Lee | memorias musica",
+  "9788535924015 | Dias Perfeitos | Raphael Montes | suspense terror",
+  "9788535929447 | Suicidas | Raphael Montes | suspense",
+  "9788581053042 | O Vilarejo | Raphael Montes | terror contos",
+  "9788535937473 | Uma Família Feliz | Raphael Montes | suspense familia",
+  "9788535931761 | Uma Mulher no Escuro | Raphael Montes | suspense",
+  "9786559211043 | Bom Dia, Verônica | Ilana Casoy | suspense policial",
+  "9786555873825 | Véspera | Carla Madeira | contemporaneo familia",
+  "9786555876475 | A Natureza da Mordida | Carla Madeira | contemporaneo intimista",
+  "9786559215706 | Oração para Desaparecer | Socorro Acioli | contemporaneo magico romance",
+  "9788571640337 | Lavoura Arcaica | Raduan Nassar | classico familia intimista",
+  "9788542221145 | O Cortiço | Aluísio Azevedo | classico sociedade",
+  "9788577346882 | Mulheres Empilhadas | Patrícia Melo | contemporaneo suspense sociedade",
+  "9788571644977 | O Matador | Patrícia Melo | policial suspense",
+  "9788535907520 | O Silêncio da Chuva | Luiz Alfredo Garcia-Roza | policial",
+  "9788571647657 | Achados e Perdidos | Luiz Alfredo Garcia-Roza | policial",
+  "9788543800066 | Vento Sudoeste | Luiz Alfredo Garcia-Roza | policial",
+  "9788519901803 | Uma Janela em Copacabana | Luiz Alfredo Garcia-Roza | policial",
+  "9788520945483 | Agosto | Rubem Fonseca | policial historico",
+  "9788542214215 | Cidade de Deus | Paulo Lins | sociedade policial",
+  "9788542201406 | Capão Pecado | Ferréz | sociedade contemporaneo",
+  "9788576862079 | Filhos do Éden: Herdeiros de Atlântida | Eduardo Spohr | fantasia aventura",
+  "9788577343348 | O Espadachim de Carvão | Affonso Solano | fantasia aventura",
+  "9786550471378 | O Senhor da Chuva | André Vianco | terror fantasia",
+  "9788576573449 | Sétimo | André Vianco | terror fantasia",
+  "9788562936333 | Dragões de Éter: Caçadores de Bruxas | Raphael Draccon | fantasia jovem aventura",
+  "9788551002704 | Ordem Vermelha: Filhos da Degradação | Felipe Castilho | fantasia aventura",
+  "9788565383813 | Ouro, Fogo e Megabytes | Felipe Castilho | fantasia jovem",
+  "9788583650362 | O Inimigo do Mundo | Leonel Caldela | fantasia aventura",
+  "9788577344895 | A Lição de Anatomia do Temível Dr. Louison | Enéias Tavares | fantasia ficcao-cientifica",
+  "9788590752288 | A Telepatia São os Outros | Ana Rüsche | ficcao-cientifica",
+  "9788556521026 | Corpos Secos | Luisa Geisler | terror contemporaneo",
+  "9786559210640 | A Extinção das Abelhas | Natalia Borges Polesso | contemporaneo ficcao-cientifica lgbt",
+  "9786555530773 | Amora | Natalia Borges Polesso | contos lgbt",
+  "9786556121673 | Não Verás País Nenhum | Ignácio de Loyola Brandão | ficcao-cientifica ditadura",
+  "9788526024908 | Zero | Ignácio de Loyola Brandão | ditadura classico",
+  "9788555342042 | Romance Real | Clara Alves | jovem romance lgbt",
+  "9788525065377 | Um Milhão de Finais Felizes | Vitor Martins | jovem lgbt romance",
+  "9786588131312 | Se a Casa 8 Falasse | Vitor Martins | jovem lgbt familia",
+  "9788555342745 | O Mar Me Levou a Você | Pedro Rhuas | jovem lgbt romance",
+  "9788576863847 | Encontrada | Carina Rissi | romance jovem magico",
+  "9786559241231 | Procura-se um Marido | Carina Rissi | romance humor",
+  "9786559241248 | No Mundo da Luna | Carina Rissi | romance magico",
+  "9788580620054 | Minha Vida Fora de Série: 1ª temporada | Paula Pimenta | jovem romance",
+  "9788501103581 | Cinderela Pop | Paula Pimenta | jovem romance",
+  "9788501034205 | Princesa Adormecida | Paula Pimenta | jovem romance",
+  "9786555323368 | Tudo por um Pop Star | Thalita Rebouças | jovem humor",
+  "9788532518002 | Fala Sério, Mãe! | Thalita Rebouças | jovem humor familia",
+  "9788580415797 | Confissões de uma Garota Excluída, Mal-Amada e (um Pouco) Dramática | Thalita Rebouças | jovem humor",
+  "9788542207088 | Azeitona | Bruno Miranda | jovem romance",
+  "9788555340697 | Céu sem Estrelas | Iris Figueiredo | jovem romance",
+  "9788555340420 | Ninguém Nasce Herói | Eric Novello | jovem ficcao-cientifica",
+  "9788589020039 | A Bolsa Amarela | Lygia Bojunga | infantil",
+  "9788516071493 | Marcelo, Marmelo, Martelo | Ruth Rocha | infantil humor",
+  "9788530501990 | O Reizinho Mandão | Ruth Rocha | infantil humor",
+  "9788516055622 | Bisa Bia, Bisa Bel | Ana Maria Machado | infantil familia",
+  "9788508147595 | Menina Bonita do Laço de Fita | Ana Maria Machado | infantil raca",
+  "9788520912980 | Ou Isto ou Aquilo | Cecília Meireles | infantil poesia",
+  "9788508108435 | A Fada que Tinha Ideias | Fernanda Lopes de Almeida | infantil magico",
+  "9788526001770 | O Gênio do Crime | João Carlos Marinho | infantil policial aventura",
+  "9788508173457 | A Ilha Perdida | Maria José Dupré | infantil aventura",
+  "9788508158270 | Éramos Seis | Maria José Dupré | classico familia",
+  "9788508173532 | O Escaravelho do Diabo | Lúcia Machado de Almeida | jovem policial",
+  "9788508001026 | O Caso da Borboleta Atíria | Lúcia Machado de Almeida | infantil policial",
+  "9788526021259 | O Rapto do Garoto de Ouro | Marcos Rey | jovem policial aventura",
+  "9788526019935 | Um Cadáver Ouve Rádio | Marcos Rey | jovem policial",
+  "9788551301821 | Chapeuzinho Amarelo | Chico Buarque | infantil humor",
+  "9788580861457 | Budapeste | Chico Buarque | contemporaneo intimista",
+  "9788535914115 | Leite Derramado | Chico Buarque | contemporaneo familia historico",
+  "9788535925159 | O Irmão Alemão | Chico Buarque | contemporaneo familia",
+  "9786559213078 | Anos de Chumbo | Chico Buarque | contos ditadura",
+  "9788573517712 | Daytripper | Fábio Moon | hq familia",
+  "9788535925586 | Dois Irmãos (HQ) | Fábio Moon | hq familia",
+  "9786559211388 | Dois Irmãos | Milton Hatoum | contemporaneo familia",
+  "9788535935622 | Cinzas do Norte | Milton Hatoum | contemporaneo familia ditadura",
+  "9788535938319 | Relato de um Certo Oriente | Milton Hatoum | contemporaneo familia",
+  "9788535929928 | A Noite da Espera | Milton Hatoum | contemporaneo ditadura",
+  "9788563137203 | Cumbe | Marcelo D'Salete | hq historico raca",
+  "9788565484589 | Turma da Mônica: Laços | Vitor Cafaggi | hq infantil aventura",
+  "9788563137166 | Tungstênio | Marcello Quintanilha | hq policial",
+  "9788583680260 | Bidu: Caminhos | Eduardo Damasceno | hq infantil",
+  "9788542610956 | Jeremias: Pele | Rafael Calça | hq raca infantil",
+  "9788565484411 | Astronauta: Magnetar | Danilo Beyruth | hq ficcao-cientifica",
+  "9786559212347 | Solitária | Eliana Alves Cruz | contemporaneo raca sociedade",
+  "9788592736408 | Água de Barrela | Eliana Alves Cruz | historico raca familia",
+  "9788592736279 | O Crime do Cais do Valongo | Eliana Alves Cruz | historico raca policial",
+  "9788592736064 | Insubmissas Lágrimas de Mulheres | Conceição Evaristo | contos raca",
+  "9786559211586 | Estela sem Deus | Jeferson Tenório | contemporaneo raca",
+  "9788520506929 | O Beijo na Parede | Jeferson Tenório | contemporaneo familia",
+  "9786556921464 | Doramar ou a Odisseia | Itamar Vieira Junior | contos raca",
+  "9786556128597 | Úrsula | Maria Firmina dos Reis | classico raca romance",
+  "9788520902875 | Os Tambores de São Luís | Josué Montello | historico raca",
+  "9788556522009 | Mata Doce | Luciany Aparecida | contemporaneo raca sertao",
+  "9788556521965 | Marrom e Amarelo | Paulo Scott | contemporaneo raca",
+  "9786559211777 | Com Armas Sonolentas | Carola Saavedra | contemporaneo familia",
+  "9788556520821 | Carta à Rainha Louca | Maria Valéria Rezende | historico",
+  "9788556522498 | Quarenta Dias | Maria Valéria Rezende | contemporaneo",
+  "9788556522542 | O Voo da Guará Vermelha | Maria Valéria Rezende | contemporaneo sertao",
+  "9788535941302 | O Peso do Pássaro Morto | Aline Bei | contemporaneo intimista",
+  "9786559210411 | Pequena Coreografia do Adeus | Aline Bei | contemporaneo familia intimista",
+  "9786556920894 | Copo Vazio | Natalia Timerman | contemporaneo romance intimista",
+  "9786556925059 | As Pequenas Chances | Natalia Timerman | contemporaneo familia",
+  "9786559213481 | A Pediatra | Andréa del Fuego | contemporaneo humor",
+  "9786559211142 | Os Malaquias | Andréa del Fuego | contemporaneo familia magico",
+  "9788535923216 | Eles Eram Muitos Cavalos | Luiz Ruffato | contemporaneo sociedade",
+  "9786559210213 | O Som do Rugido da Onça | Micheliny Verunschk | historico indigena",
+  "9788592736613 | Gosto de Amora | Mário Medeiros | contos raca",
+  "9788579622267 | Sinfonia em Branco | Adriana Lisboa | contemporaneo familia",
+  "9788532525987 | Azul-Corvo | Adriana Lisboa | contemporaneo familia",
+  "9788535934991 | O Drible | Sérgio Rodrigues | contemporaneo familia",
+  "9788535927634 | K.: Relato de uma Busca | Bernardo Kucinski | ditadura familia",
+  "9788535902877 | Nove Noites | Bernardo Carvalho | contemporaneo indigena suspense",
+  "9788535939101 | Mongólia | Bernardo Carvalho | contemporaneo aventura",
+  "9788501925992 | A Chave de Casa | Tatiana Salem Levy | contemporaneo familia",
+  "9786551140204 | Vista Chinesa | Tatiana Salem Levy | contemporaneo",
+  "9788535918175 | Diário da Queda | Michel Laub | contemporaneo familia",
+  "9788535927979 | Meia-Noite e Vinte | Daniel Galera | contemporaneo",
+  "9788535908091 | Mãos de Cavalo | Daniel Galera | contemporaneo",
+  "9788582054826 | Diário de Bitita | Carolina Maria de Jesus | memorias raca",
+  "9788573023510 | Comédias para se Ler na Escola | Luis Fernando Verissimo | cronicas humor",
+  "9788501159205 | O Analista de Bagé | Luis Fernando Verissimo | cronicas humor",
+  "9788556521507 | O Clube dos Anjos | Luis Fernando Verissimo | suspense humor",
+  "9788539007196 | As Mentiras que os Homens Contam | Luis Fernando Verissimo | cronicas humor",
+  "9786555877397 | O Encontro Marcado | Fernando Sabino | classico intimista",
+  "9788501912800 | O Grande Mentecapto | Fernando Sabino | classico humor aventura",
+  "9788501913005 | O Homem Nu | Fernando Sabino | cronicas humor",
+  "9786556125305 | 200 Crônicas Escolhidas | Rubem Braga | cronicas",
+  "9786557140345 | Memórias de um Sargento de Milícias | Manuel Antônio de Almeida | classico humor",
+  "9788532659880 | O Guarani | José de Alencar | classico aventura indigena romance",
+  "9788501111180 | Inocência | Visconde de Taunay | classico romance sertao",
+  "9788535925104 | O Coronel e o Lobisomem | José Cândido de Carvalho | classico humor magico",
+  "9788556521231 | Sargento Getúlio | João Ubaldo Ribeiro | classico sertao",
+  "9788556522245 | Viva o Povo Brasileiro | João Ubaldo Ribeiro | classico historico",
+  "9786556405636 | O Pagador de Promessas | Dias Gomes | teatro",
+  "9788520013892 | Eles Não Usam Black-tie | Gianfrancesco Guarnieri | teatro sociedade",
+  "9788556520753 | A Casa dos Budas Ditosos | João Ubaldo Ribeiro | humor",
+  "9788535914047 | Tieta do Agreste | Jorge Amado | classico humor sertao",
+  "9788535920918 | Mar Morto | Jorge Amado | classico romance",
+  "9788535911831 | A Morte e a Morte de Quincas Berro Dágua | Jorge Amado | classico humor",
+  "9786557820995 | O Gato Malhado e a Andorinha Sinhá | Jorge Amado | infantil romance",
+  "9788535915471 | Seminário dos Ratos | Lygia Fagundes Telles | contos terror",
+  "9788535915389 | Ciranda de Pedra | Lygia Fagundes Telles | classico familia",
+  "9788535933291 | A Obscena Senhora D | Hilda Hilst | intimista classico",
+  "9788535928853 | Da Poesia | Hilda Hilst | poesia",
+  "9788535927238 | A Teus Pés | Ana Cristina Cesar | poesia",
+  "9788501923486 | Bagagem | Adélia Prado | poesia",
+  "9788535929829 | Um Útero é do Tamanho de um Punho | Angélica Freitas | poesia humor",
+  "9788535926224 | Nova Reunião: 23 Livros de Poesia | Carlos Drummond de Andrade | poesia",
+  "9788525407030 | Quintana de Bolso | Mario Quintana | poesia",
+  "9788525002136 | Apontamentos de História Sobrenatural | Mario Quintana | poesia",
+  "9788526021907 | Romanceiro da Inconfidência | Cecília Meireles | poesia historico",
+  "9788501159120 | Estrela da Vida Inteira | Manuel Bandeira | poesia",
+  "9788578274160 | Eu e Outras Poesias | Augusto dos Anjos | poesia classico",
+  "9788542203318 | 1808 | Laurentino Gomes | historia",
+  "9788525060648 | 1822 | Laurentino Gomes | historia",
+  "9788525054463 | 1889 | Laurentino Gomes | historia",
+  "9788535925661 | Brasil: Uma Biografia | Lilia Moritz Schwarcz | historia",
+  "9788554513917 | Sobre o Autoritarismo Brasileiro | Lilia Moritz Schwarcz | ensaio historia",
+  "9788571643291 | O Espetáculo das Raças | Lilia Moritz Schwarcz | historia raca",
+  "9788580573985 | A Ditadura Envergonhada | Elio Gaspari | historia ditadura",
+  "9788535912258 | Olga | Fernando Morais | biografia historia",
+  "9788543805009 | Chatô: O Rei do Brasil | Fernando Morais | biografia historia",
+  "9788535912111 | Chega de Saudade | Ruy Castro | musica historia",
+  "9788535936506 | Carmen: Uma Biografia | Ruy Castro | biografia musica",
+  "9788519942776 | O Anjo Pornográfico | Ruy Castro | biografia",
+  "9788571644939 | Estrela Solitária | Ruy Castro | biografia",
+  "9788535921700 | Marighella: O Guerrilheiro que Incendiou o Mundo | Mário Magalhães | biografia ditadura",
+  "9788539006397 | Vale Tudo: Tim Maia | Nelson Motta | biografia musica",
+  "9788535929898 | Verdade Tropical | Caetano Veloso | memorias musica",
+  "9788551002865 | Todo Dia a Mesma Noite | Daniela Arbex | reportagem",
+  "9788501065209 | Abusado | Caco Barcellos | reportagem policial",
+  "9788501109903 | Rota 66 | Caco Barcellos | reportagem policial",
+  "9788525045898 | O Olho da Rua | Eliane Brum | reportagem sociedade",
+  "9788560171002 | A Vida que Ninguém Vê | Eliane Brum | reportagem cronicas",
+  "9786559213023 | Banzeiro Òkòtó | Eliane Brum | natureza reportagem indigena",
+  "9788535933697 | A Vida Não É Útil | Ailton Krenak | ensaio indigena natureza",
+  "9786559211548 | Futuro Ancestral | Ailton Krenak | ensaio indigena natureza",
+  "9786589828570 | Lugar de Fala | Djamila Ribeiro | ensaio raca",
+  "9786559210916 | Cartas para Minha Avó | Djamila Ribeiro | memorias raca familia",
+  "9788535931136 | Quem Tem Medo do Feminismo Negro? | Djamila Ribeiro | ensaio raca",
+  "9786557820056 | Por um Feminismo Afro-Latino-Americano | Lélia Gonzalez | ensaio raca",
+  "9786559212323 | O Pacto da Branquitude | Cida Bento | ensaio raca",
+  "9788598349749 | Racismo Estrutural | Silvio Almeida | ensaio raca",
+  "9788547000417 | Na Minha Pele | Lázaro Ramos | memorias raca",
+  "9786555480276 | Pedagogia do Oprimido | Paulo Freire | ensaio educacao",
+  "9788577534098 | Pedagogia da Autonomia | Paulo Freire | ensaio educacao",
+  "9786556923321 | Geografia da Fome | Josué de Castro | ensaio sociedade",
+  "9788571261068 | A Terra Dá, a Terra Quer | Antônio Bispo dos Santos | ensaio raca natureza",
+  "9786559790296 | Tornar-se Negro | Neusa Santos Souza | ensaio raca",
+  "9788563397492 | Formação Econômica do Brasil | Celso Furtado | historia",
+  "9788535932171 | O Oráculo da Noite | Sidarta Ribeiro | ciencia",
+  "9788535905342 | Por um Fio | Drauzio Varella | cronicas",
+  "9788535929041 | Prisioneiras | Drauzio Varella | reportagem sociedade",
+  "9786555640786 | Me Poupe! | Nathalia Arcuri | autoajuda",
+  "9786555843149 | Café com Deus Pai | Junior Rostirola | espiritual",
+  "9788573124392 | Casais Inteligentes Enriquecem Juntos | Gustavo Cerbasi | autoajuda",
+  "9786558104124 | Ansiedade: Como Enfrentar o Mal do Século | Augusto Cury | autoajuda",
+  "9788542207972 | O Vendedor de Sonhos | Augusto Cury | autoajuda espiritual",
+  "9788542211474 | Por que Fazemos o que Fazemos? | Mario Sergio Cortella | ensaio autoajuda",
+  "9788525065360 | Textos Cruéis Demais para Serem Lidos Rapidamente | Igor Pires | poesia romance",
+  "9788584390748 | Onze Minutos | Paulo Coelho | romance espiritual",
+  "9788575428122 | O Zahir | Paulo Coelho | espiritual romance",
+  "9788501057808 | Anarquistas, Graças a Deus | Zélia Gattai | memorias familia",
+  "9786559212613 | Parque Industrial | Patrícia Galvão | classico sociedade",
+  "9788572329910 | O Tronco do Ipê | José de Alencar | classico romance",
+  "9788535920307 | Baú de Ossos | Pedro Nava | memorias",
+  "9788535927450 | Minha Vida de Menina | Helena Morley | memorias",
+  "9786555113990 | Ópera dos Mortos | Autran Dourado | classico",
+  "9788535927566 | Obra Completa | Murilo Rubião | contos magico",
+  "9786556928159 | O Vampiro de Curitiba | Dalton Trevisan | contos",
+  "9786555250008 | Malagueta, Perus e Bacanaço | João Antônio | contos sociedade",
+  "9788535936001 | Triângulo das Águas | Caio Fernando Abreu | contos lgbt",
+  "9788535929812 | Stella Manhattan | Silviano Santiago | lgbt ditadura",
+  "9786556405735 | Dom Casmurro | Machado de Assis | classico intimista",
+  "9788595463745 | Quincas Borba | Machado de Assis | classico intimista",
+  "9786586559576 | O Alienista | Machado de Assis | classico humor contos",
+  "9788563560544 | Esaú e Jacó | Machado de Assis | classico intimista",
+  "9788525425195 | Memorial de Aires | Machado de Assis | classico intimista",
+  "9786586490657 | Helena | Machado de Assis | classico intimista",
+  "9788534958455 | A Mão e a Luva | Machado de Assis | classico intimista",
+  "9786556926209 | Ressurreição | Machado de Assis | classico intimista",
+  "9786556926599 | Histórias da Meia-Noite | Machado de Assis | contos classico",
+  "9788563397751 | Papéis Avulsos | Machado de Assis | contos classico humor",
+  "9788533620513 | Várias Histórias | Machado de Assis | contos classico",
+  "9788526024649 | Sagarana | João Guimarães Rosa | classico sertao contos",
+  "9788520904442 | Primeiras Estórias | João Guimarães Rosa | classico sertao contos",
+  "9788520936726 | Tutameia | João Guimarães Rosa | classico sertao contos",
+  "9788520935798 | Corpo de Baile | João Guimarães Rosa | classico sertao",
+  "9788534953856 | São Bernardo | Graciliano Ramos | classico sertao",
+  "9788582851913 | Angústia | Graciliano Ramos | classico sertao",
+  "9788501119650 | Memórias do Cárcere | Graciliano Ramos | memorias classico ditadura",
+  "9788501119728 | Infância | Graciliano Ramos | memorias classico familia",
+  "9788501404411 | Insônia | Graciliano Ramos | classico sertao",
+  "9788532508096 | A Paixão Segundo G.H. | Clarice Lispector | classico intimista",
+  "9788532531629 | Perto do Coração Selvagem | Clarice Lispector | classico intimista",
+  "9786555320244 | Laços de Família | Clarice Lispector | contos classico intimista familia",
+  "9788533508170 | Felicidade Clandestina | Clarice Lispector | contos classico intimista",
+  "9786555320176 | Uma Aprendizagem ou O Livro dos Prazeres | Clarice Lispector | classico intimista",
+  "9788532531407 | Água Viva | Clarice Lispector | classico intimista",
+  "9788581227832 | A Maçã no Escuro | Clarice Lispector | classico intimista",
+  "9788533509481 | Um Sopro de Vida | Clarice Lispector | classico intimista",
+  "9786559213818 | Gabriela, Cravo e Canela | Jorge Amado | classico sociedade",
+  "9788501154019 | Dona Flor e Seus Dois Maridos | Jorge Amado | classico humor romance magico",
+  "9786559212200 | Tenda dos Milagres | Jorge Amado | classico sociedade",
+  "9788535912524 | Terras do Sem-Fim | Jorge Amado | classico sociedade",
+  "9788580860023 | São Jorge dos Ilhéus | Jorge Amado | classico sociedade",
+  "9788563397928 | O País do Carnaval | Jorge Amado | classico sociedade",
+  "9788535917260 | Cacau | Jorge Amado | classico sociedade",
+  "9788535917925 | Suor | Jorge Amado | classico sociedade",
+  "9788535914528 | Os Pastores da Noite | Jorge Amado | classico sociedade",
+  "9788572329774 | Casa de Pensão | Aluísio Azevedo | classico sociedade",
+  "9788596038263 | O Mulato | Aluísio Azevedo | classico sociedade",
+  "9788543806327 | Iracema | José de Alencar | classico romance",
+  "9788542221114 | Senhora | José de Alencar | classico romance",
+  "9788506074015 | Lucíola | José de Alencar | classico romance",
+  "9788508044276 | Diva | José de Alencar | classico romance",
+  "9788594318886 | Til | José de Alencar | classico romance",
+  "9788595463752 | Triste Fim de Policarpo Quaresma | Lima Barreto | classico raca sociedade",
+  "9788563560391 | Clara dos Anjos | Lima Barreto | classico raca sociedade",
+  "9786584952188 | Recordações do Escrivão Isaías Caminha | Lima Barreto | classico raca sociedade",
+  "9786586655162 | O Homem que Sabia Javanês | Lima Barreto | classico raca sociedade",
+  "9786587034355 | Vida e Morte de M. J. Gonzaga de Sá | Lima Barreto | classico raca sociedade",
+  "9788540206595 | Macunaíma | Mário de Andrade | classico",
+  "9788520933442 | Amar, Verbo Intransitivo | Mário de Andrade | classico romance familia",
+  "9786584867246 | Pauliceia Desvairada | Mário de Andrade | poesia classico",
+  "9788596037679 | Contos Novos | Mário de Andrade | contos classico",
+  "9788525042224 | Serafim Ponte Grande | Oswald de Andrade | classico humor",
+  "9788535927412 | Memórias Sentimentais de João Miramar | Oswald de Andrade | classico humor",
+  "9788582850497 | Manifesto Antropófago | Oswald de Andrade | classico humor",
+  "9788525036605 | Pau-Brasil | Oswald de Andrade | classico humor",
+  "9788580860351 | O Continente | Erico Verissimo | classico historico familia",
+  "9788535929683 | O Retrato | Erico Verissimo | classico historico familia",
+  "9788535905656 | O Arquipélago, vol. 1 | Erico Verissimo | classico historico familia",
+  "9786559211357 | Incidente em Antares | Erico Verissimo | classico historico familia",
+  "9788580860160 | Olhai os Lírios do Campo | Erico Verissimo | classico historico familia",
+  "9788535907278 | Clarissa | Erico Verissimo | classico historico familia",
+  "9788535926712 | Caminhos Cruzados | Erico Verissimo | classico historico familia",
+  "9788543806891 | Morte e Vida Severina | João Cabral de Melo Neto | poesia sertao classico",
+  "9786555874617 | Alguma Poesia | Carlos Drummond de Andrade | poesia classico",
+  "9786555874600 | Sentimento do Mundo | Carlos Drummond de Andrade | poesia classico",
+  "9786555875003 | Claro Enigma | Carlos Drummond de Andrade | poesia classico",
+  "9788501923172 | José | Carlos Drummond de Andrade | poesia classico",
+  "9788501924896 | Contos Plausíveis | Carlos Drummond de Andrade | contos cronicas",
+  "9788526017061 | Viagem | Cecília Meireles | poesia",
+  "9788526018891 | Libertinagem | Manuel Bandeira | poesia classico",
+  "9788526017030 | Estrela da Manhã | Manuel Bandeira | poesia classico",
+  "9788532214553 | Lira dos Vinte Anos | Álvares de Azevedo | classico poesia",
+  "9788574922492 | Noite na Taverna | Álvares de Azevedo | classico terror contos",
+  "9788525410498 | Macário | Álvares de Azevedo | classico poesia",
+  "9786555397932 | Marília de Dirceu | Tomás Antônio Gonzaga | classico poesia",
+  "9788535908824 | Cartas Chilenas | Tomás Antônio Gonzaga | classico poesia",
+  "9788574800134 | Os Sertões | Euclides da Cunha | classico sertao historia",
+  "9786555523911 | A Moreninha | Joaquim Manuel de Macedo | classico romance",
+  "9788508043323 | O Moço Loiro | Joaquim Manuel de Macedo | classico romance",
+  "9788551303429 | A Escrava Isaura | Bernardo Guimarães | classico romance raca",
+  "9788594318695 | O Seminarista | Bernardo Guimarães | classico romance",
+  "9788542221206 | O Navio Negreiro | Castro Alves | poesia classico raca",
+  "9788506069820 | Espumas Flutuantes | Castro Alves | poesia classico raca",
+  "9788533602205 | Missal | Cruz e Sousa | poesia classico raca",
+  "9786557822968 | Casa de Alvenaria | Carolina Maria de Jesus | memorias raca sociedade",
+  "9788543802381 | Menina a Caminho | Raduan Nassar | contos intimista",
+  "9786559210312 | Crônica da Casa Assassinada | Lúcio Cardoso | classico familia intimista",
+  "9788520005835 | Inácio | Lúcio Cardoso | classico familia intimista",
+  "9786556405919 | Vestido de Noiva | Nelson Rodrigues | teatro familia",
+  "9788520916155 | O Beijo no Asfalto | Nelson Rodrigues | teatro familia",
+  "9788520916209 | Álbum de Família | Nelson Rodrigues | teatro familia",
+  "9788520934371 | Anjo Negro | Nelson Rodrigues | teatro familia",
+  "9788520936252 | A Falecida | Nelson Rodrigues | teatro familia",
+  "9786556403267 | Otto Lara Resende ou Bonitinha, mas Ordinária | Nelson Rodrigues | teatro familia",
+  "9786556403540 | A Pedra do Reino | Ariano Suassuna | classico sertao humor",
+  "9788503007160 | O Santo e a Porca | Ariano Suassuna | teatro humor sertao",
+  "9788503012225 | Farsa da Boa Preguiça | Ariano Suassuna | teatro humor sertao",
+  "9788503010993 | Memorial de Maria Moura | Rachel de Queiroz | classico sertao",
+  "9786558470809 | João Miguel | Rachel de Queiroz | classico sertao",
+  "9786558471547 | Caminho de Pedras | Rachel de Queiroz | classico sertao",
+  "9788503013154 | A Bagaceira | José Américo de Almeida | classico sertao",
+  "9788503010450 | Menino de Engenho | José Lins do Rego | classico sertao familia",
+  "9786556120935 | Fogo Morto | José Lins do Rego | classico sertao familia",
+  "9788503011754 | Doidinho | José Lins do Rego | classico sertao familia",
+  "9786556121079 | Usina | José Lins do Rego | classico sertao familia",
+  "9788577991723 | O Ateneu | Raul Pompeia | classico",
+  "9788572328067 | O Missionário | Inglês de Sousa | classico",
+  "9786558701750 | A Normalista | Adolfo Caminha | classico",
+  "9788577151332 | Bom-Crioulo | Adolfo Caminha | classico lgbt raca",
+  "9788535914313 | Antes do Baile Verde | Lygia Fagundes Telles | contos intimista",
+  "9788535916447 | As Horas Nuas | Lygia Fagundes Telles | intimista contemporaneo",
+  "9788535946222 | Onde Andará Dulce Veiga? | Caio Fernando Abreu | contemporaneo lgbt",
+  "9786556405650 | Feliz Ano Novo | Rubem Fonseca | policial contos",
+  "9788522011872 | O Cobrador | Rubem Fonseca | policial contos",
+  "9788535911510 | A Grande Arte | Rubem Fonseca | policial",
+  "9788520933756 | Bufo & Spallanzani | Rubem Fonseca | policial",
+  "9788580866759 | O Xangô de Baker Street | Jô Soares | policial humor historico",
+  "9788535906172 | Assassinatos na Academia Brasileira de Letras | Jô Soares | policial humor historico",
+  "9788571648395 | O Homem que Matou Getúlio Vargas | Jô Soares | policial humor historico",
+  "9788535927672 | Poema Sujo | Ferreira Gullar | poesia",
+  "9788554512736 | Dentro da Noite Veloz | Ferreira Gullar | poesia",
+  "9788573214277 | Catatau | Paulo Leminski | historico",
+  "9788543809243 | Distraídos Venceremos | Paulo Leminski | poesia",
+  "9788573214260 | Agora é Que São Elas | Paulo Leminski | humor",
+  "9788526016378 | Poemas dos Becos de Goiás e Estórias Mais | Cora Coralina | poesia contos",
+  "9786556125091 | Meu Livro de Cordel | Cora Coralina | poesia contos",
+  "9786556125107 | Vintém de Cobre | Cora Coralina | poesia contos",
+  "9788543810348 | O Guardador de Águas | Manoel de Barros | poesia natureza",
+  "9788556520289 | Livro sobre Nada | Manoel de Barros | poesia natureza",
+  "9788556520043 | O Livro das Ignorãças | Manoel de Barros | poesia natureza",
+  "9788556520647 | Memórias Inventadas | Manoel de Barros | poesia natureza",
+  "9788574800066 | Balão Cativo | Pedro Nava | memorias",
+  "9786556020129 | Ponciá Vicêncio | Conceição Evaristo | contemporaneo raca familia",
+  "9788534705523 | Becos da Memória | Conceição Evaristo | contemporaneo raca familia",
+  "9786556924168 | Salvar o Fogo | Itamar Vieira Junior | contemporaneo sertao familia raca",
+  "9788535926378 | A Resistência | Julián Fuks | contemporaneo familia ditadura",
+  "9788535932928 | A Ocupação | Julián Fuks | contemporaneo familia ditadura",
+  "9788535939378 | De Onde Eles Vêm | Jeferson Tenório | contemporaneo raca",
+  "9788535909876 | Até o Dia em que o Cão Morreu | Daniel Galera | contemporaneo",
+  "9788554511029 | Nunca Houve um Castelo | Martha Batalha | contemporaneo historico familia",
+  "9788576655664 | Brida | Paulo Coelho | espiritual aventura magico",
+  "9788543809830 | Veronika Decide Morrer | Paulo Coelho | espiritual intimista",
+  "9788584390700 | O Diário de um Mago | Paulo Coelho | espiritual aventura magico",
+  "9788554516499 | As Valkírias | Paulo Coelho | espiritual aventura magico",
+  "9788575429839 | O Demônio e a Srta. Prym | Paulo Coelho | espiritual aventura magico",
+  "9788551005576 | Cova 312 | Daniela Arbex | reportagem historia",
+  "9788539005222 | 1968: O Ano que Não Terminou | Zuenir Ventura | historia ditadura reportagem",
+  "9788544105382 | A Elite do Atraso | Jessé Souza | ensaio sociedade",
+  "9786556125350 | Casa-Grande & Senzala | Gilberto Freyre | ensaio historia",
+  "9788526018198 | Sobrados e Mucambos | Gilberto Freyre | ensaio historia",
+  "9788543806648 | Raízes do Brasil | Sérgio Buarque de Holanda | ensaio historia",
+  "9788535919622 | Formação do Brasil Contemporâneo | Caio Prado Júnior | ensaio historia",
+  "9788526019645 | O Povo Brasileiro | Darcy Ribeiro | ensaio historia indigena",
+  "9788506054567 | Rosinha, Minha Canoa | José Mauro de Vasconcelos | infantil familia",
+  "9788506071168 | Vamos Aquecer o Sol | José Mauro de Vasconcelos | infantil familia",
+  "9788552723479 | A Droga da Obediência | Pedro Bandeira | jovem policial aventura",
+  "9788552723813 | Pântano de Sangue | Pedro Bandeira | jovem policial aventura",
+  "9788516073831 | A Marca de uma Lágrima | Pedro Bandeira | jovem romance",
+  "9786555397840 | O Menino Maluquinho | Ziraldo | infantil humor hq",
+  "9788506054529 | Flicts | Ziraldo | infantil",
+  "9788525042897 | A Turma do Pererê | Ziraldo | hq infantil humor",
+  "9788574068329 | Reinações de Narizinho | Monteiro Lobato | infantil aventura magico",
+  "9788525047557 | Caçadas de Pedrinho | Monteiro Lobato | infantil aventura magico",
+  "9788525055187 | Emília no País da Gramática | Monteiro Lobato | infantil aventura magico",
+  "9788525064752 | Memórias da Emília | Monteiro Lobato | infantil aventura magico",
+  "9788574068435 | O Saci | Monteiro Lobato | infantil aventura magico",
+  "9788525043696 | Viagem ao Céu | Monteiro Lobato | infantil aventura magico",
+  "9788525063939 | Histórias de Tia Nastácia | Monteiro Lobato | infantil aventura magico",
+  "9788554513702 | A Arca de Noé | Vinicius de Moraes | infantil poesia",
+  "9788535909272 | Livro de Sonetos | Vinicius de Moraes | poesia romance",
+  "9788535914085 | Antologia Poética | Vinicius de Moraes | poesia romance",
 ];

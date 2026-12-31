@@ -16,7 +16,7 @@ export const shell =
 async function pickBooks() {
   "use cache";
   cacheLife("hours");
-  return shuffle(await getFeaturedBooks());
+  return shuffle(await getFeaturedBooks(60)).slice(0, 24);
 }
 
 export default async function Landing() {

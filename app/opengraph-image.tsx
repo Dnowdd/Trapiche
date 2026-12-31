@@ -1,5 +1,5 @@
 import { cacheLife } from "next/cache";
-import catalog from "@/lib/data/books.json";
+import { getCatalog } from "@/app/catalog";
 import {
   C,
   coverImage,
@@ -16,14 +16,6 @@ export const size = OG_SIZE;
 export const contentType = OG_TYPE;
 export const alt = "Trapiche, o porto seguro das suas leituras";
 
-type CatalogEntry = {
-  id: string;
-  title: string;
-  author: string;
-  coverUrl?: string;
-  palette: { bg: string; fg: string };
-};
-
 const PICKS = [
   "Memórias póstumas",
   "Grande Sertão",
@@ -33,12 +25,10 @@ const PICKS = [
 ];
 
 function picks() {
-  const books = (catalog.books as unknown as CatalogEntry[]).filter(
-    (b) => b.coverUrl,
-  );
+  const books = getCatalog();
   const chosen = PICKS.map((t) =>
     books.find((b) => b.title.toLowerCase().startsWith(t.toLowerCase())),
-  ).filter((b): b is CatalogEntry => Boolean(b));
+  ).filter((b) => b != null);
   for (const b of books) {
     if (chosen.length >= 5) break;
     if (!chosen.includes(b)) chosen.push(b);

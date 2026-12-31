@@ -1,3 +1,5 @@
+import type { Theme } from "../themes";
+
 export interface BookPalette {
   bg: string;
   fg: string;
@@ -22,21 +24,9 @@ export interface Book {
 }
 
 export interface CatalogBook extends Book {
-  googleId: string;
+  isbn: string;
   slug: string;
-  subtitle?: string;
-  authors: string[];
-  requested: { title: string; author: string };
-  publisher?: string;
-  publishedDate?: string;
-  year?: number;
-  categories: string[];
-  language?: string;
-  isbn13?: string;
-  isbn10?: string;
-  thumbnailUrl?: string;
-  pinned: boolean;
-  matchScore: number | null;
+  themes: Theme[];
 }
 
 export interface SearchResult {
@@ -47,13 +37,6 @@ export interface SearchResult {
   publisher: string | null;
   coverUrl: string | null;
   editions: number;
-}
-
-export interface BookCatalog {
-  generatedAt: string;
-  source: string;
-  total: number;
-  books: CatalogBook[];
 }
 
 export interface GoogleBooksVolume {
