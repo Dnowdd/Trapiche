@@ -1,21 +1,26 @@
+import { getCatalog } from "@/app/catalog";
 import { cachedRanking } from "../api-cache";
 import { db } from "../db";
 import { bookSummarySelect, cleanAuthors, toCover } from "../books";
+import { todayISO } from "../dates";
 import { cleanAuthor, workKey } from "../editions";
 import type { Prisma } from "../generated/prisma/client";
+import { suggestFromCatalog, type Liked } from "../taste";
 import type { Book as CoverBook } from "../types/book";
 import { getHomePopular } from "./home";
 
 const MAX_SEEDS = 200;
 const MAX_PEERS = 300;
 const MAX_AUTHORS = 12;
+const MAX_LIKED = 60;
+const MAX_PER_AUTHOR = 2;
 
 export interface Recommendation {
   book: CoverBook;
   reason: string;
 }
 
-const keyOf = (title: string, authors: string[]) =>
+export const keyOf = (title: string, authors: string[]) =>
   workKey(title, cleanAuthors(authors)[0]);
 
 export async function dropOwned<T extends CoverBook>(
@@ -65,7 +70,7 @@ export async function dropOwned<T extends CoverBook>(
   );
 }
 
-async function favoriteAuthors(userId: string) {
+export async function likedBooks(userId: string): Promise<Liked[]> {
   const engaged = await db.userBook.findMany({
     where: {
       userId,
@@ -81,17 +86,36 @@ async function favoriteAuthors(userId: string) {
       { liked: "desc" },
       { statusChangedAt: "desc" },
     ],
-    take: MAX_AUTHORS * 5,
-    select: { book: { select: { authors: true } } },
+    take: MAX_LIKED,
+    select: {
+      liked: true,
+      favoritePosition: true,
+      book: {
+        select: {
+          title: true,
+          authors: true,
+          categories: true,
+          reviews: { where: { userId }, select: { rating: true }, take: 1 },
+        },
+      },
+    },
   });
-  return [
-    ...new Set(
-      engaged.flatMap(({ book }) =>
-        cleanAuthors(book.authors).slice(0, 1).map(cleanAuthor),
-      ),
-    ),
-  ].slice(0, MAX_AUTHORS);
+  return engaged.map(({ liked, favoritePosition, book }) => ({
+    title: book.title,
+    author: cleanAuthors(book.authors)[0],
+    categories: book.categories,
+    weight:
+      1 +
+      (favoritePosition != null ? 2 : 0) +
+      (liked ? 1 : 0) +
+      Math.max(0, (book.reviews[0]?.rating ?? 3) - 3),
+  }));
 }
+
+const authorsOf = (liked: Liked[]) =>
+  [
+    ...new Set(liked.flatMap((b) => (b.author ? [cleanAuthor(b.author)] : []))),
+  ].slice(0, MAX_AUTHORS);
 
 async function rankCandidates(userId: string, authors: string[], take: number) {
   return db.$queryRaw<{ bookId: string; reason: string }[]>`
@@ -202,29 +226,66 @@ async function shelfVersion(userId: string) {
   );
 }
 
+async function rankAll(userId: string, take: number) {
+  const liked = await likedBooks(userId);
+  const depth = take * 4;
+  const fromReaders = await rankCandidates(userId, authorsOf(liked), depth);
+  const fromCatalog = suggestFromCatalog(liked, getCatalog(), todayISO());
+  return Array.from({ length: depth }, (_, i) => [
+    fromReaders[i],
+    fromCatalog[i],
+  ])
+    .flat()
+    .filter((r) => r != null);
+}
+
+function varied(books: CoverBook[], take: number) {
+  const works = new Set<string>();
+  const perAuthor = new Map<string, number>();
+  return books
+    .filter((book) => {
+      const work = keyOf(book.title, [book.author]);
+      const author = cleanAuthor(book.author).toLowerCase();
+      const used = perAuthor.get(author) ?? 0;
+      if (works.has(work) || (author && used >= MAX_PER_AUTHOR)) return false;
+      works.add(work);
+      perAuthor.set(author, used + 1);
+      return true;
+    })
+    .slice(0, take);
+}
+
 export async function getRecommendations(
   userId: string,
   take = 8,
   { fallback = true } = {},
 ): Promise<Recommendation[]> {
   const ranked = await cachedRanking(
-    "recommendations",
+    "recommendations:v2",
     [userId, String(take), ...(await shelfVersion(userId))],
-    async () => rankCandidates(userId, await favoriteAuthors(userId), take * 2),
+    () => rankAll(userId, take),
   );
   const rows = await db.book.findMany({
-    where: { id: { in: ranked.map((r) => r.bookId) }, hiddenAt: null },
+    where: { id: { in: ranked.map((r) => r.bookId) } },
     select: bookSummarySelect,
   });
-  const coverOf = new Map(rows.map((r) => [r.id, toCover(r)]));
-  const reasonOf = new Map(ranked.map((r) => [r.bookId, r.reason]));
+  const coverOf = new Map<string, CoverBook | null>([
+    ...getCatalog().map((b) => [b.id, b] as const),
+    ...rows.map((r) => [r.id, r.hiddenAt ? null : toCover(r)] as const),
+  ]);
+  const reasonOf = new Map(
+    ranked.toReversed().map((r) => [r.bookId, r.reason]),
+  );
   const fresh = await dropOwned(
     userId,
-    ranked.flatMap((r) => coverOf.get(r.bookId) ?? []),
+    [...new Set(ranked.map((r) => r.bookId))].flatMap(
+      (id) => coverOf.get(id) ?? [],
+    ),
   );
-  const result = fresh
-    .slice(0, take)
-    .map((book) => ({ book, reason: reasonOf.get(book.id)! }));
+  const result = varied(fresh, take).map((book) => ({
+    book,
+    reason: reasonOf.get(book.id)!,
+  }));
   if (result.length >= take || !fallback) return result;
 
   const shown = new Set(
