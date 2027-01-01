@@ -3,7 +3,7 @@ import { boat, HULL, sceneOf, wave } from "./cordel";
 import { longestWord } from "./cover-title";
 import { C, clipText, fit } from "./og";
 
-const src = (svg: string) =>
+export const svgSrc = (svg: string) =>
   `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 
 export function CordelCover({
@@ -24,7 +24,7 @@ export function CordelCover({
   const u = width / 100;
   const { bg, fg } = palette;
   const text = clipText(title, 70);
-  const art = src(
+  const art = svgSrc(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 340" width="400" height="340">${sceneOf(id)(bg, fg)}</svg>`,
   );
   return (
@@ -110,7 +110,7 @@ export function HullOnSea({
       alt=""
       width={width}
       height={width * 0.35}
-      src={src(
+      src={svgSrc(
         `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 60 100 35"><path d="${HULL}" fill="${hull}"/></svg>`,
       )}
     />
@@ -129,7 +129,7 @@ export function SailingBoat({
       alt=""
       width={width}
       height={width}
-      src={src(
+      src={svgSrc(
         `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${boat(0, 3, 1, color)}</svg>`,
       )}
     />
@@ -144,7 +144,7 @@ export function StorySea({ width, height }: { width: number; height: number }) {
       alt=""
       width={width}
       height={height}
-      src={src(
+      src={svgSrc(
         `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}"><path d="${body(34, 540, 34)}" fill="#0f6476"/><path d="${body(72, 432, 30)}" fill="#0b4353"/></svg>`,
       )}
     />

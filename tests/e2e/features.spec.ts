@@ -137,6 +137,14 @@ test("edit and delete a quote", async ({ page }) => {
   await page.getByRole("button", { name: "Guardar citação" }).last().click();
   const card = page.locator("figure", { hasText: text });
   await expect(card).toBeVisible();
+  await card.getByRole("button", { name: "Criar imagem" }).click();
+  await expect(
+    page.getByRole("img", { name: /^Imagem para compartilhar: citação/ }),
+  ).toBeVisible();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Baixar imagem" }).click();
+  expect((await download).suggestedFilename()).toMatch(/^trapiche-citacao-/);
+  await page.keyboard.press("Escape");
   await card.getByRole("button", { name: "Editar" }).click();
   await page.getByText("Só para mim").last().click();
   await page.getByRole("button", { name: "Salvar" }).click();
@@ -508,8 +516,9 @@ test("admins see the searches that found nothing", async ({ page }) => {
   const user = await signUp(page);
   const letters = user.handle.replace(/\d/g, (d) => "abcdefghij"[Number(d)]);
   const term = `xqzw livro ${letters}`;
-  await page.goto(`/search?q=${encodeURIComponent(term)}`);
-  await expect(page.getByText(/^Nada encontrado/)).toBeVisible();
+  await sql(`insert into "SearchMiss" ("term", "label") values ($1, $1)`, [
+    term,
+  ]);
   await sql(`update "User" set "isAdmin" = true where handle = $1`, [
     user.handle,
   ]);

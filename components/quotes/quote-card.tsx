@@ -14,6 +14,7 @@ import type { QuoteItem } from "@/lib/queries/quotes";
 import type { Book } from "@/lib/types/book";
 import { cn } from "@/lib/utils";
 import QuoteModal from "./quote-modal";
+import QuoteStory from "./quote-story";
 
 const iconBtn =
   "h-8 px-2.5 rounded-lg inline-flex items-center gap-1.5 text-[13px] text-(--ink-4) hover:text-(--ink-2) hover:bg-[rgba(var(--ink-rgb),0.06)] cursor-pointer";
@@ -122,17 +123,24 @@ export default function QuoteCard({
               Oculta pela moderação
             </span>
           )}
-          <span className="ml-auto flex items-center">
+          <span className="ml-auto flex flex-wrap items-center justify-end">
             {!quote.private && !quote.hidden && (
-              <button
-                type="button"
-                className={iconBtn}
-                onClick={() =>
-                  shareLink(`/citacao/${quote.id}`, `Citação de ${bookTitle}`)
-                }
-              >
-                Compartilhar
-              </button>
+              <>
+                <button
+                  type="button"
+                  className={iconBtn}
+                  onClick={() =>
+                    shareLink(`/citacao/${quote.id}`, `Citação de ${bookTitle}`)
+                  }
+                >
+                  Compartilhar
+                </button>
+                <QuoteStory
+                  id={quote.id}
+                  title={bookTitle}
+                  className={iconBtn}
+                />
+              </>
             )}
             {quote.mine ? (
               <>
