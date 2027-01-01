@@ -9,11 +9,22 @@ import type { Prisma } from "./generated/prisma/client";
 
 export const INACTIVE_DAYS = 10;
 export const REMINDER_GAP_DAYS = 14;
+export const GIVE_UP_DAYS = 70;
 const BATCH = 200;
 const DAY = 86_400_000;
 const DIGESTS_BUDGET_MS = 100_000;
 const REMINDERS_BUDGET_MS = 50_000;
 const SEND_GAP_MS = 250;
+const DEFAULT_BULK_PER_DAY = 60;
+
+/** Leaves room in the provider's daily quota for account and password e-mails. */
+export function dailyBulkEmails() {
+  const raw = process.env.EMAIL_BULK_PER_DAY;
+  const value = Number(raw);
+  return raw && Number.isInteger(value) && value >= 0
+    ? value
+    : DEFAULT_BULK_PER_DAY;
+}
 
 export function previousMonth(now: Date) {
   const y = now.getUTCFullYear();
@@ -26,6 +37,7 @@ export function previousMonth(now: Date) {
 async function mailReaders<T extends { id: string }>(
   kind: string,
   budgetMs: number,
+  max: number,
   load: (after: Prisma.UserWhereInput) => Promise<T[]>,
   mail: (reader: T) => Promise<boolean>,
 ) {
@@ -40,6 +52,7 @@ async function mailReaders<T extends { id: string }>(
   for (;;) {
     const readers = await load(after);
     for (const reader of readers) {
+      if (result.sent >= max) return { ...result, stopped: "cap" };
       if (Date.now() >= deadline) return { ...result, stopped: "time" };
       result.checked++;
       try {
@@ -64,6 +77,7 @@ async function mailReaders<T extends { id: string }>(
 export async function sendMonthlyDigests(
   now = today(),
   budgetMs = DIGESTS_BUDGET_MS,
+  max = dailyBulkEmails(),
 ) {
   if (now.getUTCDate() > 7)
     return { checked: 0, sent: 0, failed: 0, stopped: null };
@@ -71,6 +85,7 @@ export async function sendMonthlyDigests(
   return mailReaders(
     "digest",
     budgetMs,
+    max,
     (after) =>
       db.user.findMany({
         where: {
@@ -128,12 +143,15 @@ const inReading = {
 export async function sendReadingReminders(
   now = new Date(),
   budgetMs = REMINDERS_BUDGET_MS,
+  max = dailyBulkEmails(),
 ) {
   const inactiveSince = new Date(now.getTime() - INACTIVE_DAYS * DAY);
   const gap = new Date(now.getTime() - REMINDER_GAP_DAYS * DAY);
+  const seenSince = { gte: new Date(now.getTime() - GIVE_UP_DAYS * DAY) };
   return mailReaders(
     "reminder",
     budgetMs,
+    max,
     (after) =>
       db.user.findMany({
         where: {
@@ -147,6 +165,12 @@ export async function sendReadingReminders(
             none: { ...inReading, updatedAt: { gte: inactiveSince } },
           },
           readingSessions: { none: { createdAt: { gte: inactiveSince } } },
+          AND: {
+            OR: [
+              { shelf: { some: { ...inReading, updatedAt: seenSince } } },
+              { readingSessions: { some: { createdAt: seenSince } } },
+            ],
+          },
         },
         orderBy: { id: "asc" },
         select: {

@@ -210,6 +210,42 @@ export function supportReplyEmail(v: {
   };
 }
 
+export function adminAlertEmail(v: {
+  name: string;
+  subject: string;
+  title: string;
+  intro: string;
+  excerpt: string;
+  url: string;
+}): EmailContent {
+  const excerpt =
+    v.excerpt.length > 300
+      ? `${v.excerpt.slice(0, 300).trimEnd()}…`
+      : v.excerpt;
+  return {
+    subject: v.subject,
+    preheader: excerpt.slice(0, 120),
+    eyebrow: "Equipe<br />do Trapiche",
+    title: v.title,
+    blocks: [
+      { kind: "text", html: `${hello(v.name)} — ${e(v.intro)}` },
+      { kind: "quote", text: e(excerpt), by: "Leitor do Trapiche" },
+      {
+        kind: "button",
+        label: "Abrir no painel",
+        url: v.url,
+        fallback: false,
+      },
+      { kind: "divider" },
+      {
+        kind: "small",
+        html: "Você recebe este aviso porque administra o Trapiche.",
+      },
+    ],
+    quote: false,
+  };
+}
+
 export function monthlyDigestEmail(v: {
   name: string;
   label: string;

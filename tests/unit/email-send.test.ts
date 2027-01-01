@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { emailDown } from "@/lib/emails/outage";
+import { raiseFlag } from "@/lib/rate-limit";
 import {
   sendMonthlyDigest,
   sendReadingReminder,
@@ -102,6 +104,18 @@ describe("sending e-mail", () => {
         unsubscribeUrl: "https://x.test/u",
       }),
     ).rejects.toMatchObject({ blocksEveryone: true });
+  });
+
+  it("warns the sign-up form only when the provider refuses everyone", async () => {
+    await raiseFlag("email-down", -1);
+    fetchMock.mockImplementation(async () => failure(422, "validation_error"));
+    await sendVerificationEmail(account);
+    expect(await emailDown()).toBe(false);
+    fetchMock.mockImplementation(async () =>
+      failure(429, "daily_quota_exceeded"),
+    );
+    await sendVerificationEmail(account);
+    expect(await emailDown()).toBe(true);
   });
 
   it("keeps account flows alive and the address out of the log", async () => {

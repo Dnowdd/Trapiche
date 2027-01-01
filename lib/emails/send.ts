@@ -1,8 +1,11 @@
+import * as Sentry from "@sentry/nextjs";
 import { Resend } from "resend";
 import { EmailError } from "./error";
+import { markEmailDown } from "./outage";
 import { renderEmail, renderText, type EmailContent } from "./layout";
 import {
   accountSuspendedEmail,
+  adminAlertEmail,
   monthlyDigestEmail,
   readingReminderEmail,
   changeEmailConfirmation,
@@ -31,7 +34,7 @@ function waitFor(headers: Record<string, string> | null) {
   );
 }
 
-async function send(
+async function deliver(
   to: string,
   content: EmailContent,
   {
@@ -67,6 +70,18 @@ async function send(
     if (!retry || attempt === MAX_ATTEMPTS)
       throw new EmailError(name, statusCode);
     await waitFor(reply);
+  }
+}
+
+async function send(...message: Parameters<typeof deliver>) {
+  try {
+    await deliver(...message);
+  } catch (err) {
+    if (err instanceof EmailError && err.blocksEveryone) {
+      Sentry.captureException(err);
+      await markEmailDown();
+    }
+    throw err;
   }
 }
 
@@ -106,6 +121,10 @@ export const sendAccountSuspended = (v: Who) =>
 export const sendSupportReply = (
   v: Who & { number: number; subject: string; excerpt: string; url: string },
 ) => sendOrLog(v.to, supportReplyEmail(v));
+
+export const sendAdminAlert = (
+  v: Who & Parameters<typeof adminAlertEmail>[0],
+) => sendOrLog(v.to, adminAlertEmail(v));
 
 const unsubscribeHeaders = (url: string) => ({
   "List-Unsubscribe": `<${url}>`,

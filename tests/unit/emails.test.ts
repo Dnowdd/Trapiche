@@ -31,6 +31,14 @@ const samples = [
     excerpt: "Oi <b>Ana</b>",
     url: "https://x.test/s",
   }),
+  templates.adminAlertEmail({
+    name: "Ana",
+    subject: "Nova denúncia no Trapiche",
+    title: "Chegou uma denúncia.",
+    intro: "Um leitor denunciou uma resenha <ruim>. O motivo:",
+    excerpt: "Ofensa: <script>x</script>",
+    url: "https://x.test/admin/denuncias",
+  }),
   templates.monthlyDigestEmail({
     name: "Ana",
     label: "outubro",

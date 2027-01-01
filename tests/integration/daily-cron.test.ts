@@ -4,11 +4,15 @@ import { testDb } from "./setup";
 
 const broken = vi.hoisted(() => new Set<string>());
 const checkIns = vi.hoisted(() => [] as string[]);
+const reported = vi.hoisted(() => [] as string[]);
 
 vi.mock("@sentry/nextjs", () => ({
   captureCheckIn: ({ status }: { status: string }) => {
     checkIns.push(status);
     return "check-in";
+  },
+  captureException: (err: Error) => {
+    reported.push(err.message);
   },
   flush: async () => true,
 }));
@@ -56,6 +60,7 @@ const asked = () => calls.filter((c) => c.host === "www.googleapis.com");
 beforeEach(() => {
   broken.clear();
   checkIns.length = 0;
+  reported.length = 0;
   calls.length = 0;
   logged.mockClear();
   resend = () => json(200, { id: "1" });
@@ -187,7 +192,39 @@ describe("monthly digests", () => {
   });
 });
 
+describe("daily cap", () => {
+  it("leaves room in the quota for account e-mails", async () => {
+    for (const id of ["a", "b", "c"]) await finishedInOctober(id);
+    vi.stubEnv("EMAIL_BULK_PER_DAY", "2");
+    expect(await sendMonthlyDigests(FIRST_WEEK)).toMatchObject({
+      sent: 2,
+      stopped: "cap",
+    });
+    expect(await sendMonthlyDigests(FIRST_WEEK)).toMatchObject({ sent: 1 });
+  });
+});
+
 describe("reading reminders", () => {
+  it("gives up on someone who has been away for months", async () => {
+    for (const [userId, days] of [
+      ["a", 100],
+      ["b", 30],
+    ] as const) {
+      await reader(userId, { inactivityReminder: true });
+      await testDb.userBook.create({
+        data: {
+          userId,
+          bookId: "book-1",
+          status: "READING",
+          statusChangedAt: ago(days),
+          updatedAt: ago(days),
+        },
+      });
+    }
+    await sendReadingReminders();
+    expect(mailed().map((c) => c.key)).toEqual(["reminder:b:first"]);
+  });
+
   it("does not mark a reminder that failed", async () => {
     for (const userId of ["a", "b"]) {
       await reader(userId, { inactivityReminder: true });
@@ -400,5 +437,77 @@ describe("daily cron", () => {
       books: { ok: false },
     });
     expect(checkIns).toEqual(["in_progress", "error"]);
+    expect(reported).toEqual(["GOOGLE_BOOKS_API_KEY not set"]);
+  });
+
+  it("does not call it a good day when no e-mail left", async () => {
+    await reader("a", { inactivityReminder: true });
+    await testDb.userBook.create({
+      data: {
+        userId: "a",
+        bookId: "book-1",
+        status: "READING",
+        statusChangedAt: ago(20),
+        updatedAt: ago(20),
+      },
+    });
+    resend = () => refuse(429, "daily_quota_exceeded");
+    const body = await (await run()).json();
+    expect(body.reminders).toMatchObject({
+      ok: false,
+      stopped: "daily_quota_exceeded",
+    });
+    expect(checkIns).toEqual(["in_progress", "error"]);
+    expect(reported).toContain("cron reminders: daily_quota_exceeded");
+  });
+
+  it("deletes old imports and accounts that were never confirmed", async () => {
+    const account = (id: string, days: number, emailVerified = false) => ({
+      id,
+      name: id,
+      email: `${id}@example.com`,
+      emailVerified,
+      handle: id,
+      createdAt: ago(days),
+      updatedAt: ago(days),
+    });
+    await testDb.user.createMany({
+      data: [
+        account("forgotten", 31),
+        account("recent", 29),
+        account("confirmed", 400, true),
+        account("reading", 400),
+      ],
+    });
+    await testDb.userBook.create({
+      data: { userId: "reading", bookId: "book-1", status: "WANT" },
+    });
+    const job = (id: string, days: number, status: "DONE" | "RUNNING") => ({
+      id,
+      userId: "user-test",
+      source: "GOODREADS" as const,
+      total: 1,
+      status,
+      createdAt: ago(days),
+    });
+    await testDb.importJob.createMany({
+      data: [job("old", 91, "DONE"), job("new", 89, "DONE")],
+    });
+    await testDb.importRow.create({
+      data: { jobId: "old", index: 0, title: "Duna" },
+    });
+
+    const body = await (await run()).json();
+    expect(body).toMatchObject({
+      oldImports: { ok: true, deleted: 1 },
+      unconfirmed: { ok: true, deleted: 1 },
+    });
+    expect((await testDb.importJob.findMany()).map((j) => j.id)).toEqual([
+      "new",
+    ]);
+    expect(await testDb.importRow.count()).toBe(0);
+    expect(
+      (await testDb.user.findMany({ orderBy: { id: "asc" } })).map((u) => u.id),
+    ).toEqual(["confirmed", "reading", "recent", "user-test"]);
   });
 });

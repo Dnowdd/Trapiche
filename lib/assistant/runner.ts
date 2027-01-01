@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import * as Sentry from "@sentry/nextjs";
 import OpenAI from "openai";
 import type {
   Response as OpenAIResponse,
@@ -16,6 +17,7 @@ import {
   ASSISTANT_NAME,
   DAILY_MESSAGE_LIMIT,
   HISTORY_MESSAGES,
+  NEW_ACCOUNT_TOKENS,
   IDLE_TIMEOUT_MS,
   MAX_CALLS_PER_ROUND,
   MAX_MESSAGE_TOKENS,
@@ -23,8 +25,10 @@ import {
   MAX_TOOL_ROUNDS,
   RUN_TIMEOUT_MS,
   assistantModel,
+  dailyMessagesFor,
   dailyReaderTokens,
   dailyTokenBudget,
+  isNewAccount,
   reasoningEffort,
 } from "./config";
 import { buildInstructions } from "./prompt";
@@ -103,19 +107,31 @@ export async function consumeDailyMessage(userId: string) {
     where: { userId_day: { userId, day: today() } },
     create: { userId, day: today(), messages: 1 },
     update: { messages: { increment: 1 } },
-    select: { messages: true, inputTokens: true, outputTokens: true },
+    select: {
+      messages: true,
+      inputTokens: true,
+      outputTokens: true,
+      user: { select: { createdAt: true } },
+    },
   });
-  if (usage.inputTokens + usage.outputTokens >= dailyReaderTokens())
+  const isNew = isNewAccount(usage.user.createdAt);
+  const limit = dailyMessagesFor(usage.user.createdAt);
+  const tokens = isNew
+    ? Math.min(NEW_ACCOUNT_TOKENS, dailyReaderTokens())
+    : dailyReaderTokens();
+  if (usage.inputTokens + usage.outputTokens >= tokens)
     throw new AssistantRequestError(
       `Você conversou bastante com o ${ASSISTANT_NAME} hoje. Amanhã tem mais.`,
       429,
     );
-  if (usage.messages > DAILY_MESSAGE_LIMIT)
+  if (usage.messages > limit)
     throw new AssistantRequestError(
-      `Você usou as ${DAILY_MESSAGE_LIMIT} mensagens de hoje com o ${ASSISTANT_NAME}. Amanhã tem mais.`,
+      isNew
+        ? `No primeiro dia da conta são ${limit} mensagens com o ${ASSISTANT_NAME}. Amanhã o limite sobe para ${DAILY_MESSAGE_LIMIT}.`
+        : `Você usou as ${limit} mensagens de hoje com o ${ASSISTANT_NAME}. Amanhã tem mais.`,
       429,
     );
-  return DAILY_MESSAGE_LIMIT - usage.messages;
+  return limit - usage.messages;
 }
 
 export async function refundDailyMessage(userId: string) {
@@ -260,12 +276,20 @@ function threadGone(err: unknown) {
 
 export const tokensIn = (chars: number) => Math.ceil(chars / 4);
 
+const DOWN = new Set<number | undefined>([401, 403, 404]);
+
+/** The account or the model is refused, so nobody gets an answer until someone acts. */
+const needsTheTeam = (err: InstanceType<typeof OpenAI.APIError>) =>
+  DOWN.has(err.status) || err.code === "insufficient_quota";
+
 function friendlyError(err: unknown) {
   if (err instanceof OpenAI.APIError) {
+    if (needsTheTeam(err)) {
+      Sentry.captureException(err);
+      return `O ${ASSISTANT_NAME} está fora do ar no momento. Já estamos vendo isso.`;
+    }
     if (err.status === 429)
       return `O ${ASSISTANT_NAME} está muito requisitado agora. Tente de novo em um minuto.`;
-    if (err.status === 401 || err.status === 403)
-      return `O ${ASSISTANT_NAME} está fora do ar no momento. Já estamos vendo isso.`;
     if (err.status === 400 && /context|too long|maximum/i.test(err.message))
       return "A conversa ficou longa demais. Comece uma nova conversa.";
   }

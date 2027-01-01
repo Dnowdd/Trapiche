@@ -11,6 +11,7 @@ import {
   featureTrophy,
 } from "@/lib/actions/challenges";
 import { getOpenLoans, remindOverdueLoans } from "@/lib/queries/loans";
+import { addDays, today, toISODay } from "@/lib/dates";
 import { FOUNDER } from "@/lib/founder";
 import { getChallenges } from "@/lib/queries/challenges";
 import { getRetroStats } from "@/lib/queries/retro-stats";
@@ -80,8 +81,8 @@ describe("loans", () => {
   it("reminds overdue loans once every two weeks", async () => {
     await lendBook(BOOK, {
       person: "Ana",
-      lentAt: "2026-01-01",
-      dueAt: "2026-02-01",
+      lentAt: toISODay(addDays(today(), -40)),
+      dueAt: toISODay(addDays(today(), -10)),
     });
     expect((await remindOverdueLoans()).reminded).toBe(1);
     expect((await remindOverdueLoans()).reminded).toBe(0);
@@ -90,6 +91,15 @@ describe("loans", () => {
     const loan = await testDb.loan.findFirstOrThrow();
     await returnLoan(loan.id);
     expect(await testDb.notification.count()).toBe(0);
+  });
+
+  it("stops reminding a loan that is overdue for months", async () => {
+    await lendBook(BOOK, {
+      person: "Ana",
+      lentAt: toISODay(addDays(today(), -200)),
+      dueAt: toISODay(addDays(today(), -100)),
+    });
+    expect((await remindOverdueLoans()).reminded).toBe(0);
   });
 });
 

@@ -1,4 +1,5 @@
 import { createSign } from "node:crypto";
+import * as Sentry from "@sentry/nextjs";
 import { after } from "next/server";
 import { db } from "./db";
 
@@ -63,6 +64,11 @@ async function accessToken({ client_email, private_key }: ServiceAccount) {
   return access_token;
 }
 
+function report(err: unknown) {
+  console.error("[push]", err);
+  Sentry.captureException(err);
+}
+
 export async function sendPushes(pushes: Push[]) {
   if (!pushEnabled() || !pushes.length) return;
   const devices = await db.pushDevice.findMany({
@@ -116,8 +122,7 @@ export async function sendPushes(pushes: Push[]) {
     const results = await Promise.allSettled(
       jobs.slice(i, i + PARALLEL).map((run) => run()),
     );
-    for (const r of results)
-      if (r.status === "rejected") console.error("[push]", r.reason);
+    for (const r of results) if (r.status === "rejected") report(r.reason);
   }
   if (gone.length)
     await db.pushDevice.deleteMany({ where: { fid: { in: gone } } });
@@ -129,7 +134,7 @@ export function queuePushes(load: () => Promise<Push[]>) {
     try {
       await sendPushes(await load());
     } catch (err) {
-      console.error("[push]", err);
+      report(err);
     }
   });
 }

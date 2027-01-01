@@ -1,6 +1,6 @@
 import { db } from "../db";
 import { bookSummarySelect, toCover } from "../books";
-import { daysBetween, fmtDay, today, toISODay } from "../dates";
+import { addDays, daysBetween, fmtDay, today, toISODay } from "../dates";
 import { pushDueLoans } from "../notifications";
 import { editionIds } from "../works";
 
@@ -60,12 +60,13 @@ export async function getOpenLoans(userId: string) {
 }
 
 const REMINDER_BATCH = 500;
+const REMIND_FOR_DAYS = 60;
 
 export async function remindOverdueLoans(now = new Date(), budgetMs = 20_000) {
   const deadline = Date.now() + budgetMs;
   const overdue = {
     returnedAt: null,
-    dueAt: { lt: today() },
+    dueAt: { lt: today(), gte: addDays(today(), -REMIND_FOR_DAYS) },
     OR: [
       { remindedAt: null },
       { remindedAt: { lt: new Date(now.getTime() - 14 * 86_400_000) } },
