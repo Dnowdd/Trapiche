@@ -32,23 +32,26 @@ for (const path of [
     expect(await audit(page)).toEqual([]);
   });
 
-test("signed-in screens have no accessibility violations", async ({ page }) => {
-  const user = await signUp(page);
-  for (const path of [
-    "/",
-    `/u/${user.handle}`,
-    `/u/${user.handle}?tab=estante`,
-    `/u/${user.handle}?tab=citacoes`,
-    "/desafios",
-    "/importar",
-    "/notificacoes",
-    `/u/${user.handle}?tab=diario`,
-    "/suporte",
-  ]) {
-    await page.goto(path, { waitUntil: "networkidle" });
-    expect(await audit(page), path).toEqual([]);
-  }
-});
+for (const path of [
+  "/",
+  "/profile",
+  "/profile?tab=estante",
+  "/profile?tab=citacoes",
+  "/profile?tab=diario",
+  "/desafios",
+  "/importar",
+  "/notificacoes",
+  "/suporte",
+])
+  test(`signed-in ${path} has no accessibility violations`, async ({
+    page,
+  }) => {
+    const user = await signUp(page);
+    await page.goto(path.replace("/profile", `/u/${user.handle}`), {
+      waitUntil: "networkidle",
+    });
+    expect(await audit(page)).toEqual([]);
+  });
 
 test.describe("dark theme", () => {
   test.use({ colorScheme: "dark" });
