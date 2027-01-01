@@ -54,7 +54,7 @@ export default function RegisterForm({
       <div className="mb-3.5">
         <div className="font-mono text-[11px] text-(--ink-4) tracking-[0.08em] uppercase flex items-center gap-2 mb-3.5">
           <span className="w-1.25 h-1.25 rounded-full bg-(--ink-3)"></span>É de
-          graça, sempre
+          graça
         </div>
         <h1
           tabIndex={-1}
