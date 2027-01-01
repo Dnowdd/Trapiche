@@ -3,9 +3,11 @@ import { type CSSProperties } from "react";
 import Avatar from "@/components/shared/avatar";
 import Link from "next/link";
 import BookCover from "@/components/shared/book-cover";
+import { SCROLL_ROW } from "@/components/shared/book-row";
 import { getHomeLists } from "@/lib/queries/home";
 import { ANY_MEMBER } from "@/lib/photos";
 import { HOME_TAG, listTag, readerTag, tagWith } from "@/lib/cache-tags";
+import { cn } from "@/lib/utils";
 
 const STACK_BASE: CSSProperties = {
   position: "absolute",
@@ -73,9 +75,6 @@ function ListsSection({
   return (
     <section className="px-4 sm:px-8 lg:px-20" data-screen-label="04 Listas">
       <div className="pb-4">
-        <div className="font-mono text-[11px] text-(--ink-4) tracking-[0.06em] uppercase mb-1.5">
-          Da comunidade
-        </div>
         <h2 className="m-0 text-[22px] font-bold text-(--ink-2) tracking-[-0.01em]">
           Listas do Trapiche
         </h2>
@@ -101,12 +100,17 @@ function ListsSection({
           </Link>
         </div>
       ) : (
-        <div className="grid gap-4.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div
+          className={cn(
+            SCROLL_ROW,
+            "gap-4.5 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:mx-0 sm:px-0 sm:overflow-visible",
+          )}
+        >
           {lists.map((l) => (
             <Link
               prefetch={false}
               href={`/lists/${l.id}`}
-              className="bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.08)] rounded-[18px] p-4.5 pb-5 flex flex-col gap-3.5 transition-[transform,box-shadow] duration-180 hover:-translate-y-0.5 hover:shadow-[0_1px_0_rgba(var(--shadow-rgb),0.04),0_24px_60px_-28px_rgba(var(--shadow-rgb),0.3)]"
+              className="max-sm:w-66 max-sm:shrink-0 snap-start bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.08)] rounded-[18px] p-4.5 pb-5 flex flex-col gap-3.5 transition-[transform,box-shadow] duration-180 hover:-translate-y-0.5 hover:shadow-[0_1px_0_rgba(var(--shadow-rgb),0.04),0_24px_60px_-28px_rgba(var(--shadow-rgb),0.3)]"
               key={l.id}
             >
               <div className="h-40 relative bg-(--yellow-soft) rounded-[10px] overflow-hidden">
@@ -122,13 +126,13 @@ function ListsSection({
               </div>
 
               <div className="flex flex-col gap-1">
-                <div className="font-mono text-[10px] text-(--ink-4) tracking-[0.04em] uppercase">
-                  {l.count} {l.count === 1 ? "livro" : "livros"}
-                  {l.followers > 0 &&
-                    ` · ${l.followers} ${l.followers === 1 ? "seguidor" : "seguidores"}`}
-                </div>
                 <div className="text-[16px] font-bold text-(--ink-2) tracking-[-0.01em] leading-[1.2]">
                   {l.title}
+                </div>
+                <div className="text-[13px] text-(--ink-4)">
+                  {l.count} {l.count === 1 ? "livro" : "livros"}
+                  {l.followers > 0 &&
+                    `, ${l.followers} ${l.followers === 1 ? "seguidor" : "seguidores"}`}
                 </div>
                 <div className="text-[12px] text-(--ink-4) mt-1 flex items-center gap-1.5">
                   <Avatar
@@ -146,7 +150,7 @@ function ListsSection({
           <Link
             prefetch={false}
             href="/profile?tab=listas"
-            className="rounded-[18px] flex flex-col items-center justify-center text-center gap-2 min-h-62 border-[1.5px] border-dashed border-[rgba(var(--ink-rgb),0.25)] transition-[background,border-color] duration-180 hover:bg-(--yellow-soft) hover:border-(--ink-3)"
+            className="max-sm:w-44 max-sm:shrink-0 snap-start rounded-[18px] flex flex-col items-center justify-center text-center gap-2 min-h-62 border-[1.5px] border-dashed border-[rgba(var(--ink-rgb),0.25)] transition-[background,border-color] duration-180 hover:bg-(--yellow-soft) hover:border-(--ink-3)"
           >
             <span className="text-[32px] font-light text-(--ink-3) leading-none">
               +

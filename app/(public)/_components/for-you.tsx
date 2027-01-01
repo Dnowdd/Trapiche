@@ -1,8 +1,13 @@
-import Link from "next/link";
-import BookCover from "@/components/shared/book-cover";
+import { BookRow, BookTile } from "@/components/shared/book-row";
 import { getForYou } from "@/lib/queries/home-shelves";
 
-export default async function ForYou({ userId }: { userId: string }) {
+export default async function ForYou({
+  userId,
+  taken,
+}: {
+  userId: string;
+  taken: string[];
+}) {
   const items = await getForYou(userId);
   if (items.length === 0) return null;
 
@@ -12,33 +17,19 @@ export default async function ForYou({ userId }: { userId: string }) {
       className="px-4 sm:px-8 lg:px-20 scroll-mt-6"
       data-screen-label="Pra você"
     >
-      <div className="pb-4">
-        <h2 className="m-0 text-[24px] font-bold text-(--ink-2) tracking-[-0.01em]">
-          Pra você ler depois
-        </h2>
-      </div>
-      <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-8 gap-4 gap-y-6">
+      <h2 className="m-0 pb-4 text-[24px] font-bold text-(--ink-2) tracking-[-0.01em]">
+        Pra você ler depois
+      </h2>
+      <BookRow>
         {items.map(({ book, reason }) => (
-          <Link
-            prefetch={false}
-            href={`/book/${book.id}`}
-            className="flex flex-col gap-2 transition-transform duration-120 hover:-translate-y-0.5"
+          <BookTile
             key={book.id}
-          >
-            <BookCover
-              book={book}
-              size="md"
-              style={{ width: "100%", aspectRatio: "2/3" }}
-            />
-            <div className="text-[14px] font-semibold text-(--ink-2) tracking-[-0.005em] leading-tight line-clamp-2">
-              {book.title}
-            </div>
-            <div className="text-[12px] text-(--ink-4) -mt-1 line-clamp-2">
-              {reason}
-            </div>
-          </Link>
+            book={book}
+            morph={taken.includes(book.id) ? undefined : book.id}
+            note={reason}
+          />
         ))}
-      </div>
+      </BookRow>
     </section>
   );
 }
