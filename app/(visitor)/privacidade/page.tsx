@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Política de Privacidade" updated="30 de dezembro de 2026">
+    <LegalPage title="Política de Privacidade" updated="1º de janeiro de 2027">
       <p>
         Esta página explica, em linguagem simples, quais dados o Trapiche
         guarda, por que guarda, o que fica público, com quem compartilha e como
@@ -52,7 +52,9 @@ export default function PrivacyPage() {
           <strong>Importações:</strong> quando você importa um arquivo do
           Goodreads, do Skoob ou uma planilha, guardamos as linhas do arquivo
           (título, autor, ISBN, estante, nota, resenha, data e prateleiras) para
-          processar a importação e mostrar o que não foi encontrado.
+          processar a importação e mostrar o que não foi encontrado. Apagamos
+          essas linhas 90 dias depois. Os livros importados continuam na sua
+          estante.
         </li>
         <li>
           <strong>Empréstimos:</strong> quando você anota que emprestou um
@@ -288,7 +290,8 @@ export default function PrivacyPage() {
 
       <h2>Por quanto tempo</h2>
       <p>
-        Guardamos seus dados enquanto a conta existir. Ao excluir a conta,
+        Guardamos seus dados enquanto a conta existir. Se o e-mail nunca for
+        confirmado, a conta é apagada depois de 30 dias. Ao excluir a conta,
         apagamos na hora o perfil, a foto, a estante, o diário, as resenhas, as
         citações, as tags, as listas que você criou, as importações, as
         conversas com o assistente, as denúncias do Prático com as cópias, os

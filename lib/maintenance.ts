@@ -2,6 +2,7 @@ import { UnavailableError } from "./action-error";
 import { openDataRow, refreshBook } from "./books";
 import { expireBooks } from "./cache-tags";
 import { db } from "./db";
+import type { Prisma } from "./generated/prisma/client";
 import { ISBNDB_COVERS_HOST, isbndbRetiredAt } from "./isbndb";
 import { SEARCH_MISS_DAYS } from "./search-misses";
 
@@ -16,14 +17,14 @@ const REPLACE_LIMIT = 500;
 async function deleteInBatches(
   find: () => Promise<{ id: string }[]>,
   remove: (ids: string[]) => Promise<{ count: number }>,
+  batch = DELETE_BATCH,
 ) {
   const deadline = Date.now() + DELETE_BUDGET_MS;
   let deleted = 0;
   for (;;) {
     const rows = await find();
     if (rows.length) deleted += (await remove(rows.map((r) => r.id))).count;
-    if (rows.length < DELETE_BATCH || Date.now() >= deadline)
-      return { deleted };
+    if (rows.length < batch || Date.now() >= deadline) return { deleted };
   }
 }
 
@@ -66,6 +67,41 @@ export async function cancelStaleImports(now = new Date()) {
     data: { status: "CANCELED", finishedAt: now },
   });
   return { canceled: count };
+}
+
+const IMPORT_DAYS = 90;
+const UNCONFIRMED_DAYS = 30;
+
+export function deleteOldImports(now = new Date()) {
+  const where = {
+    status: { not: "RUNNING" },
+    createdAt: { lt: new Date(now.getTime() - IMPORT_DAYS * DAY) },
+  } satisfies Prisma.ImportJobWhereInput;
+  return deleteInBatches(
+    () => db.importJob.findMany({ where, select: { id: true }, take: 100 }),
+    (ids) => db.importJob.deleteMany({ where: { ...where, id: { in: ids } } }),
+    100,
+  );
+}
+
+/** Nobody has ever been able to enter these accounts, and they hold an e-mail and an @ hostage. */
+export function deleteUnconfirmedAccounts(now = new Date()) {
+  const where = {
+    emailVerified: false,
+    isAdmin: false,
+    suspendedAt: null,
+    createdAt: { lt: new Date(now.getTime() - UNCONFIRMED_DAYS * DAY) },
+    sessions: { none: {} },
+    accounts: { none: { providerId: { not: "credential" } } },
+    shelf: { none: {} },
+    reviews: { none: {} },
+    quotes: { none: {} },
+    ownedLists: { none: {} },
+  } satisfies Prisma.UserWhereInput;
+  return deleteInBatches(
+    () => db.user.findMany({ where, select: { id: true }, take: DELETE_BATCH }),
+    (ids) => db.user.deleteMany({ where: { ...where, id: { in: ids } } }),
+  );
 }
 
 function staleGoogleBooks(before: Date) {
