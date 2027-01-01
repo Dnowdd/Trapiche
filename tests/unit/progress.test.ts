@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { fmtDuration, parseDuration, progressOf } from "@/lib/progress";
+import {
+  fmtDuration,
+  pageFromFraction,
+  pagesOf,
+  parseDuration,
+  percentOfPage,
+  progressOf,
+} from "@/lib/progress";
 
 const base = {
   currentPage: 0,
@@ -61,5 +68,23 @@ describe("progressOf", () => {
     expect(
       progressOf({ ...base, format: "AUDIO", audioPosition: 90 }, null),
     ).toMatchObject({ percent: null, big: "1h30" });
+  });
+});
+
+describe("the total that counts for the reader", () => {
+  it("prefers their own number", () => {
+    expect(pagesOf({ pageCount: 1300 }, { pageCount: 200 })).toBe(1300);
+    expect(pagesOf({ pageCount: null }, { pageCount: 200 })).toBe(200);
+    expect(pagesOf(null, { pageCount: 200 })).toBe(200);
+    expect(pagesOf(null, { pageCount: null })).toBeNull();
+  });
+
+  it("goes from page to percent and back", () => {
+    expect(percentOfPage(585, 1300)).toBe(45);
+    expect(percentOfPage(9999, 1300)).toBe(100);
+    for (const page of [0, 1, 150, 333, 999])
+      expect(pageFromFraction(percentOfPage(page, 1000) / 100, 1000)).toBe(
+        page,
+      );
   });
 });

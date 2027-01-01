@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Pencil } from "lucide-react";
 import LogSessionModal from "@/components/reading/log-session-modal";
 import FinishModal from "@/components/reading/finish-modal";
+import PagesModal, { type PagesReach } from "@/components/reading/pages-modal";
 import ProgressModal from "@/components/reading/progress-modal";
 import type { BookPageData } from "@/lib/queries/book";
 import { useAction } from "@/components/reading/use-action";
@@ -66,13 +67,15 @@ const ghost =
 export default function MyReading({
   data,
   today,
+  pagesReach,
 }: {
   data: BookPageData;
   today: string;
+  pagesReach: PagesReach;
 }) {
-  const [modal, setModal] = useState<null | "log" | "finish" | "progress">(
-    null,
-  );
+  const [modal, setModal] = useState<
+    null | "log" | "finish" | "progress" | "pages"
+  >(null);
   const [editing, setEditing] = useState<EditableSession | null>(null);
   const v = data.viewer;
   const r = v?.reading;
@@ -103,6 +106,15 @@ export default function MyReading({
                 <span className="tabular-nums text-[14px] text-(--cream-deep)">
                   {r.label}
                 </span>
+                {r.known && r.format === "PRINT" && (
+                  <button
+                    type="button"
+                    onClick={() => setModal("pages")}
+                    className="text-[14px] text-(--cream-deep) underline decoration-dotted underline-offset-4 cursor-pointer hover:text-(--yellow)"
+                  >
+                    Corrigir total
+                  </button>
+                )}
                 {!r.known && (
                   <button
                     type="button"
@@ -232,7 +244,7 @@ export default function MyReading({
               id: book.id,
               title: book.title,
               currentPage: v.currentPage,
-              pageCount: book.pageCount,
+              pageCount: v.pageCount,
               format: r.format as ReadingFormat,
               progressPercent: r.progressPercent,
               audioPosition: r.audioPosition,
@@ -254,7 +266,7 @@ export default function MyReading({
               id: book.id,
               title: book.title,
               currentPage: v.currentPage,
-              pageCount: book.pageCount,
+              pageCount: v.pageCount,
               audioLength: r.audioLength,
             },
           ]}
@@ -279,12 +291,22 @@ export default function MyReading({
           bookId={book.id}
           today={today}
           currentPage={r.page}
-          pageCount={book.pageCount}
+          pageCount={v.pageCount}
           startedAt={r.startedPartial}
           format={r.format as ReadingFormat}
           progressPercent={r.progressPercent}
           audioPosition={r.audioPosition}
           audioLength={r.audioLength}
+        />
+      )}
+      {modal === "pages" && (
+        <PagesModal
+          onClose={() => setModal(null)}
+          bookId={book.id}
+          recorded={book.pageCount}
+          own={v.ownPageCount}
+          onShelf
+          reach={pagesReach}
         />
       )}
     </>

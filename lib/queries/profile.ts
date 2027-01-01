@@ -35,7 +35,7 @@ import {
   type Section,
 } from "../privacy";
 import { countProfileQuotes, getProfileQuotes, visibleQuotes } from "./quotes";
-import { progressOf } from "../progress";
+import { pagesOf, progressOf } from "../progress";
 import { editableSession } from "../reading-sessions";
 import {
   Prisma,
@@ -303,6 +303,7 @@ export async function getReadingOptions(userId: string) {
     orderBy: { statusChangedAt: "desc" },
     select: {
       currentPage: true,
+      pageCount: true,
       format: true,
       progressPercent: true,
       audioPosition: true,
@@ -312,7 +313,11 @@ export async function getReadingOptions(userId: string) {
       },
     },
   });
-  return rows.map(({ book, ...r }) => ({ ...masked(book), ...r }));
+  return rows.map(({ book, ...r }) => ({
+    ...masked(book),
+    ...r,
+    pageCount: pagesOf(r, book),
+  }));
 }
 
 export async function getReadingNow(userId: string, take?: number) {
@@ -332,8 +337,9 @@ export async function getReadingNow(userId: string, take?: number) {
   const readingOf = new Map(readings.map((r) => [r.bookId, r]));
   return rows.map((r) => {
     const reading = readingOf.get(r.bookId);
-    const total = r.book.pageCount ?? 0;
-    const prog = progressOf(r, r.book.pageCount);
+    const pageCount = pagesOf(r, r.book);
+    const total = pageCount ?? 0;
+    const prog = progressOf(r, pageCount);
     const started = reading?.startedAt ?? null;
     const elapsed = started
       ? Math.max(1, daysBetween(started, today()) + 1)
@@ -342,7 +348,7 @@ export async function getReadingNow(userId: string, take?: number) {
     return {
       book: toCover(r.book),
       currentPage: r.currentPage,
-      pageCount: r.book.pageCount,
+      pageCount,
       format: r.format,
       progressPercent: r.progressPercent,
       audioPosition: r.audioPosition,
@@ -539,7 +545,8 @@ async function shelfItems(
       null,
     );
     const reads = mine.filter((x) => x.status !== "ABANDONED").length;
-    const total = r.book.pageCount ?? 0;
+    const pageCount = pagesOf(r, r.book);
+    const total = pageCount ?? 0;
     let abandoned = null;
     if (r.status === "ABANDONED") {
       const reading = mine.find((x) => x.status === "ABANDONED");
@@ -567,7 +574,7 @@ async function shelfItems(
       reads,
       progress:
         r.status === "READING" || r.status === "REREADING"
-          ? progressOf(r, r.book.pageCount).percent
+          ? progressOf(r, pageCount).percent
           : null,
       abandoned,
     };
@@ -741,14 +748,14 @@ export async function getDiario(
     db.readingSession.count({ where: { userId } }),
   ]);
 
-  const audioLengths = new Map(
-    isOwner && entries.some((e) => e.format === "AUDIO")
+  const copies = new Map(
+    isOwner && entries.length
       ? (
           await db.userBook.findMany({
             where: { userId, bookId: { in: entries.map((e) => e.bookId) } },
-            select: { bookId: true, audioLength: true },
+            select: { bookId: true, audioLength: true, pageCount: true },
           })
-        ).map((b) => [b.bookId, b.audioLength])
+        ).map((b) => [b.bookId, b])
       : [],
   );
 
@@ -861,9 +868,12 @@ export async function getDiario(
       note: e.note,
       edit: isOwner
         ? {
-            session: editableSession(e, audioLengths.get(e.bookId) ?? null),
-            pageCount: e.book.pageCount,
-            audioLength: audioLengths.get(e.bookId) ?? null,
+            session: editableSession(
+              e,
+              copies.get(e.bookId)?.audioLength ?? null,
+            ),
+            pageCount: pagesOf(copies.get(e.bookId), e.book),
+            audioLength: copies.get(e.bookId)?.audioLength ?? null,
           }
         : null,
     })),

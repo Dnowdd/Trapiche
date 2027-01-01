@@ -3,6 +3,7 @@ import { spanDays } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { C, fmtNum, renderPng, Stars, Wordmark } from "@/lib/og";
 import { CordelCover, HullOnSea, StorySea } from "@/lib/og-cordel";
+import { pagesOf } from "@/lib/progress";
 import { tooManyImages } from "@/lib/rate-limit";
 import { siteHost } from "@/lib/seo";
 import { getViewerId } from "@/lib/session";
@@ -31,6 +32,7 @@ export async function GET(
       where: { userId_bookId: { userId, bookId } },
       select: {
         status: true,
+        pageCount: true,
         book: { select: bookSummarySelect },
         user: { select: { handle: true } },
       },
@@ -52,10 +54,9 @@ export async function GET(
 
   const cover = toCover(entry.book);
   const days = reading ? spanDays(reading) : null;
+  const pages = pagesOf(entry, entry.book);
   const facts = [
-    entry.book.pageCount
-      ? plural(entry.book.pageCount, "página", "páginas")
-      : null,
+    pages ? plural(pages, "página", "páginas") : null,
     days ? plural(days, "dia", "dias") : null,
     reading && reading.number > 1 ? `${reading.number}ª leitura` : null,
   ].filter(Boolean);

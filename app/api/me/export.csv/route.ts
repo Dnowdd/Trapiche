@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getViewerId } from "@/lib/session";
 import { toGoodreadsCsv } from "@/lib/import/export";
+import { pagesOf } from "@/lib/progress";
 import { periodEnd } from "@/lib/dates";
 import { workOf } from "@/lib/queries/ratings";
 
@@ -36,6 +37,7 @@ export async function GET() {
         bookId: true,
         status: true,
         createdAt: true,
+        pageCount: true,
         book,
         tags: { select: { tag: { select: { name: true } } } },
       },
@@ -85,6 +87,7 @@ export async function GET() {
   const csv = toGoodreadsCsv([
     ...shelf.map((s) => ({
       ...toRow(s),
+      pageCount: pagesOf(s, s.book),
       status: s.status!,
       tags: s.tags.map((t) => t.tag.name),
     })),

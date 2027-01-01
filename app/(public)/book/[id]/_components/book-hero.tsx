@@ -16,6 +16,7 @@ import {
   ImageDown,
   LibraryBig,
   ListPlus,
+  Pencil,
   RotateCcw,
   Share2,
   Star,
@@ -31,6 +32,7 @@ import { offerStory } from "@/components/reading/finished-story";
 import { onFinish, type Finish } from "@/components/reading/finish-event";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 import AbandonModal from "@/components/reading/abandon-modal";
+import PagesModal, { type PagesReach } from "@/components/reading/pages-modal";
 import SwitchEditionModal, {
   type MarkedCopy,
 } from "@/components/reading/switch-edition-modal";
@@ -101,6 +103,7 @@ interface BookHeroProps {
   data: BookPageData;
   today: string;
   admin: boolean;
+  pagesReach: PagesReach;
   children?: ReactNode;
 }
 
@@ -110,13 +113,14 @@ export default function BookHero({
   data,
   today,
   admin,
+  pagesReach,
   children,
 }: BookHeroProps) {
   const router = useRouter();
   const { book, rating, viewer } = data;
   const loggedIn = viewer != null;
   const [modal, setModal] = useState<
-    null | "finish" | "abandon" | "lists" | "edition" | "useThis"
+    null | "finish" | "abandon" | "lists" | "edition" | "useThis" | "pages"
   >(null);
   const { pending, run } = useAction();
   const [starting, setStarting] = useState<"READING" | "REREADING" | null>(
@@ -187,12 +191,27 @@ export default function BookHero({
     status: viewer.status,
     format: viewer.format,
     currentPage: viewer.currentPage,
-    pageCount: book.pageCount,
+    pageCount: viewer.pageCount,
   };
 
   const categories = categoryLabels(book.categories);
+  const pages = viewer?.pageCount ?? book.pageCount;
+  const fixesPages = viewer?.status != null || pagesReach === "everyone";
   const facts: ReactNode[] = [
-    book.pageCount ? `${book.pageCount} páginas` : null,
+    pages && fixesPages ? (
+      <button
+        type="button"
+        title="Corrigir o total de páginas"
+        onClick={() => setModal("pages")}
+        className="inline-flex items-center gap-1.5 cursor-pointer underline decoration-dotted decoration-(--ink-5) underline-offset-4 hover:text-(--ink)"
+      >
+        {pages} páginas
+        <Pencil className="w-3 h-3" aria-hidden />
+        <span className="sr-only">, corrigir o total</span>
+      </button>
+    ) : pages ? (
+      `${pages} páginas`
+    ) : null,
     data.languageLabel,
     book.publisher ? (
       <Link
@@ -532,7 +551,8 @@ export default function BookHero({
           bookId={book.id}
           title={book.title}
           currentPage={viewer.currentPage}
-          pageCount={book.pageCount}
+          pageCount={viewer.pageCount}
+          format={viewer.format}
         />
       )}
       {ownCopy && modal === "edition" && (
@@ -545,10 +565,20 @@ export default function BookHero({
             cover: book.cover,
             publisher: book.publisher,
             year: book.publishedDate?.slice(0, 4) ?? null,
-            pages: book.pageCount,
+            pages: viewer.pageCount,
             isbn: book.isbn13 ?? book.isbn10,
           }}
           onClose={() => setModal(null)}
+        />
+      )}
+      {viewer && modal === "pages" && (
+        <PagesModal
+          onClose={() => setModal(null)}
+          bookId={book.id}
+          recorded={book.pageCount}
+          own={viewer.ownPageCount}
+          onShelf={viewer.status != null}
+          reach={pagesReach}
         />
       )}
       {viewer && modal === "lists" && (

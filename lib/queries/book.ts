@@ -3,7 +3,7 @@ import { unblocked } from "../blocks";
 import { photoOf, photoSelect } from "../photos";
 import { publicListWhere } from "../privacy";
 import { db } from "../db";
-import { fmtDuration, progressOf } from "../progress";
+import { fmtDuration, pagesOf, progressOf } from "../progress";
 import {
   bookSummarySelect,
   languageLabel,
@@ -367,7 +367,7 @@ export type EditionItem = Awaited<
 async function viewerState(
   bookId: string,
   viewerId: string,
-  pageCount: number | null,
+  book: { pageCount: number | null },
   ids: string[],
 ) {
   const [entry, active, closed, review, lists, others] = await Promise.all([
@@ -415,6 +415,7 @@ async function viewerState(
         status: true,
         format: true,
         currentPage: true,
+        pageCount: true,
         book: {
           select: {
             id: true,
@@ -427,6 +428,7 @@ async function viewerState(
     }),
   ]);
 
+  const pageCount = pagesOf(entry, book);
   const finished = closed.filter((r) => r.status === "FINISHED").length;
 
   let reading = null;
@@ -502,6 +504,8 @@ async function viewerState(
     liked: entry?.liked ?? false,
     favorite: entry?.favoritePosition != null,
     currentPage: entry?.currentPage ?? 0,
+    pageCount,
+    ownPageCount: entry?.pageCount ?? null,
     format: entry?.format ?? "PRINT",
     progressPercent: entry?.progressPercent ?? null,
     audioPosition: entry?.audioPosition ?? null,
@@ -523,7 +527,7 @@ async function viewerState(
       status: o.status!,
       format: o.format,
       currentPage: o.currentPage,
-      pageCount: o.book.pageCount,
+      pageCount: pagesOf(o, o.book),
       label: [o.book.publisher, o.book.publishedDate?.slice(0, 4)]
         .filter(Boolean)
         .join(", "),
@@ -599,9 +603,7 @@ export async function getBookPage(id: string, viewerId: string | null) {
       },
     }),
     getReviews(id, viewerId, { take: 4, excludeViewer: true }),
-    viewerId
-      ? viewerState(id, viewerId, book.pageCount, await editionIdsOf(book))
-      : null,
+    viewerId ? viewerState(id, viewerId, book, await editionIdsOf(book)) : null,
   ]);
 
   const distribution: Record<1 | 2 | 3 | 4 | 5, number> = {

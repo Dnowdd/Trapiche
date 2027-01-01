@@ -13,18 +13,25 @@ import { updateProgress } from "@/lib/actions/shelf";
 import { fmtDuration, type ReadingFormat } from "@/lib/progress";
 import { useAction } from "./use-action";
 import PartialDateInput from "./partial-date-input";
+import PositionField, { usePosition } from "./position-field";
 
 export function PageCountField({
   value,
   onChange,
+  own,
 }: {
   value: string;
   onChange: (value: string) => void;
+  own?: boolean;
 }) {
   return (
     <FormField
       label="Total de páginas"
-      hint="Esse livro veio sem o número de páginas. Se souber, conta pra gente."
+      hint={
+        own
+          ? "O total certo do seu exemplar. Vale só para você."
+          : "Esse livro veio sem o número de páginas. Se souber, conta pra gente."
+      }
     >
       <TextInput
         type="number"
@@ -36,6 +43,31 @@ export function PageCountField({
         onChange={(e) => onChange(e.target.value)}
       />
     </FormField>
+  );
+}
+
+export function WrongTotal({
+  pageCount,
+  value,
+  onChange,
+}: {
+  pageCount: number;
+  value: string | null;
+  onChange: (value: string) => void;
+}) {
+  if (value != null)
+    return <PageCountField own value={value} onChange={onChange} />;
+  return (
+    <p className="m-0 mb-4 text-[13px] text-(--ink-4)">
+      Seu livro não tem {pageCount} páginas?{" "}
+      <button
+        type="button"
+        onClick={() => onChange(String(pageCount))}
+        className="font-semibold text-(--ink-2) underline underline-offset-2 cursor-pointer hover:text-(--ink)"
+      >
+        Corrigir total
+      </button>
+    </p>
   );
 }
 
@@ -59,32 +91,6 @@ export function DurationField({
         required={required}
         value={value}
         placeholder="2h15"
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </FormField>
-  );
-}
-
-export function PercentField({
-  value,
-  onChange,
-  label = "Porcentagem lida",
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  label?: string;
-}) {
-  return (
-    <FormField label={label} hint="O número que o leitor de e-book mostra.">
-      <TextInput
-        type="number"
-        inputMode="decimal"
-        min={0}
-        max={100}
-        step="0.1"
-        required
-        value={value}
-        placeholder="45"
         onChange={(e) => onChange(e.target.value)}
       />
     </FormField>
@@ -118,10 +124,6 @@ export default function ProgressModal({
   audioPosition = null,
   audioLength = null,
 }: ProgressModalProps) {
-  const [page, setPage] = useState(String(currentPage));
-  const [percent, setPercent] = useState(
-    progressPercent != null ? String(progressPercent) : "",
-  );
   const [position, setPosition] = useState(
     audioPosition ? fmtDuration(audioPosition) : "",
   );
@@ -129,10 +131,17 @@ export default function ProgressModal({
     audioLength ? fmtDuration(audioLength) : "",
   );
   const [start, setStart] = useState<string | null>(startedAt);
-  const [total, setTotal] = useState("");
+  const [total, setTotal] = useState<string | null>(null);
   const { pending, error, run } = useAction();
   const invalid = start === null || start > today.slice(0, start.length);
-  const max = pageCount ?? (Number(total) || undefined);
+  const reach = usePosition({
+    bookId,
+    format,
+    total: Number(total) || pageCount || undefined,
+    page: String(currentPage),
+    percent: progressPercent != null ? String(progressPercent) : "",
+  });
+  const asksTotal = format === "PRINT" && !pageCount;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -140,12 +149,12 @@ export default function ProgressModal({
     run(
       () =>
         updateProgress(bookId, {
-          currentPage: page,
-          percent,
+          currentPage: reach.page,
+          percent: reach.percent,
           audioPosition: position,
           audioLength: format === "AUDIO" ? length : undefined,
           startedAt: start,
-          pageCount: pageCount || format !== "PRINT" ? null : total,
+          pageCount: total,
         }),
       () => onOpenChange(false),
     );
@@ -160,23 +169,13 @@ export default function ProgressModal({
         format === "AUDIO"
           ? "Atualize até onde ouviu e quando começou. A data pode ser só o ano, o mês ou o dia."
           : format === "EBOOK"
-            ? "Atualize a porcentagem e quando começou. A data pode ser só o ano, o mês ou o dia."
+            ? "Atualize até onde leu e quando começou. A data pode ser só o ano, o mês ou o dia."
             : "Corrija a página atual ou quando começou. A data é opcional: pode ser só o ano, o mês ou o dia certinho."
       }
     >
       <form onSubmit={submit}>
         <FormError message={error} />
-        {format === "EBOOK" ? (
-          <>
-            <PercentField value={percent} onChange={setPercent} />
-            <PartialDateInput
-              label="Começou em"
-              value={start}
-              onChange={setStart}
-              today={today}
-            />
-          </>
-        ) : format === "AUDIO" ? (
+        {format === "AUDIO" ? (
           <>
             <div className="grid grid-cols-2 gap-3.5">
               <DurationField
@@ -202,40 +201,35 @@ export default function ProgressModal({
         ) : (
           <>
             <div className="grid grid-cols-2 gap-3.5">
-              <FormField
-                label="Página atual"
-                hint={pageCount ? `de ${pageCount}` : undefined}
-              >
-                <TextInput
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  max={max}
-                  required
-                  placeholder="Ex.: 120"
-                  value={page}
-                  onChange={(e) => setPage(e.target.value)}
-                />
-              </FormField>
-              {pageCount ? (
+              <PositionField
+                position={reach}
+                labels={{ page: "Página atual", percent: "Lido (%)" }}
+              />
+              {asksTotal ? (
+                <PageCountField value={total ?? ""} onChange={setTotal} />
+              ) : (
                 <PartialDateInput
                   label="Começou em"
                   value={start}
                   onChange={setStart}
                   today={today}
                 />
-              ) : (
-                <PageCountField value={total} onChange={setTotal} />
               )}
             </div>
-            {!pageCount && (
+            {asksTotal ? (
               <PartialDateInput
                 label="Começou em"
                 value={start}
                 onChange={setStart}
                 today={today}
               />
-            )}
+            ) : pageCount && (format === "PRINT" || reach.unit === "page") ? (
+              <WrongTotal
+                pageCount={pageCount}
+                value={total}
+                onChange={setTotal}
+              />
+            ) : null}
           </>
         )}
         <FormActions>

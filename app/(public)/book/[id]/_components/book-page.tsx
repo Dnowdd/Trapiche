@@ -115,6 +115,11 @@ export default function BookView({ bundle: b }: { bundle: BookBundle }) {
       { name: data.book.title, path: `/book/${data.book.id}` },
     ]),
   ];
+  const pagesReach = !b.admin
+    ? "mine"
+    : isGoogleBook(b.data.book.id)
+      ? "google"
+      : "everyone";
 
   return (
     <div
@@ -153,7 +158,12 @@ export default function BookView({ bundle: b }: { bundle: BookBundle }) {
         </nav>
 
         <div className="relative">
-          <BookHero data={b.data} today={b.today} admin={b.admin}>
+          <BookHero
+            data={b.data}
+            today={b.today}
+            admin={b.admin}
+            pagesReach={pagesReach}
+          >
             {(b.tags?.onShelf || b.loans?.open) && (
               <div className="mt-6 flex flex-col gap-3">
                 {b.tags?.onShelf && <BookTags data={b.tags} />}
@@ -169,7 +179,7 @@ export default function BookView({ bundle: b }: { bundle: BookBundle }) {
             )}
           </BookHero>
         </div>
-        <MyReading data={b.data} today={b.today} />
+        <MyReading data={b.data} today={b.today} pagesReach={pagesReach} />
 
         <div className="mt-12 md:mt-14 grid lg:gap-14 items-start lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px]">
           <div className="flex flex-col gap-y-12 min-w-0">
@@ -196,6 +206,7 @@ export default function BookView({ bundle: b }: { bundle: BookBundle }) {
             <WhereToBuy book={data.book} />
             <TechDetails
               book={b.data.book}
+              ownPages={b.data.viewer?.ownPageCount ?? null}
               language={b.data.languageLabel}
               updated={b.synced}
               loggedIn={b.loggedIn}

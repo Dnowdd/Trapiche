@@ -2,6 +2,7 @@ import { db } from "../db";
 import { bookSummarySelect, toCover } from "../books";
 import { cleanAuthor, normalize } from "../editions";
 import { daysBetween, fmtDay, today } from "../dates";
+import { pagesOf } from "../progress";
 import {
   describeChallenge,
   isTimeless,
@@ -9,6 +10,8 @@ import {
   SHORT_PAGES,
   type ChallengeKindId,
 } from "../challenges";
+
+const FROM_THE_COPY = new Set<string>(["TAG", "FORMAT", "LONG", "SHORT"]);
 
 export async function getChallenges(
   userId: string,
@@ -51,14 +54,13 @@ export async function getChallenges(
   const readings = rows.sort(
     (a, b) => (b.endedAt?.getTime() ?? 0) - (a.endedAt?.getTime() ?? 0),
   );
-  const entries = challenges.some(
-    (c) => c.kind === "TAG" || c.kind === "FORMAT",
-  )
+  const entries = challenges.some((c) => FROM_THE_COPY.has(c.kind))
     ? await db.userBook.findMany({
         where: { userId, bookId: { in: readings.map((r) => r.bookId) } },
         select: {
           bookId: true,
           format: true,
+          pageCount: true,
           tags: { select: { tagId: true } },
         },
       })
@@ -76,7 +78,7 @@ export async function getChallenges(
       )
         return false;
       const e = entryOf.get(r.bookId);
-      const pages = r.book.pageCount ?? 0;
+      const pages = pagesOf(e, r.book) ?? 0;
       switch (c.kind as ChallengeKindId) {
         case "TAG":
           return e?.tags.some((t) => t.tagId === c.value) ?? false;

@@ -14,7 +14,7 @@ import { getRetroStats } from "../queries/retro-stats";
 import { getChallenges } from "../queries/challenges";
 import { getOpenLoans } from "../queries/loans";
 import { getRecommendations } from "../queries/recommendations";
-import { FORMAT_LABEL } from "../progress";
+import { FORMAT_LABEL, pagesOf } from "../progress";
 import {
   CHALLENGE_KINDS,
   FORMATS,
@@ -420,9 +420,11 @@ export async function runTool(
               select: {
                 status: true,
                 currentPage: true,
+                pageCount: true,
                 format: true,
                 progressPercent: true,
                 liked: true,
+                book: { select: { pageCount: true } },
               },
             })
           : null,
@@ -458,6 +460,7 @@ export async function runTool(
               status: entry.status ? SHELF_LABEL[entry.status] : null,
               format: FORMAT_LABEL[entry.format],
               current_page: entry.currentPage,
+              total_pages: pagesOf(entry, entry.book),
               percent: entry.progressPercent,
               liked: entry.liked,
               my_rating: review?.rating ?? null,

@@ -79,6 +79,14 @@ function top<T extends string>(values: T[], n: number) {
     .map(([name, count]) => ({ name, count }));
 }
 
+async function ownPageCounts(userId: string, bookIds: string[]) {
+  const copies = await db.userBook.findMany({
+    where: { userId, bookId: { in: bookIds }, pageCount: { not: null } },
+    select: { bookId: true, pageCount: true },
+  });
+  return new Map(copies.map((c) => [c.bookId, c.pageCount]));
+}
+
 export const periodReadings = cache(
   async (userId: string, year: number, month?: number) => {
     const readings = await db.reading.findMany({
@@ -99,7 +107,15 @@ export const periodReadings = cache(
       where: { userId, readingId: { in: readings.map((r) => r.id) } },
     });
     const withSessions = new Set(logged.map((s) => s.readingId));
-    return readings.map((r) => ({ ...r, logged: withSessions.has(r.id) }));
+    const own = await ownPageCounts(
+      userId,
+      readings.map((r) => r.bookId),
+    );
+    return readings.map((r) => ({
+      ...r,
+      book: { ...r.book, pageCount: own.get(r.bookId) ?? r.book.pageCount },
+      logged: withSessions.has(r.id),
+    }));
   },
 );
 

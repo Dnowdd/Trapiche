@@ -10,6 +10,7 @@ import {
   finishBook,
   loadEditions,
   saveFavorites,
+  setPageCount,
   setReadingFormat,
   setShelfStatus,
   switchEdition,
@@ -51,6 +52,7 @@ function shapeEntry(e: Entry, { out }: CallContext) {
     likedAt: iso(e.likedAt),
     favoritePosition: e.favoritePosition,
     currentPage: e.currentPage,
+    ownPageCount: e.pageCount,
     format: e.format,
     progressPercent: e.progressPercent,
     audioPosition: e.audioPosition,
@@ -293,6 +295,13 @@ export const shelfMethods = {
   "shelf.saveFavorites": ({ params, act }) =>
     act(() => saveFavorites(params.ids("bookIds"))),
   "shelf.updateProgress": progress,
+  "shelf.setPageCount": ({ params, act }) =>
+    act(() =>
+      setPageCount(params.id("bookId"), {
+        pageCount: params.number("totalPages") ?? null,
+        everyone: params.flag("everyone"),
+      }),
+    ),
   "shelf.setFormat": ({ params, act }) =>
     act(() =>
       setReadingFormat(

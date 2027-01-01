@@ -14,6 +14,13 @@ export interface ProgressState {
   audioLength: number | null;
 }
 
+interface Pages {
+  pageCount: number | null;
+}
+
+export const pagesOf = (entry: Pages | null | undefined, book: Pages) =>
+  entry?.pageCount ?? book.pageCount;
+
 export function fmtDuration(minutes: number) {
   const m = Math.max(0, Math.round(minutes));
   const h = Math.floor(m / 60);
@@ -92,3 +99,6 @@ export type Progress = ReturnType<typeof progressOf>;
 export function pageFromFraction(fraction: number, pageCount: number | null) {
   return pageCount ? Math.round(fraction * pageCount) : 0;
 }
+
+export const percentOfPage = (page: number, pageCount: number) =>
+  Math.min(100, Math.round((page / pageCount) * 1000) / 10);

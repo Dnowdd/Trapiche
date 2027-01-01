@@ -3,6 +3,7 @@ import { MONTHS_LONG, today, toISODay } from "./dates";
 import { EmailError } from "./emails/error";
 import { appUrl } from "./emails/layout";
 import { sendMonthlyDigest, sendReadingReminder } from "./emails/send";
+import { pagesOf } from "./progress";
 import { getRetrospective } from "./queries/stats";
 import { unsubscribeUrl } from "./unsubscribe";
 import type { Prisma } from "./generated/prisma/client";
@@ -189,6 +190,7 @@ export async function sendReadingReminders(
             take: 3,
             select: {
               currentPage: true,
+              pageCount: true,
               updatedAt: true,
               book: { select: { id: true, title: true, pageCount: true } },
             },
@@ -206,16 +208,16 @@ export async function sendReadingReminders(
         idempotencyKey: `reminder:${user.id}:${user.lastReminderAt ? toISODay(user.lastReminderAt) : "first"}`,
         name: user.name,
         days: Math.floor((now.getTime() - last) / DAY),
-        books: user.shelf.map((s) => ({
-          title: s.book.title,
-          url: appUrl(`/book/${s.book.id}`),
-          progress: s.book.pageCount
-            ? Math.min(
-                100,
-                Math.round((s.currentPage / s.book.pageCount) * 100),
-              )
-            : null,
-        })),
+        books: user.shelf.map((s) => {
+          const pages = pagesOf(s, s.book);
+          return {
+            title: s.book.title,
+            url: appUrl(`/book/${s.book.id}`),
+            progress: pages
+              ? Math.min(100, Math.round((s.currentPage / pages) * 100))
+              : null,
+          };
+        }),
         unsubscribeUrl: unsubscribeUrl(user.id, "reminder"),
       });
       await db.user.update({

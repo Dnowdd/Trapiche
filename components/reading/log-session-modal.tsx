@@ -19,7 +19,8 @@ import { toast } from "@/components/shared/toast";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { useAction } from "./use-action";
 import PartialDateInput from "./partial-date-input";
-import { DurationField, PageCountField, PercentField } from "./progress-modal";
+import PositionField, { usePosition } from "./position-field";
+import { DurationField, PageCountField, WrongTotal } from "./progress-modal";
 import { fmtDuration, type ReadingFormat } from "@/lib/progress";
 import type { EditableSession } from "@/lib/reading-sessions";
 
@@ -54,11 +55,7 @@ export default function LogSessionModal({
   const [bookId, setBookId] = useState(books[0]?.id ?? "");
   const book = books.find((b) => b.id === bookId) ?? books[0];
   const [date, setDate] = useState<string | null>(session?.date ?? today);
-  const [total, setTotal] = useState("");
-  const [page, setPage] = useState(session ? String(session.pageEnd) : "");
-  const [percent, setPercent] = useState(
-    session?.percent != null ? String(session.percent) : "",
-  );
+  const [total, setTotal] = useState<string | null>(null);
   const [position, setPosition] = useState(
     session?.audioPosition ? fmtDuration(session.audioPosition) : "",
   );
@@ -71,22 +68,31 @@ export default function LogSessionModal({
   const { confirm, confirmDialog } = useConfirm();
 
   const format = session?.format ?? book?.format ?? "PRINT";
+  const reach = usePosition({
+    bookId: book?.id ?? "",
+    format,
+    total: Number(total) || book?.pageCount || undefined,
+    page: session ? String(session.pageEnd) : "",
+    percent: session?.percent != null ? String(session.percent) : "",
+  });
   const pagesRead =
-    book && page && !session ? Math.max(0, Number(page) - book.currentPage) : 0;
+    book && reach.page && !session
+      ? Math.max(0, Number(reach.page) - book.currentPage)
+      : 0;
 
   const dateInvalid = !date || date > today.slice(0, date.length);
-  const max = book?.pageCount ?? (Number(total) || undefined);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!book || dateInvalid) return;
     const input = {
       date: date!,
-      pageEnd: page,
-      percentEnd: percent,
+      pageEnd: reach.page,
+      percentEnd: reach.percent,
       audioPosition: position,
       minutes,
       note,
+      pageCount: total,
     };
     if (session) {
       run(
@@ -99,18 +105,14 @@ export default function LogSessionModal({
       return;
     }
     run(
-      () =>
-        logReadingSession(book.id, {
-          ...input,
-          pageCount: book.pageCount || format !== "PRINT" ? null : total,
-        }),
+      () => logReadingSession(book.id, input),
       (data) => {
         onOpenChange(false);
-        setPage("");
-        setPercent("");
+        reach.clear();
         setPosition("");
         setMinutes("");
         setNote("");
+        setTotal(null);
         toast("Leitura registrada no diário.");
         if (data?.reachedEnd) onReachedEnd?.(book.id);
       },
@@ -159,7 +161,10 @@ export default function LogSessionModal({
             <FormField label="Livro">
               <select
                 value={book?.id}
-                onChange={(e) => setBookId(e.target.value)}
+                onChange={(e) => {
+                  setBookId(e.target.value);
+                  setTotal(null);
+                }}
                 className="w-full h-11 rounded-[14px] border-[1.5px] border-[rgba(var(--ink-rgb),0.14)] bg-(--cream-card) px-3 text-[14px] text-(--ink-2) outline-none focus:border-(--ink-3)"
               >
                 {books.map((b) => (
@@ -177,16 +182,10 @@ export default function LogSessionModal({
             today={today}
           />
           {book && !session && !book.pageCount && format === "PRINT" && (
-            <PageCountField value={total} onChange={setTotal} />
+            <PageCountField value={total ?? ""} onChange={setTotal} />
           )}
           <div className="grid grid-cols-2 gap-3.5">
-            {format === "EBOOK" ? (
-              <PercentField
-                label="Parei em (%)"
-                value={percent}
-                onChange={setPercent}
-              />
-            ) : format === "AUDIO" ? (
+            {format === "AUDIO" ? (
               <DurationField
                 label="Ouvi até"
                 value={position}
@@ -201,27 +200,12 @@ export default function LogSessionModal({
                 }
               />
             ) : (
-              <FormField
-                label="Parei na página"
-                hint={
-                  book?.pageCount
-                    ? `de ${book.pageCount}${pagesRead ? `, +${pagesRead} pgs` : ""}`
-                    : pagesRead
-                      ? `+${pagesRead} pgs`
-                      : undefined
-                }
-              >
-                <TextInput
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  max={max}
-                  required
-                  value={page}
-                  placeholder={String(book?.currentPage ?? 0)}
-                  onChange={(e) => setPage(e.target.value)}
-                />
-              </FormField>
+              <PositionField
+                position={reach}
+                labels={{ page: "Parei na página", percent: "Parei em (%)" }}
+                placeholder={String(book?.currentPage ?? 0)}
+                note={pagesRead ? `+${pagesRead} pgs` : ""}
+              />
             )}
             <FormField
               label={format === "AUDIO" ? "Minutos ouvidos" : "Minutos"}
@@ -239,6 +223,15 @@ export default function LogSessionModal({
               />
             </FormField>
           </div>
+          {book?.pageCount &&
+          (format === "PRINT" ||
+            (format === "EBOOK" && reach.unit === "page")) ? (
+            <WrongTotal
+              pageCount={book.pageCount}
+              value={total}
+              onChange={setTotal}
+            />
+          ) : null}
           <FormField label="Nota" hint="Opcional. Aparece no seu diário.">
             <TextArea
               value={note}

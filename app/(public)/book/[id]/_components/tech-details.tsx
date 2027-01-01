@@ -8,12 +8,14 @@ import ReportButton from "@/components/moderation/report-button";
 
 export default function TechDetails({
   book,
+  ownPages,
   language,
   updated,
   loggedIn,
   admin,
 }: {
   book: BookPageData["book"];
+  ownPages: number | null;
   language: string | null;
   updated: string;
   loggedIn: boolean;
@@ -28,6 +30,7 @@ export default function TechDetails({
     },
     { label: "Publicação", value: fmtPublished(book.publishedDate) },
     { label: "Páginas", value: book.pageCount?.toString() },
+    { label: "Páginas do seu exemplar", value: ownPages?.toString() },
     { label: "Idioma", value: language },
     { label: "Dimensões", value: book.dimensions },
     { label: "ISBN-13", value: book.isbn13, mono: true },

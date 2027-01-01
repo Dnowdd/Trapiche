@@ -3,7 +3,9 @@
 import { revalidate } from "../revalidate";
 import { expireBooks, expireReview } from "../cache-tags";
 import { db } from "../db";
+import { isGoogleBook } from "../book-source";
 import { ensureBook } from "../books";
+import { isManualId } from "../manual-books";
 import { editionIds } from "../works";
 import {
   addDays,
@@ -15,6 +17,7 @@ import {
 } from "../dates";
 import { editionsOf } from "../queries/book";
 import { getShelfPage } from "../queries/profile";
+import { isAdmin } from "../queries/reports";
 import { fail, throttle, withUser } from "./result";
 import {
   dropBareRating,
@@ -25,21 +28,24 @@ import {
 import {
   fractionOf,
   pageFromFraction,
+  pagesOf,
   parseDuration,
   type ReadingFormat,
 } from "../progress";
 import { sortSessions } from "../reading-sessions";
 import {
   activeReading,
-  fillPageCount,
   lockUser,
   NO_PROGRESS,
   parseOptionalText,
   parsePage,
+  parsePageCount,
   parsePartial,
   progressFrom,
   sessionSlot,
+  setOwnPages,
   shelfEntry,
+  withPages,
   type Tx,
 } from "../shelf";
 import type {
@@ -97,7 +103,7 @@ function finishedLongAgo(reading: {
 async function undoRecentFinish(
   tx: Tx,
   entry: UserBook,
-  pageCount: number | null,
+  book: { pageCount: number | null },
 ) {
   if (entry.status !== "READ" || !changedWithin(entry, UNDO_WINDOW_MS))
     return entry;
@@ -125,7 +131,7 @@ async function undoRecentFinish(
   const last = sortSessions(finish.reading.sessions).at(-1) ?? null;
   return tx.userBook.update({
     where: { id: entry.id },
-    data: progressFrom(last, entry, pageCount),
+    data: progressFrom(last, entry, pagesOf(entry, book)),
   });
 }
 
@@ -181,8 +187,8 @@ export async function setShelfStatus(
       !(await db.userBook.count({ where: { userId, bookId } }))
     )
       return;
-    const pageCount =
-      status === null ? null : (await ensureBook(bookId)).pageCount;
+    const book =
+      status === null ? { pageCount: null } : await ensureBook(bookId);
     const start = parsePartial(input.startedAt, "a data de início");
     const ids = status === null ? await editionIds(bookId) : [];
     const dropped = await db.$transaction(async (tx) => {
@@ -209,7 +215,7 @@ export async function setShelfStatus(
       }
 
       if (status !== "REREADING")
-        entry = await undoRecentFinish(tx, entry, pageCount);
+        entry = await undoRecentFinish(tx, entry, book);
 
       if (status === "WANT") {
         await closeActive(tx, userId, bookId, entry.currentPage);
@@ -299,7 +305,7 @@ export async function finishBook(
           data: {
             status: "READ",
             statusChangedAt: new Date(),
-            currentPage: book.pageCount ?? entry.currentPage,
+            currentPage: pagesOf(entry, book) ?? entry.currentPage,
             progressPercent:
               entry.format === "EBOOK" ? 100 : entry.progressPercent,
             audioPosition:
@@ -333,10 +339,10 @@ export async function abandonBook(
 ) {
   return withUser(async (userId) => {
     const book = await ensureBook(bookId);
-    const page = parsePage(input.page, book.pageCount);
     const reason = parseOptionalText(input.reason, 500);
     await db.$transaction(async (tx) => {
       const entry = await shelfEntry(tx, userId, bookId);
+      const page = parsePage(input.page, pagesOf(entry, book));
       const again = entry.status === "ABANDONED";
       await tx.userBook.update({
         where: { id: entry.id },
@@ -396,6 +402,55 @@ export async function abandonBook(
   });
 }
 
+function parseProgress(
+  input: {
+    currentPage?: number | string;
+    percent?: number | string;
+    audioPosition?: number | string;
+    audioLength?: number | string | null;
+  },
+  { format, audioLength }: UserBook,
+  pageCount: number | null,
+): Prisma.UserBookUpdateInput {
+  if (format === "EBOOK") {
+    const percent = Number(input.percent);
+    if (!Number.isFinite(percent) || percent < 0 || percent > 100)
+      fail("Informe a porcentagem do e-book (de 0 a 100).");
+    return {
+      progressPercent: percent,
+      ...(pageCount
+        ? { currentPage: pageFromFraction(percent / 100, pageCount) }
+        : {}),
+    };
+  }
+  if (format === "AUDIO") {
+    const position = parseDuration(input.audioPosition ?? null);
+    if (position == null || Number.isNaN(position) || position < 0)
+      fail("Informe até onde você ouviu (ex.: 2h15 ou 135).");
+    const length =
+      input.audioLength === undefined
+        ? audioLength
+        : parseAudioLength(input.audioLength);
+    if (length && position > length)
+      fail("A posição passou da duração do audiolivro.");
+    return {
+      audioPosition: position,
+      audioLength: length,
+      ...(length && pageCount
+        ? { currentPage: pageFromFraction(position / length, pageCount) }
+        : {}),
+    };
+  }
+  return { currentPage: parsePage(input.currentPage, pageCount) };
+}
+
+function parseAudioLength(value: number | string | null) {
+  const length = parseDuration(value);
+  if (length !== null && (Number.isNaN(length) || length < 1 || length > 6000))
+    fail("Informe a duração do audiolivro (ex.: 9h30).");
+  return length;
+}
+
 export async function updateProgress(
   bookId: string,
   input: {
@@ -409,53 +464,18 @@ export async function updateProgress(
 ) {
   return withUser(async (userId) => {
     const book = await ensureBook(bookId);
-    const pageCount = await fillPageCount(book, input.pageCount);
-    const current = await db.userBook.findUnique({
-      where: { userId_bookId: { userId, bookId } },
-      select: { format: true, audioLength: true },
-    });
-    const format: ReadingFormat = current?.format ?? "PRINT";
-    const progress: {
-      currentPage?: number;
-      progressPercent?: number;
-      audioPosition?: number;
-      audioLength?: number | null;
-    } = {};
-    if (format === "EBOOK") {
-      const pct = Number(input.percent);
-      if (!Number.isFinite(pct) || pct < 0 || pct > 100)
-        fail("Informe a porcentagem do e-book (de 0 a 100).");
-      progress.progressPercent = pct;
-      if (pageCount)
-        progress.currentPage = pageFromFraction(pct / 100, pageCount);
-    } else if (format === "AUDIO") {
-      const pos = parseDuration(input.audioPosition ?? null);
-      if (pos == null || Number.isNaN(pos) || pos < 0)
-        fail("Informe até onde você ouviu (ex.: 2h15 ou 135).");
-      let length = current?.audioLength ?? null;
-      if (input.audioLength !== undefined) {
-        const parsed = parseDuration(input.audioLength);
-        if (
-          parsed !== null &&
-          (Number.isNaN(parsed) || parsed < 1 || parsed > 6000)
-        )
-          fail("Informe a duração do audiolivro (ex.: 9h30).");
-        length = parsed;
-      }
-      if (length && pos > length)
-        fail("A posição passou da duração do audiolivro.");
-      progress.audioPosition = pos;
-      progress.audioLength = length;
-      if (length && pageCount)
-        progress.currentPage = pageFromFraction(pos / length, pageCount);
-    } else {
-      progress.currentPage = parsePage(input.currentPage, pageCount);
-    }
     const start = parsePartial(input.startedAt, "a data de início");
     await db.$transaction(async (tx) => {
-      const entry = await shelfEntry(tx, userId, bookId);
+      const shelved = await shelfEntry(tx, userId, bookId);
       const active = await activeReading(tx, userId, bookId);
       if (!active) fail("Esse livro não está em leitura.");
+      const { entry, total } = await withPages(
+        tx,
+        shelved,
+        book,
+        input.pageCount,
+      );
+      const progress = parseProgress(input, entry, total);
       if (input.startedAt !== undefined) {
         const [first] = start
           ? sortSessions(
@@ -492,6 +512,71 @@ export async function updateProgress(
   });
 }
 
+export async function setPageCount(
+  bookId: string,
+  input: { pageCount: number | string | null; everyone?: boolean },
+) {
+  return withUser(async (userId) => {
+    const typed = parsePageCount(input.pageCount);
+    const everyone = input.everyone === true;
+    if (everyone) {
+      if (!(await isAdmin(userId))) fail("Sem permissão.", "forbidden");
+      if (isGoogleBook(bookId))
+        fail(
+          "Os dados do Google Books não podem ser mudados para todo mundo. Mude só para você.",
+        );
+      if (!typed) fail("Informe o total de páginas (de 1 a 10.000).");
+    }
+    const book = await ensureBook(bookId);
+    await db.$transaction(async (tx) => {
+      const mine = await tx.userBook.findUnique({
+        where: { userId_bookId: { userId, bookId } },
+        select: { status: true },
+      });
+      if (!everyone && !mine?.status)
+        fail(
+          "Coloque o livro na sua estante antes de mudar o total de páginas.",
+        );
+      if (everyone)
+        await tx.book.update({
+          where: { id: bookId },
+          data: {
+            pageCount: typed,
+            ...(isManualId(bookId)
+              ? {}
+              : { curatedAt: new Date(), curatedById: userId }),
+          },
+        });
+      if (!mine) return;
+      const entry = await shelfEntry(tx, userId, bookId);
+      const total = typed ?? book.pageCount;
+      const reading =
+        entry.status === "READING" || entry.status === "REREADING";
+      if (
+        reading &&
+        entry.format === "PRINT" &&
+        total &&
+        entry.currentPage > total
+      )
+        fail(
+          `Você já está na página ${entry.currentPage}. O total não pode ser menor que isso.`,
+        );
+      if (everyone)
+        await setOwnPages(
+          tx,
+          entry,
+          { ...book, pageCount: typed },
+          null,
+          pagesOf(entry, book),
+        );
+      else if (typed) await withPages(tx, entry, book, typed);
+      else await setOwnPages(tx, entry, book, null);
+    });
+    await expireBooks([bookId]);
+    revalidate();
+  });
+}
+
 export async function setReadingFormat(
   bookId: string,
   format: ReadingFormat,
@@ -501,20 +586,14 @@ export async function setReadingFormat(
     if (!["PRINT", "EBOOK", "AUDIO"].includes(format))
       fail("Formato inválido.");
     const book = await ensureBook(bookId);
-    let audioLength: number | null | undefined;
-    if (input.audioLength !== undefined) {
-      const parsed = parseDuration(input.audioLength);
-      if (
-        parsed !== null &&
-        (Number.isNaN(parsed) || parsed < 1 || parsed > 6000)
-      )
-        fail("Informe a duração do audiolivro (ex.: 9h30).");
-      audioLength = parsed;
-    }
+    const audioLength =
+      input.audioLength === undefined
+        ? undefined
+        : parseAudioLength(input.audioLength);
     await db.$transaction(async (tx) => {
       const entry = await shelfEntry(tx, userId, bookId);
       if (entry.format === format && audioLength === undefined) return;
-      const fraction = fractionOf(entry, book.pageCount ?? null);
+      const fraction = fractionOf(entry, pagesOf(entry, book));
       const length =
         audioLength !== undefined ? audioLength : entry.audioLength;
       await tx.userBook.update({
@@ -719,7 +798,7 @@ export async function addPastReading(
             status,
             statusChangedAt: new Date(),
             ...(status === "READ"
-              ? { currentPage: book.pageCount ?? entry.currentPage }
+              ? { currentPage: pagesOf(entry, book) ?? entry.currentPage }
               : {}),
           },
         });
@@ -822,6 +901,7 @@ async function moveEntry(
   target: { id: string; pageCount: number | null },
   page: number | null,
 ) {
+  const pageCount = to?.pageCount ?? null;
   if (to) await tx.userBook.delete({ where: { id: to.id } });
   if (to?.tags.length)
     await tx.userBookTag.createMany({
@@ -832,8 +912,14 @@ async function moveEntry(
     where: { id: from.id },
     data: {
       bookId: target.id,
+      pageCount,
       currentPage:
-        page ?? pageInEdition(from, from.book.pageCount, target.pageCount),
+        page ??
+        pageInEdition(
+          from,
+          pagesOf(from, from.book),
+          pageCount ?? target.pageCount,
+        ),
       liked: from.liked || Boolean(to?.liked),
       likedAt: from.likedAt ?? to?.likedAt ?? null,
       favoritePosition: from.favoritePosition ?? to?.favoritePosition ?? null,
@@ -893,10 +979,14 @@ export async function switchEdition(
       !(await isListedEdition(fromBookId, toBookId))
     )
       fail("Essas edições não são do mesmo livro.");
+    const copy = await db.userBook.findUnique({
+      where: { userId_bookId: { userId, bookId: toBookId } },
+      select: { pageCount: true },
+    });
     const page =
       input.currentPage === undefined
         ? null
-        : parsePage(input.currentPage, target.pageCount);
+        : parsePage(input.currentPage, pagesOf(copy, target));
     await db.$transaction(async (tx) => {
       await lockUser(tx, userId);
       const from = await tx.userBook.findUnique({

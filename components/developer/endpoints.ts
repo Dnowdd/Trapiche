@@ -31,7 +31,7 @@ export const READS: {
     path: "/shelf",
     title: "Estante",
     description:
-      "Os livros da sua estante com status, curtida, favorito e tags.",
+      "Os livros da sua estante com status, curtida, favorito e tags. pageCount é o total de páginas que vale para você; dentro de book, é o do registro do livro.",
     params: [
       [
         "status",
@@ -193,7 +193,7 @@ export const WRITES: {
   {
     methods: ["PUT"],
     path: "/shelf/{bookId}/progress",
-    body: 'currentPage (físico), percent (e-book) ou audioPosition (audiolivro, em minutos). startedAt, audioLength (minutos) e pageCount opcionais: sem startedAt ou audioLength, fica o que estava salvo; null ou "" limpa. pageCount só vale se o livro ainda não tem total de páginas.',
+    body: 'currentPage (físico), percent (e-book) ou audioPosition (audiolivro, em minutos). startedAt, audioLength (minutos) e pageCount opcionais: sem startedAt ou audioLength, fica o que estava salvo; null ou "" limpa. pageCount corrige o total de páginas só na sua estante; mande o total do registro para voltar a ele.',
   },
   {
     methods: ["PUT"],
@@ -314,6 +314,7 @@ export const SHELF_EXAMPLE = {
       liked: true,
       favoritePosition: 1,
       currentPage: 176,
+      pageCount: 176,
       tags: [
         {
           id: "cm2x8k1zq0001",

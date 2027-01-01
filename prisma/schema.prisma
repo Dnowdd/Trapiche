@@ -269,6 +269,7 @@ model UserBook {
   likedAt          DateTime?
   favoritePosition Int?
   currentPage      Int           @default(0)
+  pageCount        Int?
   format           ReadingFormat @default(PRINT)
   progressPercent  Float?
   audioPosition    Int?

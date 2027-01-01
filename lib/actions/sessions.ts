@@ -12,13 +12,13 @@ import { recountPages, sortSessions, startPageOf } from "../reading-sessions";
 import { revalidate } from "../revalidate";
 import {
   activeReading,
-  fillPageCount,
   parseOptionalText,
   parsePage,
   parsePartial,
   progressFrom,
   sessionSlot,
   shelfEntry,
+  withPages,
   type SessionRow,
   type Tx,
 } from "../shelf";
@@ -132,16 +132,21 @@ export async function logReadingSession(
   return withUser(async (userId) => {
     const book = await ensureBook(bookId);
     const { when, minutes, note } = parseDetails(input);
-    const pageCount = await fillPageCount(book, input.pageCount);
 
     const reachedEnd = await db.$transaction(async (tx) => {
-      const entry = await shelfEntry(tx, userId, bookId);
+      const shelved = await shelfEntry(tx, userId, bookId);
       const active = await activeReading(tx, userId, bookId);
       if (
         !active ||
-        (entry.status !== "READING" && entry.status !== "REREADING")
+        (shelved.status !== "READING" && shelved.status !== "REREADING")
       )
         fail("Marque o livro como “Lendo” antes de registrar uma leitura.");
+      const { entry, total: pageCount } = await withPages(
+        tx,
+        shelved,
+        book,
+        input.pageCount,
+      );
       const { format } = entry;
       const reached = parseReached(input, format, pageCount, entry.audioLength);
 
@@ -202,33 +207,43 @@ export async function logReadingSession(
   });
 }
 
-async function ownSession(tx: Tx, userId: string, sessionId: string) {
+async function ownSession(
+  tx: Tx,
+  userId: string,
+  sessionId: string,
+  pageCount?: unknown,
+) {
   const session = await tx.readingSession.findFirst({
     where: { id: String(sessionId), userId },
     include: {
-      book: { select: { pageCount: true } },
+      book: { select: { id: true, pageCount: true } },
       reading: { select: { id: true, status: true, startedAt: true } },
     },
   });
   if (!session) fail("Registro de leitura não encontrado.");
-  const entry = await shelfEntry(tx, userId, session.bookId);
+  const { entry, total } = await withPages(
+    tx,
+    await shelfEntry(tx, userId, session.bookId),
+    session.book,
+    pageCount,
+  );
   const before = await tx.readingSession.findMany({
     where: { readingId: session.readingId },
     select: sessionSlot,
   });
-  return { session, entry, before };
+  const counted = before.find((s) => s.id === session.id);
+  return { session: { ...session, ...counted }, entry, total, before };
 }
 
 async function followLastSession(
   tx: Tx,
-  { session, entry, before }: Awaited<ReturnType<typeof ownSession>>,
+  { session, entry, total, before }: Awaited<ReturnType<typeof ownSession>>,
   after: SessionRow[],
 ) {
   if (session.reading.status !== "ACTIVE") return;
   const was = sortSessions(before).at(-1) ?? null;
   const is = sortSessions(after).at(-1) ?? null;
-  const at = (s: SessionRow | null) =>
-    progressFrom(s, entry, session.book.pageCount);
+  const at = (s: SessionRow | null) => progressFrom(s, entry, total);
   const expected = at(was);
   const untouched =
     entry.format === "EBOOK"
@@ -250,18 +265,13 @@ export async function updateReadingSession(
   return withUser(async (userId) => {
     const { when, minutes, note } = parseDetails(input);
     await db.$transaction(async (tx) => {
-      const found = await ownSession(tx, userId, sessionId);
-      const { session, entry, before } = found;
+      const found = await ownSession(tx, userId, sessionId, input.pageCount);
+      const { session, entry, total, before } = found;
       const keepsPosition =
         session.format === "AUDIO" && !String(input.audioPosition ?? "").trim();
       const reached = keepsPosition
         ? session
-        : parseReached(
-            input,
-            session.format,
-            session.book.pageCount,
-            entry.audioLength,
-          );
+        : parseReached(input, session.format, total, entry.audioLength);
       const changed = {
         date: when.date,
         datePrecision: when.precision,

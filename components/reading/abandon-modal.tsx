@@ -8,9 +8,10 @@ import {
   FormError,
   FormField,
   TextArea,
-  TextInput,
 } from "@/components/shared/form";
 import { abandonBook } from "@/lib/actions/shelf";
+import { percentOfPage, type ReadingFormat } from "@/lib/progress";
+import PositionField, { usePosition } from "./position-field";
 import { useAction } from "./use-action";
 
 interface AbandonModalProps {
@@ -20,6 +21,7 @@ interface AbandonModalProps {
   title: string;
   currentPage: number;
   pageCount: number | null;
+  format: ReadingFormat;
 }
 
 export default function AbandonModal({
@@ -29,8 +31,18 @@ export default function AbandonModal({
   title,
   currentPage,
   pageCount,
+  format,
 }: AbandonModalProps) {
-  const [page, setPage] = useState(String(currentPage || ""));
+  const reach = usePosition({
+    bookId,
+    format: pageCount ? format : "PRINT",
+    total: pageCount || undefined,
+    page: String(currentPage || ""),
+    percent:
+      currentPage && pageCount
+        ? String(percentOfPage(currentPage, pageCount))
+        : "",
+  });
   const [reason, setReason] = useState("");
   const [again, setAgain] = useState(true);
   const { pending, error, run } = useAction();
@@ -40,7 +52,7 @@ export default function AbandonModal({
     run(
       () =>
         abandonBook(bookId, {
-          page: page || 0,
+          page: reach.page || 0,
           reason,
           wantsToReturn: again,
         }),
@@ -57,20 +69,15 @@ export default function AbandonModal({
     >
       <form onSubmit={submit}>
         <FormError message={error} />
-        <FormField
-          label="Parou em qual página?"
-          hint={pageCount ? `O livro tem ${pageCount} páginas.` : undefined}
-        >
-          <TextInput
-            type="number"
-            min={0}
-            max={pageCount ?? undefined}
-            inputMode="numeric"
-            value={page}
-            placeholder="0"
-            onChange={(e) => setPage(e.target.value)}
-          />
-        </FormField>
+        <PositionField
+          position={reach}
+          labels={{
+            page: "Parou em qual página?",
+            percent: "Parou em quantos %?",
+          }}
+          placeholder="0"
+          required={false}
+        />
         <FormField label="Por quê?" hint="Opcional. Aparece no seu perfil.">
           <TextArea
             value={reason}

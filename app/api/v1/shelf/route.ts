@@ -9,6 +9,7 @@ import {
 } from "@/lib/api/http";
 import { apiBook, apiBookSelect, iso } from "@/lib/api/serialize";
 import type { Prisma } from "@/lib/generated/prisma/client";
+import { pagesOf } from "@/lib/progress";
 
 const STATUSES = ["WANT", "READING", "READ", "ABANDONED", "REREADING"] as const;
 const SORTS = {
@@ -64,6 +65,7 @@ export const GET = apiRoute(async ({ userId, params }) => {
         liked: true,
         favoritePosition: true,
         currentPage: true,
+        pageCount: true,
         book: { select: apiBookSelect },
         tags: {
           select: { tag: { select: { id: true, name: true, color: true } } },
@@ -81,6 +83,7 @@ export const GET = apiRoute(async ({ userId, params }) => {
       liked: r.liked,
       favoritePosition: r.favoritePosition,
       currentPage: r.currentPage,
+      pageCount: pagesOf(r, r.book),
       tags: r.tags.map((t) => t.tag),
       book: apiBook(r.book),
     })),

@@ -5,9 +5,14 @@ import {
   today,
   type PartialDate,
 } from "./dates";
-import { db } from "./db";
-import type { Prisma } from "./generated/prisma/client";
-import { pageFromFraction, type ProgressState } from "./progress";
+import type { Prisma, UserBook } from "./generated/prisma/client";
+import {
+  fractionOf,
+  pageFromFraction,
+  pagesOf,
+  type ProgressState,
+} from "./progress";
+import { rescalePages } from "./reading-sessions";
 
 export type Tx = Prisma.TransactionClient;
 
@@ -98,7 +103,7 @@ export function parseOptionalText(value: unknown, max: number) {
   return v;
 }
 
-function parsePageCount(value: unknown) {
+export function parsePageCount(value: unknown) {
   if (value == null || value === "") return null;
   const n = Number(value);
   if (!Number.isInteger(n) || n < 1 || n > 10000)
@@ -106,18 +111,70 @@ function parsePageCount(value: unknown) {
   return n;
 }
 
-export async function fillPageCount(
-  book: { id: string; pageCount: number | null },
+type Paged = { id: string; pageCount: number | null };
+
+async function rescaleSessions(
+  tx: Tx,
+  { userId, bookId }: UserBook,
+  from: number | null,
+  to: number | null,
+) {
+  if (!from || !to || from === to) return;
+  const sessions = await tx.readingSession.findMany({
+    where: { userId, bookId },
+    select: { ...sessionSlot, readingId: true },
+  });
+  for (const mine of Map.groupBy(sessions, (s) => s.readingId).values()) {
+    const scaled = rescalePages(mine, from, to);
+    for (const s of mine) {
+      const is = scaled.get(s.id)!;
+      if (is.pageEnd !== s.pageEnd || is.pages !== s.pages)
+        await tx.readingSession.update({ where: { id: s.id }, data: is });
+    }
+  }
+}
+
+export async function setOwnPages(
+  tx: Tx,
+  entry: UserBook,
+  book: Paged,
+  own: number | null,
+  was = pagesOf(entry, book),
+) {
+  const pageCount = own === book.pageCount ? null : own;
+  const total = pageCount ?? book.pageCount;
+  if (pageCount === entry.pageCount && total === was) return entry;
+  const fraction = entry.format === "PRINT" ? null : fractionOf(entry, total);
+  await rescaleSessions(tx, entry, was, total);
+  return tx.userBook.update({
+    where: { id: entry.id },
+    data: {
+      pageCount,
+      ...(total && entry.status === "READ"
+        ? { currentPage: total }
+        : total && fraction != null
+          ? { currentPage: pageFromFraction(fraction, total) }
+          : {}),
+    },
+  });
+}
+
+export async function withPages(
+  tx: Tx,
+  entry: UserBook,
+  book: Paged,
   value: unknown,
 ) {
-  if (book.pageCount) return book.pageCount;
-  const pageCount = parsePageCount(value);
-  if (!pageCount) return null;
-  await db.book.updateMany({
-    where: { id: book.id, pageCount: null },
-    data: { pageCount },
+  const known = pagesOf(entry, book);
+  const typed = known && Number(value) === 0 ? null : parsePageCount(value);
+  if (!typed) return { entry, total: known };
+  if (book.pageCount || entry.pageCount)
+    return { entry: await setOwnPages(tx, entry, book, typed), total: typed };
+  await tx.book.updateMany({
+    where: { id: book.id, OR: [{ pageCount: null }, { pageCount: 0 }] },
+    data: { pageCount: typed },
   });
-  return pageCount;
+  return { entry, total: typed };
 }
 
 export function parsePage(value: unknown, pageCount: number | null) {

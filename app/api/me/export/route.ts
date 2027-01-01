@@ -94,6 +94,7 @@ export async function GET() {
         likedAt: true,
         favoritePosition: true,
         currentPage: true,
+        pageCount: true,
         format: true,
         progressPercent: true,
         audioPosition: true,

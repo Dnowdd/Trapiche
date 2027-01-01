@@ -1,5 +1,5 @@
 import { dayOf, partialToISO, periodEnd, type Precision } from "./dates";
-import type { ReadingFormat } from "./progress";
+import { pageFromFraction, type ReadingFormat } from "./progress";
 
 export interface SessionSlot {
   id: string;
@@ -64,6 +64,29 @@ export function recountPages(
     previous = s;
   }
   return pages;
+}
+
+export function rescalePages(
+  sessions: (CountedSession & { progressEnd: number | null })[],
+  from: number,
+  to: number,
+) {
+  const scaled = new Map<string, { pageEnd: number; pages: number }>();
+  let previous = { was: 0, is: 0 };
+  for (const s of sortSessions(sessions)) {
+    const start = s.pageEnd - s.pages;
+    const pageEnd =
+      s.progressEnd == null ? s.pageEnd : pageFromFraction(s.progressEnd, to);
+    const startsAt =
+      start === previous.was
+        ? previous.is
+        : s.progressEnd == null
+          ? start
+          : Math.round((start * to) / from);
+    scaled.set(s.id, { pageEnd, pages: Math.max(0, pageEnd - startsAt) });
+    previous = { was: s.pageEnd, is: pageEnd };
+  }
+  return scaled;
 }
 
 export interface EditableSession {

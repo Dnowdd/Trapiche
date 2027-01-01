@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   recountPages,
+  rescalePages,
   sortSessions,
   startPageOf,
 } from "@/lib/reading-sessions";
@@ -113,5 +114,30 @@ describe("recountPages", () => {
       startPage: 200,
     };
     expect(count([dec10], [dec10, next])).toEqual({ a: 50, b: 20 });
+  });
+});
+
+describe("a new total of pages", () => {
+  const at = (
+    id: string,
+    day: string,
+    pageEnd: number,
+    pages: number,
+    progressEnd: number | null,
+  ) => ({ ...session(id, day, pageEnd, pages), progressEnd });
+
+  it("moves the sessions kept as a share of the book and leaves pages alone", () => {
+    const scaled = rescalePages(
+      [
+        at("a", "2026-01-01", 67, 67, 1 / 3),
+        at("b", "2026-01-02", 100, 33, 0.5),
+        at("c", "2026-01-03", 140, 20, null),
+      ],
+      200,
+      1300,
+    );
+    expect(scaled.get("a")).toEqual({ pageEnd: 433, pages: 433 });
+    expect(scaled.get("b")).toEqual({ pageEnd: 650, pages: 217 });
+    expect(scaled.get("c")).toEqual({ pageEnd: 140, pages: 20 });
   });
 });

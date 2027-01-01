@@ -100,7 +100,7 @@ describe("reading sessions with partial dates", () => {
 });
 
 describe("page count filled by the reader", () => {
-  it("fills a missing page count once and enforces it", async () => {
+  it("fills a missing page count once, then changes only the own copy", async () => {
     await testDb.book.update({
       where: { id: BOOK },
       data: { pageCount: null },
@@ -117,10 +117,18 @@ describe("page count filled by the reader", () => {
       (await testDb.book.findUniqueOrThrow({ where: { id: BOOK } })).pageCount,
     ).toBe(300);
 
-    await updateProgress(BOOK, { currentPage: 60, pageCount: 999 });
+    expect((await updateProgress(BOOK, { currentPage: 400 })).ok).toBe(false);
+    await updateProgress(BOOK, { currentPage: 60, pageCount: 350 });
     expect(
       (await testDb.book.findUniqueOrThrow({ where: { id: BOOK } })).pageCount,
     ).toBe(300);
+    expect(
+      (
+        await testDb.userBook.findFirstOrThrow({
+          where: { userId: USER, bookId: BOOK },
+        })
+      ).pageCount,
+    ).toBe(350);
     expect((await updateProgress(BOOK, { currentPage: 400 })).ok).toBe(false);
     expect(
       (await updateProgress(BOOK, { currentPage: 1, pageCount: 0 })).ok,
