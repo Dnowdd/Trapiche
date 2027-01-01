@@ -4,6 +4,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { db } from "./db";
 import { deadDomain } from "./email-domain";
 import { authRateLimitStorage } from "./rate-limit";
+import { emailDown } from "./emails/outage";
 import { HANDLE_RULE, cleanHandle, validHandle } from "./handle-rule";
 import { handleTaken, uniqueHandle } from "./handles";
 import {
@@ -46,6 +47,50 @@ async function acceptEmail(value: unknown) {
     message: `O domínio “${domain}” não recebe e-mails. ${hint}`,
     domain,
     suggestion,
+  });
+}
+
+const NAME_MAX = 60;
+
+function acceptName(value: unknown) {
+  const name =
+    typeof value === "string"
+      ? value.replace(/\p{C}/gu, "").trim().slice(0, NAME_MAX).trim()
+      : "";
+  if (!name)
+    throw new APIError("BAD_REQUEST", {
+      code: "INVALID_NAME",
+      message: "Informe seu nome.",
+    });
+  return name;
+}
+
+// Uploads write the column directly, so the auth routes only ever need the photo Google sends.
+function isGooglePhoto(value: unknown) {
+  try {
+    const { protocol, hostname } = new URL(String(value));
+    return protocol === "https:" && hostname === "lh3.googleusercontent.com";
+  } catch {
+    return false;
+  }
+}
+
+const MAILED_PATHS = new Set([
+  "/sign-up/email",
+  "/send-verification-email",
+  "/request-password-reset",
+  "/change-email",
+]);
+
+// The answer is the same for every address, so it never tells who has an account.
+async function requireEmail(path: string) {
+  if (!MAILED_PATHS.has(path)) return;
+  if (path === "/sign-up/email" && skipEmailVerification) return;
+  if (!(await emailDown())) return;
+  throw new APIError("SERVICE_UNAVAILABLE", {
+    code: "EMAIL_DOWN",
+    message:
+      "Nosso envio de e-mails está fora do ar agora. Tente de novo mais tarde.",
   });
 }
 
@@ -102,23 +147,36 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (user) => {
+          const handle = user.handle
+            ? await acceptHandle(user.handle)
+            : await uniqueHandle(user.email, user.name);
           return {
             data: {
               ...user,
-              handle: user.handle
-                ? await acceptHandle(user.handle)
-                : await uniqueHandle(user.email, user.name),
+              handle,
+              name: acceptName(user.name?.trim() || handle),
+              image: isGooglePhoto(user.image) ? user.image : null,
             },
           };
         },
       },
       update: {
         before: async (changes, ctx) => {
-          const { handle } = changes as { handle?: unknown };
-          if (handle === undefined) return;
+          const { handle, name, image } = changes as Record<string, unknown>;
+          if (image && !isGooglePhoto(image))
+            throw new APIError("BAD_REQUEST", {
+              code: "INVALID_IMAGE",
+              message: "Envie a foto pela página do perfil.",
+            });
           return {
             data: {
-              handle: await acceptHandle(handle, ctx?.context.session?.user.id),
+              ...(name !== undefined && { name: acceptName(name) }),
+              ...(handle !== undefined && {
+                handle: await acceptHandle(
+                  handle,
+                  ctx?.context.session?.user.id,
+                ),
+              }),
             },
           };
         },
@@ -189,6 +247,7 @@ export const auth = betterAuth({
   hooks: {
     // Must run before the e-mail lookup: a repeated e-mail has to fail or pass exactly like a new one.
     before: createAuthMiddleware(async (ctx) => {
+      await requireEmail(ctx.path);
       if (ctx.path === "/change-email") return acceptEmail(ctx.body?.newEmail);
       if (ctx.path !== "/sign-up/email") return;
       const typed = ctx.body?.handle;

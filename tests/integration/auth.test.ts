@@ -1,6 +1,7 @@
 import { generateKeyPairSync, createSign } from "node:crypto";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { HANDLE_RULE } from "@/lib/handle-rule";
+import { raiseFlag } from "@/lib/rate-limit";
 import { sentEmails, testDb, viewer } from "./setup";
 
 const BASE = "http://localhost:3000";
@@ -37,7 +38,10 @@ beforeAll(async () => {
   ({ auth } = await import("@/lib/auth"));
   ({ updateProfile } = await import("@/lib/actions/profile"));
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(async () => {
+  vi.unstubAllGlobals();
+  await testDb.verification.deleteMany();
+});
 
 let visitor = 0;
 class Browser {
@@ -206,6 +210,76 @@ describe("handles on update", () => {
       ok: true,
       data: { handle: "teste" },
     });
+  });
+});
+
+describe("name and photo", () => {
+  const joana = () =>
+    testDb.user.findUniqueOrThrow({
+      where: { handle: "joana" },
+      select: { name: true, image: true },
+    });
+
+  it("never take an outside picture on sign up", async () => {
+    await new Browser().signUp("joana", {
+      name: `  ${"Jô".repeat(60)}  `,
+      image: "https://tracker.example.test/pixel.gif",
+    });
+    const user = await joana();
+    expect(user.image).toBeNull();
+    expect(user.name).toHaveLength(60);
+  });
+
+  it("refuse the same on update", async () => {
+    const browser = await signedIn("joana");
+    for (const image of [
+      "https://tracker.example.test/pixel.gif",
+      "http://lh3.googleusercontent.com/a",
+      "https://lh3.googleusercontent.com.example.test/a",
+      "/api/avatars/user-test",
+    ])
+      expect((await browser.call("/update-user", { image })).json?.code).toBe(
+        "INVALID_IMAGE",
+      );
+    expect((await browser.call("/update-user", { name: " " })).json?.code).toBe(
+      "INVALID_NAME",
+    );
+    const photo = "https://lh3.googleusercontent.com/a/foto";
+    expect(
+      (await browser.call("/update-user", { image: photo, name: " Jô " }))
+        .status,
+    ).toBe(200);
+    expect(await joana()).toEqual({ name: "Jô", image: photo });
+  });
+});
+
+describe("when no e-mail can leave", () => {
+  it("says so to everyone alike instead of promising a link", async () => {
+    await new Browser().signUp("joana", { email: "joana@example.test" });
+    await raiseFlag("email-down", 60_000);
+    try {
+      for (const email of ["joana@example.test", "ninguem@example.test"]) {
+        const res = await new Browser().call("/request-password-reset", {
+          email,
+        });
+        expect([res.status, res.json?.code]).toEqual([503, "EMAIL_DOWN"]);
+      }
+      const res = await new Browser().signUp("maria", {
+        email: "maria@example.test",
+      });
+      expect(res.json?.code).toBe("EMAIL_DOWN");
+      expect(await handles()).toEqual(["joana", "teste"]);
+    } finally {
+      await raiseFlag("email-down", -1);
+    }
+    expect(await testDb.verification.count()).toBe(0);
+    expect(
+      (
+        await new Browser().call("/request-password-reset", {
+          email: "joana@example.test",
+        })
+      ).status,
+    ).toBe(200);
   });
 });
 

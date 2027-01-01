@@ -26,12 +26,16 @@ const MESSAGES: Record<string, string> = {
   signup_disabled:
     "Ainda não existe conta com esse Google. Aceite os termos abaixo e toque em “Criar conta com Google”.",
   EMAIL_IS_THE_SAME: "Esse já é o seu e-mail.",
+  EMAIL_DOWN:
+    "Nosso envio de e-mails está fora do ar agora. Tente de novo mais tarde.",
+  INVALID_NAME: "Informe seu nome.",
 };
 
 const FIELD_OF: Record<string, FieldName> = {
   INVALID_EMAIL: "email",
   USER_ALREADY_EXISTS: "email",
   USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "email",
+  INVALID_NAME: "name",
   INVALID_HANDLE: "handle",
   HANDLE_TAKEN: "handle",
   FAILED_TO_CREATE_USER: "handle",
