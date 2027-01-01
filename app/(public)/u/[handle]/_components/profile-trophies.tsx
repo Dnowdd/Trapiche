@@ -38,11 +38,11 @@ export function TrophyStat({
     <button
       type="button"
       onClick={onOpen}
-      className="group max-sm:w-full text-left cursor-pointer"
+      className="group max-sm:flex max-sm:items-center max-sm:gap-2.5 text-left cursor-pointer"
     >
       <span
         data-seen="true"
-        className="insignias insignias-row"
+        className="insignias insignias-row max-sm:[--medal:30px]"
         aria-hidden="true"
       >
         {trophies.slice(0, shown).map((t, i) => (
@@ -64,7 +64,7 @@ export function TrophyStat({
           </span>
         )}
       </span>
-      <span className="block mt-1 text-[14px] text-(--ink-3) underline-offset-4 decoration-(--ink-4) group-hover:underline">
+      <span className="block sm:mt-1 text-[14px] text-(--ink-3) underline-offset-4 decoration-(--ink-4) group-hover:underline">
         {label}
       </span>
     </button>

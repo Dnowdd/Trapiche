@@ -92,7 +92,7 @@ export default function ProfileTabs({
                 className="group pt-4 pb-3.5 text-[16px] text-(--ink-3) flex items-baseline gap-1.5 whitespace-nowrap transition-colors duration-150 hover:text-(--ink-2) focus-visible:-outline-offset-2 aria-[current=page]:text-(--ink) aria-[current=page]:font-semibold"
               >
                 {LABELS[t]}
-                {counts[t] != null && (
+                {!!counts[t] && (
                   <span className="tabular-nums text-[13px] font-normal text-(--ink-4)">
                     {counts[t]}
                   </span>

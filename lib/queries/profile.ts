@@ -362,6 +362,22 @@ async function countListItems(listIds: string[]) {
   return new Map(rows.map((r) => [r.listId, r._count._all]));
 }
 
+export async function getProfileSea(userId: string, shelf: boolean) {
+  const pick = (where: Prisma.UserBookWhereInput) =>
+    db.userBook.findMany({
+      where: { userId, book: { hiddenAt: null }, ...where },
+      orderBy: [{ favoritePosition: "asc" }, { statusChangedAt: "desc" }],
+      take: 5,
+      select: { book: { select: bookSummarySelect } },
+    });
+  const favorites = await pick({ favoritePosition: { not: null } });
+  const books =
+    favorites.length || !shelf
+      ? favorites
+      : await pick({ status: { in: ["READ", "READING", "REREADING"] } });
+  return books.map(({ book }) => toCover(book));
+}
+
 export async function getInicio(
   userId: string,
   viewerId: string | null,

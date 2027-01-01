@@ -13,6 +13,7 @@ import {
   getProfile,
   getProfileCard,
   getProfileQuotesPage,
+  getProfileSea,
   getReadingOptions,
   getReviewsPage,
   getShelfPage,
@@ -23,8 +24,8 @@ import {
 } from "@/lib/queries/profile";
 import type { ShelfStatus } from "@/lib/generated/prisma/client";
 import { profileJsonLd, JsonLd } from "@/lib/seo";
-import { getGoal } from "@/lib/queries/stats";
-import { today } from "@/lib/dates";
+import { getGoalCard } from "@/lib/queries/stats";
+import { seaCover } from "@/components/shared/cover-sea";
 import ProfileCard from "./_components/profile-card";
 import ProfileTabs from "./_components/profile-tabs";
 import InicioTab from "./_components/inicio-tab";
@@ -163,9 +164,7 @@ async function TabContent({
       const full = pages > 0;
       const [data, goal] = await Promise.all([
         getInicio(uid, viewerId, full ? pages * 30 : 8, sections),
-        full || !sections.goal
-          ? Promise.resolve(null)
-          : getGoal(uid, today().getUTCFullYear()),
+        full || !sections.goal ? Promise.resolve(null) : getGoalCard(uid),
       ]);
       return (
         <InicioTab
@@ -343,9 +342,13 @@ export default async function ProfilePage({ params, searchParams }: Props) {
       </div>
     );
 
-  const challenges = profile.access.sections.goal
-    ? await getChallenges(profile.user.id, { isOwner: profile.isOwner })
-    : [];
+  const sections = profile.access.sections;
+  const [challenges, sea] = await Promise.all([
+    sections.goal
+      ? getChallenges(profile.user.id, { isOwner: profile.isOwner })
+      : [],
+    getProfileSea(profile.user.id, sections.shelf),
+  ]);
   const tab: Tab = profile.tabs.includes(sp.tab as Tab)
     ? (sp.tab as Tab)
     : "inicio";
@@ -357,6 +360,7 @@ export default async function ProfilePage({ params, searchParams }: Props) {
       <ProfileCard
         profile={profile}
         trophies={wonTrophies(challenges, profile.founder)}
+        sea={sea.map(seaCover)}
         autoEdit={profile.isOwner ? sp.editar : undefined}
         preview={preview}
       />

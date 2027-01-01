@@ -1,3 +1,4 @@
+import CoverSea from "@/components/shared/cover-sea";
 import { CoverGridSkeleton, Skeleton } from "@/components/shared/skeleton";
 import type { Tab } from "@/lib/queries/profile";
 
@@ -86,18 +87,19 @@ export function TabSkeleton({ tab }: { tab: Tab }) {
 export function ProfileSkeleton() {
   return (
     <div className="bg-(--cream) rounded-[22px] md:rounded-[30px] border-8 md:border-15 border-(--yellow) mx-2 md:mx-3.75 overflow-hidden">
-      <div className="pt-8 md:pt-10 px-4 sm:px-8 lg:px-15 pb-8 flex flex-col gap-7">
-        <div className="flex gap-5 sm:gap-7 items-center">
-          <Skeleton className="w-20 h-20 sm:w-28 sm:h-28 rounded-full shrink-0" />
-          <div className="flex-1 flex flex-col gap-3">
+      <div className="relative pt-20 sm:pt-32 px-4 sm:px-8 lg:px-15 pb-6 flex flex-col gap-6">
+        <CoverSea covers={[]} className="h-28 sm:h-44 md:h-44" />
+        <div className="relative flex gap-3.5 sm:gap-7 items-end">
+          <Skeleton className="size-20 sm:size-28 rounded-full shrink-0 ring-4 sm:ring-6 ring-(--cream)" />
+          <div className="flex-1 flex flex-col gap-2.5">
             <Skeleton className="h-8 w-56 max-w-full" />
-            <Skeleton className="h-3 w-40" />
-            <Skeleton className="h-3 w-72 max-w-full" />
+            <Skeleton className="h-3 w-24" />
           </div>
         </div>
-        <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
-          {Array.from({ length: 5 }, (_, i) => (
-            <Skeleton key={i} className="h-16 rounded-xl" />
+        <Skeleton className="h-3 w-72 max-w-full" />
+        <div className="flex gap-6 sm:gap-12">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-11 w-12 rounded-lg" />
           ))}
         </div>
       </div>

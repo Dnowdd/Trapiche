@@ -11,7 +11,7 @@ import SpoilerText from "@/components/shared/spoiler-text";
 import GoalCard from "@/components/goals/goal-card";
 import ChallengesCard from "@/components/goals/challenges-card";
 import type { ChallengeItem } from "@/lib/queries/challenges";
-import type { GoalData } from "@/lib/queries/stats";
+import type { GoalCardData } from "@/lib/queries/stats";
 
 type Data = Awaited<ReturnType<typeof getInicio>>;
 type ActivityItem = Data["activity"][number];
@@ -264,7 +264,7 @@ export default function InicioTab({
   preview: boolean;
   challenges?: ChallengeItem[];
   data: Data;
-  goal: GoalData | null;
+  goal: GoalCardData | null;
   sections: ProfileData["access"]["sections"];
   shelf: NonNullable<ProfileData["shelf"]>;
   handle: string;
@@ -291,8 +291,10 @@ export default function InicioTab({
     profileHref(handle, { tab: "estante", status, visitante });
   const show = {
     favorites: isOwner || data.favorites.length > 0,
-    reading: sections.shelf && (isOwner || data.readingNow.length > 0),
-    activity: sections.activity && (isOwner || data.activity.length > 0),
+    reading:
+      sections.shelf &&
+      ((isOwner && shelfTotal > 0) || data.readingNow.length > 0),
+    activity: sections.activity && data.activity.length > 0,
     shelf: sections.shelf && shelfTotal > 0,
   };
 

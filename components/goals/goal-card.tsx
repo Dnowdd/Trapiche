@@ -14,12 +14,12 @@ import {
 import { toast } from "@/components/shared/toast";
 import { useAction } from "@/components/reading/use-action";
 import { setReadingGoal } from "@/lib/actions/goals";
-import type { GoalData } from "@/lib/queries/stats";
+import type { GoalCardData } from "@/lib/queries/stats";
 
 const books = (n: number) => `${n} ${n === 1 ? "livro" : "livros"}`;
 
 function pace(
-  g: GoalData,
+  g: GoalCardData,
 ): { text: string; tone: "good" | "bad" | "neutral" } | null {
   if (g.target == null || g.pace == null) return null;
   if (g.done >= g.target)
@@ -45,7 +45,7 @@ export default function GoalCard({
   handle,
   autoOpen = false,
 }: {
-  goal: GoalData;
+  goal: GoalCardData;
   isOwner: boolean;
   handle: string;
   autoOpen?: boolean;
@@ -93,6 +93,11 @@ export default function GoalCard({
           <div className="mt-1 text-[13px] text-(--ink-4)">
             {goal.done === 1 ? "livro lido" : "livros lidos"} em {goal.year}
           </div>
+          {isOwner && goal.before > 0 && (
+            <p className="m-0 mt-3 text-[14px] text-(--ink-3)">
+              Em {goal.year - 1} foram {books(goal.before)}. E agora?
+            </p>
+          )}
           {isOwner && (
             <button
               type="button"
@@ -105,13 +110,15 @@ export default function GoalCard({
         </div>
       )}
 
-      <Link
-        prefetch={false}
-        href={`/u/${handle}/retrospectiva?ano=${goal.year}`}
-        className="mt-5 inline-block text-[14px] font-medium text-(--ink-2) border-b border-(--ink-4) pb-px hover:border-(--ink)"
-      >
-        Retrospectiva de {goal.year}
-      </Link>
+      {goal.recap && (
+        <Link
+          prefetch={false}
+          href={`/u/${handle}/retrospectiva?ano=${goal.recap}`}
+          className="mt-5 inline-block text-[14px] font-medium text-(--ink-2) border-b border-(--ink-4) pb-px hover:border-(--ink)"
+        >
+          Retrospectiva de {goal.recap}
+        </Link>
+      )}
       {open && <GoalModal goal={goal} onOpenChange={setOpen} />}
     </div>
   );
@@ -121,7 +128,7 @@ function GoalModal({
   goal,
   onOpenChange,
 }: {
-  goal: GoalData;
+  goal: GoalCardData;
   onOpenChange: (open: boolean) => void;
 }) {
   const [value, setValue] = useState(goal.target ? String(goal.target) : "");
@@ -161,7 +168,7 @@ function GoalModal({
             min={1}
             max={1000}
             autoFocus
-            placeholder="Ex.: 12"
+            placeholder={`Ex.: ${goal.before || 12}`}
             value={value}
             onChange={(e) => setValue(e.target.value)}
           />

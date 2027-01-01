@@ -86,6 +86,13 @@ function Fact({
   );
 }
 
+function comparedTo(last: { books: number; year: number }, diff: number) {
+  if (diff === 0) return `Mesmo número de livros de ${last.year}.`;
+  if (diff > 0)
+    return `${plural(diff, "livro", "livros")} a mais que em ${last.year}.`;
+  return `Em ${last.year} ${last.books === 1 ? "foi" : "foram"} ${plural(last.books, "livro", "livros")}.`;
+}
+
 function DiaryStats({ data }: { data: Data }) {
   const ty = data.thisYear;
   const ly = data.lastYear;
@@ -102,12 +109,10 @@ function DiaryStats({ data }: { data: Data }) {
           {ty.books === 1 ? "livro lido" : "livros lidos"} em {ty.year}
         </h2>
         <p className="m-0 mt-3 max-w-[36ch] text-[16px] leading-normal text-(--ink-3) text-pretty">
-          {plural(ty.pages, "página", "páginas")} em{" "}
-          {plural(ty.hours, "hora", "horas")} de leitura.
-          {ly.books > 0 &&
-            (diff === 0
-              ? ` Mesmo número de livros de ${ly.year}.`
-              : ` ${plural(Math.abs(diff), "livro", "livros")} a ${diff > 0 ? "mais" : "menos"} que em ${ly.year}.`)}
+          {ty.pages > 0 || ty.hours > 0
+            ? `${plural(ty.pages, "página", "páginas")} em ${plural(ty.hours, "hora", "horas")} de leitura.`
+            : "Nenhuma leitura no diário deste ano ainda."}
+          {ly.books > 0 && ` ${comparedTo(ly, diff)}`}
         </p>
       </div>
       <dl className="m-0 [&>:first-child]:border-t-0 md:[&>:first-child]:pt-1">
@@ -120,13 +125,15 @@ function DiaryStats({ data }: { data: Data }) {
               : null
           }
         />
-        <Fact
-          label="Por dia"
-          value={`${ty.avgPerDay} min`}
-          detail={
-            ly.avgPerDay > 0 ? `eram ${ly.avgPerDay} em ${ly.year}` : null
-          }
-        />
+        {ty.avgPerDay > 0 && (
+          <Fact
+            label="Por dia"
+            value={`${ty.avgPerDay} min`}
+            detail={
+              ly.avgPerDay > 0 ? `eram ${ly.avgPerDay} em ${ly.year}` : null
+            }
+          />
+        )}
         {data.busiest && (
           <Fact
             label="Dia em que mais lê"
@@ -330,6 +337,53 @@ export default function DiarioTab({
 }) {
   const [logging, setLogging] = useState(false);
   const [editing, setEditing] = useState<Entry | null>(null);
+
+  if (
+    data.entriesTotal === 0 &&
+    data.thisYear.books === 0 &&
+    data.lastYear.books === 0
+  )
+    return (
+      <EmptyShelf
+        title={isOwner ? "Seu diário começa aqui" : "Diário em branco"}
+      >
+        {isOwner ? (
+          <>
+            Abra um livro, marque “Lendo” e anote quantas páginas leu. Cada dia
+            de leitura pinta um quadradinho do seu ano.
+            <div className="mt-5">
+              {readingBooks.length > 0 ? (
+                <button
+                  type="button"
+                  className="h-11 px-5 rounded-full cta text-[14px] font-semibold cursor-pointer hover:opacity-90"
+                  onClick={() => setLogging(true)}
+                >
+                  Registrar leitura
+                </button>
+              ) : (
+                <Link
+                  prefetch={false}
+                  href="/search"
+                  className="h-11 px-5 rounded-full cta text-[14px] font-semibold inline-flex items-center hover:opacity-90"
+                >
+                  Buscar livro
+                </Link>
+              )}
+            </div>
+            {logging && (
+              <LogSessionModal
+                open
+                onOpenChange={setLogging}
+                books={readingBooks}
+                today={data.today}
+              />
+            )}
+          </>
+        ) : (
+          "Nenhuma leitura registrada ainda."
+        )}
+      </EmptyShelf>
+    );
 
   return (
     <>
