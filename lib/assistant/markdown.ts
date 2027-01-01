@@ -18,7 +18,7 @@ const WORD = /[\p{L}\p{N}]/u;
 const LINK = /^\[([^\]\n]+)\]\(([^)\s]+)\)/;
 
 export function safeHref(href: string) {
-  return /^\/(?!\/)[^\s]*$/.test(href) ? href : null;
+  return /^\/(?![/\\])[^\s]*$/.test(href) ? href : null;
 }
 
 export function parseInline(src: string): Inline[] {

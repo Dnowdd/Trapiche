@@ -50,6 +50,7 @@ describe("assistant markdown", () => {
     ]);
     expect(safeHref("/book/OL1M")).toBe("/book/OL1M");
     expect(safeHref("https://a.b")).toBeNull();
+    expect(safeHref("/\\a.b")).toBeNull();
   });
 
   it("leaves stray markers and snake_case alone", () => {
