@@ -340,6 +340,53 @@ describe("search with ISBNdb", () => {
     ]);
   });
 
+  it("puts what an author wrote before what was written about them", async () => {
+    const by = (n: number, title: string, author: string) =>
+      record(`978000000000${n}`, { title, authors: [author] });
+    const answer = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (url, init) =>
+      String(url).includes("openlibrary.org")
+        ? new Response("{}", { status: 503 })
+        : answer(url, init),
+    );
+    found = (language) => ({
+      body: {
+        books:
+          language === "pt"
+            ? []
+            : [
+                by(1, "Ágata Cristina: uma biografia", "Joana Lima"),
+                by(2, "Coleção Ágata Cristina", "Ágata Cristina"),
+                by(3, "O trem azul", "Cristina, Ágata"),
+                by(4, "O trem azul: romance", "Ágata Cristina"),
+                by(5, "A casa torta", "Ágata Cristina"),
+                by(6, "Morte no rio", "Ágata Cristina"),
+              ],
+      },
+    });
+    const titles = (await search.smartSearch("agata cristina")).works.map(
+      (w) => w.main.volumeInfo.title,
+    );
+    expect(titles.slice(0, 3).sort()).toEqual([
+      "A casa torta",
+      "Morte no rio",
+      "O trem azul",
+    ]);
+    expect(titles.slice(3)).toEqual([
+      "Coleção Ágata Cristina",
+      "Ágata Cristina: uma biografia",
+    ]);
+  });
+
+  it("knows the authors of our own catalog without asking anyone", async () => {
+    found = () => ({ status: 503 });
+    const { works } = await search.smartSearch("machado de assis");
+    expect(works.length).toBeGreaterThan(5);
+    expect(
+      works.every((w) => w.main.volumeInfo.authors?.[0] === "Machado de Assis"),
+    ).toBe(true);
+  });
+
   it("finds nothing when the books only share a word with the query", async () => {
     found = () => ({
       body: { books: [record(DUNA, { title: "O livro de Duna" })] },

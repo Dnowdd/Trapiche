@@ -1,6 +1,7 @@
 import type {
   Book,
   BookPalette,
+  CatalogBook,
   GoogleBooksResponse,
   GoogleBooksVolume,
 } from "./types/book";
@@ -15,6 +16,7 @@ import {
   canTypeOnIsbndb,
   findIsbndbBook,
   searchIsbndb,
+  searchIsbndbByAuthor,
 } from "./isbndb";
 import {
   searchOpenLibrary,
@@ -25,11 +27,13 @@ import {
 } from "./open-library";
 import {
   authorSurname,
+  cleanAuthor,
   groupWorks,
   normalize,
   queryMatch,
   sameWork,
   sortEditions,
+  titleTokens,
   workKey,
   type Work,
 } from "./editions";
@@ -166,16 +170,94 @@ export interface SearchOutcome {
 const mostEditions = (works: Work[]) =>
   Math.max(0, ...works.map((w) => w.main.volumeInfo.workEditions ?? 1));
 
-function putAuthorFirst(works: Work[], byAuthor: GoogleBooksVolume[]) {
-  const own = groupWorks(byAuthor, "");
-  if (!own.length) return { works, isAuthor: false };
-  const keyOf = (w: Work) =>
-    workKey(w.main.volumeInfo.title, w.main.volumeInfo.authors?.[0]);
+const keyOf = ({ main: { volumeInfo } }: Work) =>
+  workKey(volumeInfo.title, volumeInfo.authors?.[0]);
+
+const isBy = (v: GoogleBooksVolume, name: string) =>
+  normalize(cleanAuthor(v.volumeInfo.authors?.[0] ?? "")) === name;
+
+const names = (w: Work, name: string) =>
+  normalize(w.main.volumeInfo.title).includes(name);
+
+export const catalogVolumes = (
+  wanted: (book: CatalogBook) => boolean,
+): GoogleBooksVolume[] =>
+  getCatalog()
+    .filter(wanted)
+    .map(({ id, title, author, coverUrl, pages }) => ({
+      id,
+      volumeInfo: {
+        title,
+        authors: [author],
+        pageCount: pages,
+        language: "pt",
+        imageLinks: coverUrl ? { thumbnail: coverUrl } : undefined,
+      },
+    }));
+
+const FEWEST_BOOKS = 3;
+const ENOUGH_BOOKS = 20;
+
+function putAuthorFirst(
+  works: Work[],
+  query: string,
+  volumes: GoogleBooksVolume[],
+  byAuthor: GoogleBooksVolume[],
+) {
+  const name = normalize(query);
+  const own = groupWorks(
+    [...byAuthor, ...volumes.filter((v) => isBy(v, name))],
+    "",
+  );
   const ownKeys = new Set(own.map(keyOf));
   const others = works.filter((w) => !ownKeys.has(keyOf(w)));
-  return mostEditions(own) >= mostEditions(others)
-    ? { works: [...own, ...others], isAuthor: true }
-    : { works, isAuthor: false };
+  const known = catalogVolumes((b) => normalize(b.author) === name);
+  const books = own.filter((w) => !names(w, name));
+  const isAuthor =
+    known.length > 0 ||
+    books.filter((w) => isBy(w.main, name)).length >= FEWEST_BOOKS ||
+    (byAuthor.length > 0 && mostEditions(own) >= mostEditions(others));
+  if (!isAuthor) return { works, isAuthor, books: 0 };
+  const found = new Map(books.map((w) => [keyOf(w), w]));
+  const first = known.map((main): Work => {
+    const key = keyOf({ main, editions: [] });
+    const same = found.get(key)?.editions ?? [];
+    found.delete(key);
+    return { main, editions: [main, ...same.filter((v) => v.id !== main.id)] };
+  });
+  return {
+    works: [
+      ...first,
+      ...found.values(),
+      ...own.filter((w) => names(w, name)),
+      ...others,
+    ],
+    isAuthor,
+    books: first.length + found.size,
+  };
+}
+
+const GENRES = new Set(
+  "romance romances contos historias novela poemas poesia cronicas".split(" "),
+);
+
+function withoutRepeats(works: Work[]) {
+  const kept: { surname: string; tokens: ReadonlySet<string> }[] = [];
+  const adds = (long: ReadonlySet<string>, short: ReadonlySet<string>) =>
+    [...short].every((t) => long.has(t)) &&
+    [...long].every((t) => short.has(t) || GENRES.has(t));
+  return works.filter((w) => {
+    const { title, authors } = w.main.volumeInfo;
+    const surname = authorSurname(authors?.[0]);
+    const tokens = titleTokens(title);
+    const repeated = kept.some(
+      (k) =>
+        k.surname === surname &&
+        (adds(tokens, k.tokens) || adds(k.tokens, tokens)),
+    );
+    if (!repeated) kept.push({ surname, tokens });
+    return !repeated;
+  });
 }
 
 const settled = <T>(search: Promise<Attempt<T>>, patience: number) =>
@@ -279,13 +361,18 @@ export async function smartSearch(
   ]);
   let openLibrary = quickly;
   const rank = (isbndb: GoogleBooksVolume[]) => {
-    const { works, isAuthor } = putAuthorFirst(
-      groupWorks([...openLibrary.items, ...isbndb], q),
+    const volumes = [...openLibrary.items, ...isbndb];
+    const { works, isAuthor, books } = putAuthorFirst(
+      groupWorks(volumes, q),
+      q,
+      volumes,
       byAuthor.items,
     );
     const match = Math.max(0, ...works.map((w) => queryMatch(w.main, q)));
     return {
       works,
+      books,
+      isAuthor,
       strong: isAuthor || match >= 4,
       weak: !isAuthor && match < 2,
     };
@@ -293,6 +380,11 @@ export async function smartSearch(
   let ranked = rank(alongside?.items ?? []);
   const isbndb = alongside ?? (ranked.strong ? null : await fromIsbndb());
   if (isbndb) ranked = rank(isbndb.items);
+  if (thorough && paid && ranked.isAuthor && ranked.books < ENOUGH_BOOKS) {
+    const more = await attempt(searchIsbndbByAuthor(q));
+    if (more.items.length)
+      ranked = rank([...more.items, ...(isbndb?.items ?? [])]);
+  }
   const searchInstead = async (respelled: string | null) => {
     if (!respelled) return null;
     const found = await smartSearch(respelled, maxResults, {
@@ -313,7 +405,7 @@ export async function smartSearch(
     const found = await searchInstead(await respellFromOpenLibrary(q));
     if (found) return found;
   }
-  const works = ranked.works.slice(0, maxResults);
+  const works = withoutRepeats(ranked.works).slice(0, maxResults);
   const google =
     ranked.strong || (isbndb?.items.length ?? 0) >= ENOUGH_RESULTS
       ? null

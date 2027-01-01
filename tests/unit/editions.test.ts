@@ -6,6 +6,7 @@ import {
   legacyWorkKeys,
   sameBookTitle,
   sameTitle,
+  tidyTitle,
   withoutPromo,
   workKey,
 } from "@/lib/editions";
@@ -271,5 +272,36 @@ describe("withoutPromo", () => {
     "Altamente recomendável",
   ])("keeps %s", (title) => {
     expect(withoutPromo(title)).toBe(title);
+  });
+});
+
+describe("tidyTitle", () => {
+  it.each([
+    ["PERTO DO CORAÇÃO SELVAGEM -(EURO 11.47)", "Perto do Coração Selvagem"],
+    [
+      "The Witch of Portobello: A Novel Reprint Edition by Coelho, Paulo [Paperback]",
+      "The Witch of Portobello: A Novel",
+    ],
+    [
+      "Aprendizagem ou o Livro dos Prazeres, Uma",
+      "Uma Aprendizagem ou o Livro dos Prazeres",
+    ],
+    [
+      "A hora da estrela graphic novel (MOBI)",
+      "A hora da estrela graphic novel",
+    ],
+    ["A Mão Misteriosa - Formato Convencional", "A Mão Misteriosa"],
+  ])("drops what a shop added to %s", (title, tidy) => {
+    expect(tidyTitle(title)).toBe(tidy);
+  });
+
+  it.each([
+    "1984",
+    "Marcelo, Marmelo, Martelo",
+    "Edição de bolso",
+    "O Misterioso Caso de Styles (The Mysterious Affair at Styles)",
+    "(MOBI)",
+  ])("leaves %s alone", (title) => {
+    expect(tidyTitle(title)).toBe(title);
   });
 });

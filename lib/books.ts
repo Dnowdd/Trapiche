@@ -2,7 +2,7 @@ import { cache } from "react";
 import { ActionError } from "./action-error";
 import { db } from "./db";
 import { bestCover } from "./cover-probe";
-import { sameTitle, withoutPromo } from "./editions";
+import { sameTitle, tidyTitle, withoutPromo } from "./editions";
 import { linkWork } from "./works";
 import { autoLinkSeries } from "./series";
 import { isManualId } from "./manual-books";
@@ -129,7 +129,7 @@ export function volumeToRow(v: GoogleBooksVolume) {
     info.industryIdentifiers?.find((x) => x.type === type)?.identifier ?? null;
   return {
     id: v.id,
-    title: withoutPromo(info.title),
+    title: withoutPromo(tidyTitle(info.title)),
     subtitle: info.subtitle ?? null,
     authors: info.authors ?? [],
     publisher: info.publisher ?? null,

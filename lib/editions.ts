@@ -136,6 +136,45 @@ export function withoutPromo(title: string) {
   return kept.trim() || title;
 }
 
+const SMALL_WORDS = new Set(
+  "a as o os e de da das do dos em no na nos nas um uma para por com ao à".split(
+    " ",
+  ),
+);
+
+export function withoutShouting(text: string) {
+  if (/\p{Ll}/u.test(text) || !/\p{Lu}{4}/u.test(text)) return text;
+  return text
+    .toLowerCase()
+    .split(" ")
+    .map((w, i) =>
+      i && SMALL_WORDS.has(w)
+        ? w
+        : w.replace(/\p{L}/u, (letter) => letter.toUpperCase()),
+    )
+    .join(" ");
+}
+
+const PRICE = /\s*-?\s*[([]\s*(?:euros?|r\$|us\$|€)\s*[\d.,]+\s*[)\]]/gi;
+const STORE_EDITION =
+  /\s+(?:reprint |new |first )?edition by .+[([](?:paperback|hardcover)[)\]]\s*$/i;
+const FILE_TYPE =
+  /\s*[([](?:e-?pub|mobi|pdf|kindle(?: edition)?|e-?book|paperback|hardcover|capa dura|capa comum|brochura)[)\]]/gi;
+const BINDING = /\s+[-–]\s+formato convencional$/i;
+const ARTICLE_LAST = /^([^,]+), (os?|as?|uma?|the)$/i;
+
+export function tidyTitle(title: string) {
+  const tidy = title
+    .replace(STORE_EDITION, "")
+    .replace(PRICE, "")
+    .replace(FILE_TYPE, "")
+    .replace(BINDING, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(ARTICLE_LAST, "$2 $1");
+  return withoutShouting(tidy) || title;
+}
+
 const VOLUME = /\b(?:vol|volume|v) ?0*(\d+)\b|\b(?:vol|volume) ([ivx]+)\b/;
 const VOLUME_ONLY =
   /^(?:(vol|volume|v|tomo|parte|part)|n[ºo]?)? ?(?:0*(\d{1,3})|([ivx]+))(?: (?:(?:de|of) )?\d{1,3})?$/;

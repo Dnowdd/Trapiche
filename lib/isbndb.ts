@@ -1,5 +1,11 @@
 import { cachedJson, cachedValue } from "./api-cache";
-import { normalize, titleTokens } from "./editions";
+import {
+  cleanAuthor,
+  normalize,
+  tidyTitle,
+  titleTokens,
+  withoutShouting,
+} from "./editions";
 import { PLACEHOLDER_AUTHOR } from "./open-library";
 import { parseIsbn } from "./isbn";
 import { assertWithinReach, currentReach, OutOfReach } from "./reach";
@@ -144,16 +150,10 @@ const EDITION_NOTE =
 const NAMED_EDITION =
   /^(.*[^\s:–-])[\s:–-]+(edi[çc][aã]o\s*(?:tradicional|pottermore|alem[aã]|comemorativa|especial|de luxo|de bolso|de colecionador|definitiva|limitada|econ[oô]mica|ilustrada|revista|atualizada|ampliada).*)$/i;
 const CATALOG_CARD = /^\s*(?:\d+\.\s|text:)/i;
-const SMALL_WORDS = new Set(
-  "a as o os e de da das do dos em no na nos nas um uma para por com ao à".split(
-    " ",
-  ),
-);
 const CLASSROOM_COPY =
-  /\bpnld\b|(?:material|livro|manual) do professor|material (?:de apoio|digital|di$)/i;
+  /\bpnld\b|(?:material|livro|manual)(?: digital)? do (?:professor|aluno)|material (?:de apoio|digital|di$)/i;
 const SHOP_NOTE =
   /\s*[([][^)\]]*(?:autografad|brinde|pr[eé]-?venda|p[oô]ster|\bleia (?:sp|paran))[^)\]]*[)\]]|\s*\+ marcador\b.*$|\s+-\s+governo$/gi;
-const ARTICLE_LAST = /^([^,]+), (os?|as?|uma?)$/i;
 const BUNDLE = /\b(?:kit|combo)\b/i;
 const DIGEST =
   /^\W*s[uú]mula\b|\bresumo (?:liter|estend|pormen|e an[aá]l|d[aeo]\b)|\(an[aá]lise do livro\)|\broteiro de leitura\b/i;
@@ -170,19 +170,6 @@ function repaired(text: string) {
   } catch {
     return text;
   }
-}
-
-function withoutShouting(text: string) {
-  if (/\p{Ll}/u.test(text) || !/\p{Lu}{4}/u.test(text)) return text;
-  return text
-    .toLowerCase()
-    .split(" ")
-    .map((w, i) =>
-      i && SMALL_WORDS.has(w)
-        ? w
-        : w.replace(/\p{L}/u, (letter) => letter.toUpperCase()),
-    )
-    .join(" ");
 }
 
 const clean = (text?: string) =>
@@ -213,14 +200,13 @@ const authorsOf = (record: IsbndbRecord) =>
     .map((a) => clean(a)!)
     .filter((a) => a && !NO_AUTHOR.test(a) && !PLACEHOLDER_AUTHOR.test(a));
 
-const titleOf = (record: IsbndbRecord) =>
-  clean(
-    record.title
-      ?.replace(EDITION_NOTE, "")
-      .replace(SHOP_NOTE, "")
-      .trim()
-      .replace(ARTICLE_LAST, "$2 $1"),
-  );
+const titleOf = (record: IsbndbRecord) => {
+  const title = record.title
+    ?.replace(EDITION_NOTE, "")
+    .replace(SHOP_NOTE, "")
+    .trim();
+  return title && clean(tidyTitle(title));
+};
 
 function splitEdition(title: string) {
   const [, main, edition] = NAMED_EDITION.exec(title) ?? [];
@@ -325,12 +311,11 @@ export const canSearchIsbndb = () => isbndbEnabled() && hasQuota(reserve());
 export const canTypeOnIsbndb = () =>
   canSearchIsbndb() && hasQuota(TYPING_RESERVE);
 
-export async function searchIsbndb(query: string, limit = 20) {
-  if (!canSearchIsbndb()) return [];
+async function askIsbndb(query: string, limit: number, column = "") {
   const path = encodeURIComponent(query.trim().slice(0, 150));
   const search = (language: string) =>
     cachedJson<{ books?: IsbndbRecord[] }>(
-      `${API_BASE}/books/${path}?pageSize=${limit}&language=${language}`,
+      `${API_BASE}/books/${path}?pageSize=${limit}&language=${language}${column}`,
       {},
       ({ books }) => Boolean(books?.length),
       DATA_TTL,
@@ -343,11 +328,27 @@ export async function searchIsbndb(query: string, limit = 20) {
   ]);
   if (brazil.status === "rejected" && portuguese.status === "rejected")
     throw brazil.reason;
-  const books = [brazil, portuguese].flatMap((r) =>
+  return [brazil, portuguese].flatMap((r) =>
     r.status === "fulfilled" ? (r.value?.books ?? []) : [],
   );
-  const relevant = answers(query);
+}
+
+export async function searchIsbndb(query: string, limit = 20) {
+  if (!canSearchIsbndb()) return [];
+  const books = await askIsbndb(query, limit);
   return Promise.all(
-    books.filter(relevant).filter(isWorthShowing(query)).map(toVolume),
+    books.filter(answers(query)).filter(isWorthShowing(query)).map(toVolume),
+  );
+}
+
+export async function searchIsbndbByAuthor(name: string, limit = 40) {
+  if (!canSearchIsbndb()) return [];
+  const wanted = normalize(name);
+  const books = await askIsbndb(name, limit, "&column=author");
+  return Promise.all(
+    books
+      .filter(isWorthShowing(name))
+      .filter((b) => normalize(cleanAuthor(authorsOf(b)[0])) === wanted)
+      .map(toVolume),
   );
 }
