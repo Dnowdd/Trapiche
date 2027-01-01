@@ -11,7 +11,7 @@ import {
 } from "@/components/shared/form";
 import { finishBook } from "@/lib/actions/shelf";
 import { toast } from "@/components/shared/toast";
-import { offerStory } from "./finished-story";
+import { announceFinish } from "./finish-event";
 import PartialDateInput from "./partial-date-input";
 import { StarPicker } from "./review-modal";
 import { useAction } from "./use-action";
@@ -74,7 +74,7 @@ export default function FinishModal({
         onOpenChange(false);
         if (sendReview)
           toast(review ? "Resenha atualizada." : "Resenha publicada.");
-        if (wasReading) offerStory({ bookId, title });
+        announceFinish({ bookId, wasReading });
         onFinished?.();
       },
     );

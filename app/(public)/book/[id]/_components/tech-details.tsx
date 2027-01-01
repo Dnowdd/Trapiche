@@ -4,16 +4,19 @@ import { fmtPublished } from "@/lib/books";
 import { bookSource } from "@/lib/book-source";
 import type { BookPageData } from "@/lib/queries/book";
 import Fold from "@/components/shared/fold";
+import ReportButton from "@/components/moderation/report-button";
 
 export default function TechDetails({
   book,
   language,
   updated,
+  loggedIn,
   admin,
 }: {
   book: BookPageData["book"];
   language: string | null;
   updated: string;
+  loggedIn: boolean;
   admin?: React.ReactNode;
 }) {
   const source = bookSource(book.id);
@@ -32,7 +35,7 @@ export default function TechDetails({
   ].filter((r) => r.value);
 
   const report = (
-    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+    <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
       <Link
         prefetch={false}
         href={`/suporte/novo?livro=${encodeURIComponent(book.id)}`}
@@ -40,6 +43,13 @@ export default function TechDetails({
       >
         Dados errados? Avise a gente
       </Link>
+      <ReportButton
+        target={{ bookId: book.id }}
+        loggedIn={loggedIn}
+        className="text-[13px] text-(--ink-3) border-b border-(--ink-4) pb-px cursor-pointer hover:text-(--ink)"
+      >
+        Denunciar livro
+      </ReportButton>
       {admin}
     </div>
   );

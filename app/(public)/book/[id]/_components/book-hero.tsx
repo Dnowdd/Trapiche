@@ -1,12 +1,17 @@
 "use client";
 
-import { useOptimistic, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useOptimistic,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Check,
   ChevronDown,
-  Flag,
   Heart,
   ImageDown,
   LibraryBig,
@@ -21,13 +26,15 @@ import CoverMorph from "@/components/shared/cover-morph";
 import { toast } from "@/components/shared/toast";
 import StartModal from "@/components/reading/start-modal";
 import FinishModal from "@/components/reading/finish-modal";
+import ReadStamp from "@/components/reading/read-stamp";
 import { offerStory } from "@/components/reading/finished-story";
+import { onFinish, type Finish } from "@/components/reading/finish-event";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 import AbandonModal from "@/components/reading/abandon-modal";
 import SwitchEditionModal, {
   type MarkedCopy,
 } from "@/components/reading/switch-edition-modal";
 import HideBookToggle from "@/components/admin/hide-book-toggle";
-import ReportButton from "@/components/moderation/report-button";
 import AddToListModal from "@/components/lists/add-to-list-modal";
 import { useAction } from "@/components/reading/use-action";
 import { shareLink } from "@/components/reading/share";
@@ -97,6 +104,8 @@ interface BookHeroProps {
   children?: ReactNode;
 }
 
+const STORY_MS = 2300;
+
 export default function BookHero({
   data,
   today,
@@ -121,6 +130,32 @@ export default function BookHero({
     },
     (state, change: Partial<ViewerState>) => ({ ...state, ...change }),
   );
+
+  const read = viewer?.status === "READ";
+  const [finish, setFinish] = useState<Finish | null>(null);
+  const justFinished = read ? finish : null;
+  const cover = useRef<HTMLDivElement>(null);
+  const readYear =
+    viewer?.readings.find((r) => r.status === "FINISHED")?.endedPartial ?? "";
+
+  useEffect(
+    () => onFinish((done) => done.bookId === book.id && setFinish(done)),
+    [book.id],
+  );
+
+  useEffect(() => {
+    if (!justFinished) return;
+    cover.current?.scrollIntoView({
+      block: "nearest",
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
+    });
+    if (!justFinished.wasReading) return;
+    const timer = setTimeout(
+      () => offerStory({ bookId: book.id, title: book.title }),
+      STORY_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [justFinished, book.id, book.title]);
 
   const guard = (fn: () => void) => () => {
     if (!loggedIn) {
@@ -180,31 +215,42 @@ export default function BookHero({
 
   return (
     <section
-      className={`grid gap-8 md:gap-10 lg:gap-14 items-start ${book.description ? "md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]" : "md:grid-cols-[200px_1fr] md:items-center"}`}
+      className="grid gap-8 md:gap-10 lg:gap-14 items-start md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]"
       data-screen-label="01 Book hero"
     >
       <div className="w-50 mx-auto md:w-full">
-        <CoverMorph id={book.id}>
-          <BookCover
-            book={book.cover}
-            size="lg"
-            loading="eager"
-            sizes="(max-width: 768px) 200px, 280px"
-            style={{
-              width: "100%",
-              aspectRatio: "2/3",
-              borderRadius: 6,
-              boxShadow:
-                "0 30px 50px -28px rgba(var(--shadow-rgb),0.55), 0 8px 16px -8px rgba(var(--shadow-rgb),0.25)",
-              padding: "24px 20px",
-            }}
-          />
-        </CoverMorph>
+        <div
+          ref={cover}
+          className={`relative scroll-my-24 ${justFinished ? "animate-[thud_0.3s_ease-out_1s]" : ""}`}
+        >
+          <CoverMorph id={book.id}>
+            <BookCover
+              book={book.cover}
+              size="lg"
+              loading="eager"
+              sizes="(max-width: 768px) 200px, 280px"
+              style={{
+                width: "100%",
+                aspectRatio: "2/3",
+                borderRadius: 6,
+                boxShadow:
+                  "0 30px 50px -28px rgba(var(--shadow-rgb),0.55), 0 8px 16px -8px rgba(var(--shadow-rgb),0.25)",
+                padding: "24px 20px",
+              }}
+            />
+          </CoverMorph>
+          {read && (
+            <ReadStamp
+              year={readYear.slice(0, 4) || null}
+              fresh={justFinished != null}
+            />
+          )}
+        </div>
         {viewer?.marked && (
           <button
             type="button"
             onClick={() => setModal("edition")}
-            className="mt-4 mx-auto min-h-9 px-3 flex items-center gap-2 rounded-full text-[14px] font-medium text-(--ink-3) cursor-pointer transition-colors duration-120 hover:text-(--ink) hover:bg-(--yellow-soft)"
+            className="mt-6 mx-auto min-h-9 px-3 flex items-center gap-2 rounded-full text-[14px] font-medium text-(--ink-3) cursor-pointer transition-colors duration-120 hover:text-(--ink) hover:bg-(--yellow-soft)"
           >
             <LibraryBig className="w-4 h-4" />
             Trocar edição
@@ -212,7 +258,7 @@ export default function BookHero({
         )}
       </div>
 
-      <div className="flex flex-col min-w-0">
+      <div className="flex flex-col min-w-0 md:pt-38">
         <h1 className="m-0 text-[32px] md:text-[40px] lg:text-[52px] font-extrabold tracking-[-0.025em] leading-[1.02] text-(--ink) text-balance">
           {book.title}
         </h1>
@@ -260,7 +306,7 @@ export default function BookHero({
           </a>
         )}
 
-        <div className="mt-6 flex flex-wrap items-center gap-2">
+        <div className="mt-6 flex flex-wrap items-center gap-1.5 sm:gap-2">
           {current ? (
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -382,22 +428,13 @@ export default function BookHero({
           >
             <Share2 className="w-4 h-4" />
           </button>
-          {admin ? (
+          {admin && (
             <HideBookToggle
               bookId={book.id}
               title={book.title}
               hidden={false}
               className="h-10"
             />
-          ) : (
-            <ReportButton
-              target={{ bookId: book.id }}
-              loggedIn={loggedIn}
-              className="h-10 px-3.5 rounded-full border border-[rgba(var(--ink-rgb),0.14)] bg-(--cream-card) text-[14px] font-medium text-(--ink-3) inline-flex items-center gap-2 cursor-pointer transition-[background,color] duration-120 hover:text-(--ink) hover:bg-(--yellow-soft)"
-            >
-              <Flag className="w-4 h-4" aria-hidden />
-              Denunciar
-            </ReportButton>
           )}
         </div>
 

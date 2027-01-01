@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import CoverMorph from "./cover-morph";
+import CoverSea from "./cover-sea";
 import { Skeleton } from "./skeleton";
 
 interface Clicked {
@@ -36,10 +37,19 @@ export function CoverMemory() {
   return null;
 }
 
-export function LoadingCover({ className }: { className: string }) {
+function useClicked() {
   const [cover] = useState(() =>
     clicked && Date.now() - clicked.at < FRESH_MS ? clicked : null,
   );
+  return cover;
+}
+
+export function LoadingSea() {
+  return <CoverSea src={useClicked()?.src} />;
+}
+
+export function LoadingCover({ className }: { className: string }) {
+  const cover = useClicked();
   if (!cover) return <Skeleton className={className} />;
   return (
     <CoverMorph id={cover.id}>

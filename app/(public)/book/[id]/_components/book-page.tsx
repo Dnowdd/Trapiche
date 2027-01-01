@@ -7,6 +7,7 @@ import { authorHref } from "@/lib/links";
 import { isGoogleBook } from "@/lib/book-source";
 import { isManualId } from "@/lib/manual-books";
 import ManualBookEditor from "@/components/books/manual-book-editor";
+import CoverSea from "@/components/shared/cover-sea";
 import BookHero from "./book-hero";
 import InLists from "./in-lists";
 import MyReading from "./my-reading";
@@ -121,12 +122,16 @@ export default function BookView({ bundle: b }: { bundle: BookBundle }) {
       className="bg-(--cream) rounded-[22px] md:rounded-[30px] border-8 md:border-15 border-(--yellow) mx-2 md:mx-3.75 overflow-hidden"
     >
       {!b.loggedIn && <JsonLd data={jsonLd} />}
-      <div className="pt-7 md:pt-10 px-4 sm:px-8 lg:px-18.75 pb-12 md:pb-15">
-        <nav className="hidden md:flex items-center gap-2 tabular-nums text-[12px] text-(--ink-4) mb-7 ">
+      <div className="relative pt-7 md:pt-8 px-4 sm:px-8 lg:px-18.75 pb-12 md:pb-15">
+        <CoverSea
+          src={data.book.cover.coverUrl}
+          color={data.book.cover.palette.bg}
+        />
+        <nav className="relative hidden md:flex w-fit max-w-full items-center gap-2 h-8 px-3.5 rounded-full bg-(--cream) text-[13px] text-(--ink-3) mb-6">
           <Link
             prefetch={false}
             href="/"
-            className="text-(--ink-4) transition-colors duration-120 hover:text-(--ink-2)"
+            className="shrink-0 transition-colors duration-120 hover:text-(--ink)"
           >
             Trapiche
           </Link>
@@ -138,7 +143,7 @@ export default function BookView({ bundle: b }: { bundle: BookBundle }) {
               <Link
                 prefetch={false}
                 href={authorHref(data.book.authors[0])}
-                className="text-(--ink-4) transition-colors duration-120 hover:text-(--ink-2)"
+                className="shrink-0 transition-colors duration-120 hover:text-(--ink)"
               >
                 {data.book.authors[0]}
               </Link>
@@ -150,21 +155,23 @@ export default function BookView({ bundle: b }: { bundle: BookBundle }) {
           </span>
         </nav>
 
-        <BookHero data={b.data} today={b.today} admin={b.admin}>
-          {(b.tags?.onShelf || b.loans?.open) && (
-            <div className="mt-6 flex flex-col gap-3">
-              {b.tags?.onShelf && <BookTags data={b.tags} />}
-              {b.loans && (
-                <LoanControl
-                  bookId={b.data.book.id}
-                  title={b.data.book.title}
-                  loans={b.loans}
-                  today={b.today}
-                />
-              )}
-            </div>
-          )}
-        </BookHero>
+        <div className="relative">
+          <BookHero data={b.data} today={b.today} admin={b.admin}>
+            {(b.tags?.onShelf || b.loans?.open) && (
+              <div className="mt-6 flex flex-col gap-3">
+                {b.tags?.onShelf && <BookTags data={b.tags} />}
+                {b.loans && (
+                  <LoanControl
+                    bookId={b.data.book.id}
+                    title={b.data.book.title}
+                    loans={b.loans}
+                    today={b.today}
+                  />
+                )}
+              </div>
+            )}
+          </BookHero>
+        </div>
         <MyReading data={b.data} today={b.today} />
 
         <div className="mt-12 md:mt-14 grid lg:gap-14 items-start lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px]">
@@ -194,6 +201,7 @@ export default function BookView({ bundle: b }: { bundle: BookBundle }) {
               book={b.data.book}
               language={b.data.languageLabel}
               updated={b.synced}
+              loggedIn={b.loggedIn}
               admin={
                 b.admin && !isGoogleBook(b.data.book.id) ? (
                   <BookEditor book={b.data.book} />
