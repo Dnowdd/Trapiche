@@ -57,6 +57,7 @@ const OG_CACHE = {
   catalog:
     "public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000",
   reader: "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400",
+  recap: "public, max-age=600, s-maxage=3600",
 };
 
 export async function renderPng(
@@ -91,7 +92,11 @@ export async function ogImage(
   node: ReactNode,
   cache: keyof typeof OG_CACHE = "catalog",
 ) {
-  return jpegResponse(await renderJpeg(node), cache);
+  const image = await renderJpeg(node).catch((err) => {
+    console.error("[og]", err);
+    return renderJpeg(<BrandCard />);
+  });
+  return jpegResponse(image, cache);
 }
 
 const SHADOW = { width: 440, height: 540, x: 120, y: 120, cover: 200 };
@@ -212,6 +217,50 @@ export function fit(text: string, sizes: [number, number][]) {
   return sizes.at(-1)![1];
 }
 
+export function clipLines(text: string, max: number) {
+  const tidy = text
+    .replace(/[^\S\n]+/g, " ")
+    .replace(/ ?\n ?/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  if (tidy.length <= max) return tidy;
+  const cut = tidy.slice(0, max - 1);
+  return `${cut.slice(0, Math.max(cut.search(/\s\S*$/), max / 2)).replace(/[\s,;:.]+$/, "")}…`;
+}
+
+const AVERAGE_LETTER = 0.44;
+
+export function fitBox(
+  text: string,
+  width: number,
+  height: number,
+  lineHeight: number,
+  sizes: number[],
+) {
+  const tall = (size: number) =>
+    text
+      .split("\n")
+      .reduce(
+        (sum, l) =>
+          sum +
+          Math.max(1, Math.ceil((l.length * size * AVERAGE_LETTER) / width)),
+        0,
+      ) *
+    size *
+    lineHeight;
+  const lines = text.split("\n");
+  const longest = Math.max(...lines.map((l) => l.length));
+  const wholeVerses =
+    lines.length > 1
+      ? sizes.filter((size) => longest * size * AVERAGE_LETTER <= width)
+      : [];
+  return (
+    (wholeVerses.length ? wholeVerses : sizes).find(
+      (size) => tall(size) <= height,
+    ) ?? sizes.at(-1)!
+  );
+}
+
 export function clipText(text: string, max: number) {
   const flat = text.replace(/\s+/g, " ").trim();
   return flat.length <= max ? flat : `${flat.slice(0, max - 1).trimEnd()}…`;
@@ -235,6 +284,23 @@ export function Wordmark({
       width={Math.round((height * 592) / 128)}
       height={height}
     />
+  );
+}
+
+export function BrandCard() {
+  return (
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        background: C.dark,
+      }}
+    >
+      <Wordmark size={72} />
+    </div>
   );
 }
 

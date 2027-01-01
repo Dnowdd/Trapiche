@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { redact, redactEvent, redactLog } from "@/lib/sentry-redact";
+import { UnavailableError } from "@/lib/action-error";
+import {
+  redact,
+  redactEvent,
+  redactLog,
+  reportEvent,
+} from "@/lib/sentry-redact";
 
 describe("reports sent to Sentry", () => {
   it("leave out query arguments and emails", () => {
@@ -22,6 +28,16 @@ describe("reports sent to Sentry", () => {
     });
     expect(JSON.stringify(log)).not.toContain("ana@");
     expect(log.attributes?.["sentry.origin"]).toBe("auto.log.console");
+  });
+
+  it("leave out a catalog that is down, which is not ours to fix", () => {
+    const event = { type: undefined, exception: { values: [] } };
+    const outage = new UnavailableError("https://openlibrary.org/x.json");
+    expect(reportEvent(event, { originalException: outage })).toBeNull();
+    expect(
+      reportEvent(event, { originalException: new Error("bug") }),
+    ).not.toBeNull();
+    expect(reportEvent(event, {})).not.toBeNull();
   });
 
   it("clean the message of an error", () => {

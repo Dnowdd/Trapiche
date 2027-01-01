@@ -3,6 +3,7 @@
 import * as Sentry from "@sentry/nextjs";
 import Link from "next/link";
 import { useEffect } from "react";
+import { isOutage } from "@/lib/action-error";
 import StatusPage, {
   ghostBtn,
   primaryBtn,
@@ -10,22 +11,25 @@ import StatusPage, {
 
 export default function ErrorPage({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
+  const outage = isOutage(error);
   useEffect(() => {
-    Sentry.captureException(error);
-  }, [error]);
+    if (!outage) Sentry.captureException(error);
+  }, [error, outage]);
 
   return (
     <StatusPage
-      code="Erro"
-      title="Algo deu errado por aqui"
+      code={outage ? "Catálogo fora do ar" : "Erro"}
+      title={
+        outage ? "O catálogo não respondeu agora" : "Algo deu errado por aqui"
+      }
       actions={
         <>
-          <button type="button" onClick={reset} className={primaryBtn}>
+          <button type="button" onClick={retry} className={primaryBtn}>
             Tentar de novo
           </button>
           <Link prefetch={false} href="/" className={ghostBtn}>
@@ -34,7 +38,9 @@ export default function ErrorPage({
         </>
       }
     >
-      Já fomos avisados do erro. Tente de novo em instantes.
+      {outage
+        ? "Esta página depende de um catálogo externo que está fora do ar. Espere alguns minutos e tente de novo. Os livros da sua estante continuam abrindo."
+        : "Já fomos avisados do erro. Tente de novo em instantes."}
     </StatusPage>
   );
 }

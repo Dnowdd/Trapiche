@@ -1,4 +1,5 @@
-import type { ErrorEvent, Log } from "@sentry/nextjs";
+import type { ErrorEvent, EventHint, Log } from "@sentry/nextjs";
+import { isOutage } from "./action-error";
 
 const EMAIL = /[^\s@"'<>()/:]+@[^\s@"'<>()/:]+\.[a-z]{2,}/gi;
 
@@ -28,4 +29,8 @@ export function redactEvent(event: ErrorEvent): ErrorEvent {
   for (const error of event.exception?.values ?? [])
     if (error.value) error.value = redact(error.value);
   return event;
+}
+
+export function reportEvent(event: ErrorEvent, hint: EventHint) {
+  return isOutage(hint.originalException) ? null : redactEvent(event);
 }

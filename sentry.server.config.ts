@@ -1,5 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
-import { redactEvent, redactLog } from "./lib/sentry-redact";
+import { redactLog, reportEvent } from "./lib/sentry-redact";
 
 Sentry.init({
   dsn: process.env.SENTRY_DSN ?? process.env.NEXT_PUBLIC_SENTRY_DSN,
@@ -13,6 +13,6 @@ Sentry.init({
   integrations: [
     Sentry.consoleLoggingIntegration({ levels: ["warn", "error"] }),
   ],
-  beforeSend: redactEvent,
+  beforeSend: reportEvent,
   beforeSendLog: redactLog,
 });

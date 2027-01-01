@@ -2,6 +2,7 @@ import { loadSavedBook, toCover } from "@/lib/books";
 import { db } from "@/lib/db";
 import { editionIds } from "@/lib/works";
 import {
+  BrandCard,
   C,
   clipText,
   coverImage,
@@ -56,7 +57,7 @@ export default async function Image({
 }) {
   const { id } = await params;
   const book = await loadSavedBook(id);
-  if (!book) return ogImage(<Fallback />);
+  if (!book) return ogImage(<BrandCard />);
   const [cover, stats] = await Promise.all([
     coverImage(book.coverUrl, 380),
     community(id).catch(() => ({
@@ -245,22 +246,5 @@ export default async function Image({
         </div>
       </div>
     </div>,
-  );
-}
-
-function Fallback() {
-  return (
-    <div
-      style={{
-        width: "100%",
-        height: "100%",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        background: C.dark,
-      }}
-    >
-      <Wordmark size={72} />
-    </div>
   );
 }

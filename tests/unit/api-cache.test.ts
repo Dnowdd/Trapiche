@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UnavailableError } from "@/lib/action-error";
 import { cachedJson } from "@/lib/api-cache";
 import { getVolume, smartSearch } from "@/lib/google-books";
+import { searchOpenLibrary } from "@/lib/open-library";
 
 const fetchMock = vi.fn<typeof fetch>();
 const reply = (status: number, body: unknown = {}) =>
@@ -36,6 +37,19 @@ describe("catalog requests", () => {
     await expect(cachedJson(freshUrl())).rejects.toBeInstanceOf(
       UnavailableError,
     );
+  });
+
+  it("never take a rejected key for a missing book", async () => {
+    fetchMock.mockResolvedValueOnce(
+      reply(400, {
+        error: { message: "API key not valid. Please pass a valid API key." },
+      }),
+    );
+    await expect(cachedJson(freshUrl())).rejects.toBeInstanceOf(
+      UnavailableError,
+    );
+    fetchMock.mockResolvedValueOnce(reply(400, { error: "bad query" }));
+    expect(await cachedJson(freshUrl())).toBeNull();
   });
 
   it("remember the outcome without asking again", async () => {
@@ -83,6 +97,27 @@ describe("book search", () => {
       },
     ],
   };
+
+  it("drops the records that come without a title", async () => {
+    const untitled = (key: string, title?: string) => ({
+      key: `/works/${key}W`,
+      author_name: ["Frank Herbert"],
+      editions: {
+        docs: [{ key: `/books/${key}M`, title, isbn: ["9788576573135"] }],
+      },
+    });
+    fetchMock.mockImplementation(async (url) =>
+      String(url).includes("openlibrary.org/search.json")
+        ? reply(200, { docs: [untitled("OL7"), untitled("OL8", "Duna")] })
+        : reply(200, { items: [] }),
+    );
+    expect(
+      (await searchOpenLibrary("sem titulo")).map((v) => [
+        v.id,
+        v.volumeInfo.title,
+      ]),
+    ).toEqual([["OL8M", "Duna"]]);
+  });
 
   it("does not ask Google when the ISBN was already found", async () => {
     fetchMock.mockImplementation(async (url) =>

@@ -41,6 +41,9 @@ async function fetchJson(
       cache: "no-store",
     });
     if (res.ok) return res.json();
+    // Google answers 400 to a rejected key, which would read as "no such book".
+    if (res.status === 400 && /api key/i.test(await res.text()))
+      throw new Error("API key rejected");
     if (NOT_THERE.has(res.status)) throw new Uncacheable(`${res.status}`);
     if (res.status < 500 || attempt >= attempts)
       throw new Error(`HTTP ${res.status}`);
