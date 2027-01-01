@@ -73,7 +73,7 @@ describe("mapRows", () => {
         "Título;Autor;ISBN;Estante;Nota;Data de leitura\nVidas Secas;Graciliano Ramos;8501000000;Lido;9;12/05/2023\nO Cortiço;Aluísio Azevedo;;Quero ler;;",
       ),
     );
-    expect(source).toBe("SKOOB");
+    expect(source).toBe("CSV");
     expect(rows[0]).toMatchObject({
       shelf: "READ",
       rating: 4.5,
@@ -111,6 +111,9 @@ describe("helpers", () => {
   it("detects the source by headers", () => {
     expect(detectSource(["Title", "Exclusive Shelf"])).toBe("GOODREADS");
     expect(detectSource(["name", "writer"])).toBe("CSV");
+    expect(detectSource(["titulo", "autor"], "estante-skoob.csv")).toBe(
+      "SKOOB",
+    );
   });
 });
 

@@ -161,7 +161,13 @@ describe("the sitemap", () => {
     const paths = async () =>
       (await sitemap()).map((e) => new URL(e.url).pathname);
     expect(await paths()).toEqual(
-      expect.arrayContaining(["/temas", "/temas/poesia", "/temas/sertao"]),
+      expect.arrayContaining([
+        "/skoob",
+        "/desafios",
+        "/temas",
+        "/temas/poesia",
+        "/temas/sertao",
+      ]),
     );
     expect(await paths()).not.toContain("/listas");
     await testDb.list.create({

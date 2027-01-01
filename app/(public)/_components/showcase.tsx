@@ -16,7 +16,14 @@ export default function Showcase({ books }: { books: Book[] }) {
           <strong className="font-semibold text-(--ink-2)">
             Já tem uma estante no Skoob ou no Goodreads?
           </strong>{" "}
-          Livros, notas, resenhas e datas vêm junto.
+          Livros, notas, resenhas e datas vêm junto.{" "}
+          <Link
+            prefetch={false}
+            href="/skoob"
+            className="underline underline-offset-2 hover:text-(--ink)"
+          >
+            Como sair do Skoob
+          </Link>
         </p>
         <Link
           prefetch={false}

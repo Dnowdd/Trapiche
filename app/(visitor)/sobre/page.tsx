@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SUPPORT_EMAIL } from "@/lib/contact";
 import { loginHref } from "@/lib/links";
+import Question from "@/components/shared/question";
 import Harbor, { Woodcut } from "./_components/harbor";
 import { aboutJsonLd, breadcrumbJsonLd, JsonLd, SITE_NAME } from "@/lib/seo";
 
@@ -24,25 +25,6 @@ const FEATURES = [
   ["Metas", "quantos livros no ano, e a retrospectiva no fim"],
   ["Empréstimos", "para quem foi cada livro, e quando volta"],
 ];
-
-function Question({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="grid gap-x-12 gap-y-2 border-t border-[rgba(var(--ink-rgb),0.14)] py-7 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <h2 className="m-0 text-[20px] font-bold leading-tight text-(--ink) text-balance">
-        {title}
-      </h2>
-      <p className="m-0 max-w-[62ch] text-[16px] leading-[1.7] text-(--ink-2) [&_a]:underline [&_a]:underline-offset-2">
-        {children}
-      </p>
-    </section>
-  );
-}
 
 export default function AboutPage() {
   return (
@@ -113,8 +95,13 @@ export default function AboutPage() {
 
           <div className="mt-14 md:mt-20">
             <Question title="Já uso o Skoob ou o Goodreads. Dá para trazer minha estante?">
-              Dá. O Trapiche importa sua biblioteca do Skoob, do Goodreads ou de
-              uma planilha CSV, com os livros, as notas, as resenhas e as datas.{" "}
+              Dá. O Trapiche importa sua biblioteca do Goodreads ou de uma
+              planilha CSV, com os livros, as notas, as resenhas e as datas. O
+              Skoob não tem um botão de exportar, mas{" "}
+              <Link prefetch={false} href="/skoob">
+                dá para sair de lá também
+              </Link>
+              .{" "}
               <Link prefetch={false} href={loginHref("/importar", "register")}>
                 Trazer minha estante
               </Link>

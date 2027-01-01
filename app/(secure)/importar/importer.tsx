@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import Link from "next/link";
 import {
   CalendarDays,
@@ -13,6 +20,7 @@ import {
   Star,
   Tags,
 } from "lucide-react";
+import ListField from "@/components/import/list-field";
 import { Button, FormError } from "@/components/shared/form";
 import { toast } from "@/components/shared/toast";
 import { settle } from "@/components/reading/use-action";
@@ -28,9 +36,12 @@ import {
   MAX_IMPORT_ROWS,
   parseCsv,
   TEMPLATE_CSV,
+  type ImportShelf,
   type MappedCsv,
   type ParsedRow,
 } from "@/lib/import/csv";
+import { LIST_FILE_NAME, listToCsv, parseList } from "@/lib/import/list";
+import { forgetList, savedList } from "@/lib/import/saved-list";
 import type { ImportState } from "@/lib/queries/import";
 import { cn } from "@/lib/utils";
 
@@ -63,8 +74,15 @@ function Steps() {
       title: "Skoob",
       body: (
         <>
-          Exporte sua estante para uma planilha (CSV) com colunas como{" "}
-          <em>título</em>, <em>autor</em>, <em>ISBN</em> e <em>estante</em>.
+          Lá não existe botão de exportar. Cole a lista dos seus livros aqui, ou
+          gere o arquivo com uma extensão do navegador.{" "}
+          <Link
+            prefetch={false}
+            href="/skoob"
+            className="underline underline-offset-2 text-(--ink-2)"
+          >
+            Ver o passo a passo
+          </Link>
         </>
       ),
     },
@@ -163,6 +181,95 @@ async function processAll(
 
 const plural = (n: number, one: string, many: string) =>
   `${n.toLocaleString("pt-BR")} ${n === 1 ? one : many}`;
+
+function foundIn(preview: MappedCsv, fromList: boolean) {
+  if (fromList) return "Na sua lista";
+  return preview.source === "CSV"
+    ? "Na sua planilha"
+    : `Arquivo do ${SOURCE_LABEL[preview.source]}`;
+}
+
+function Preview({
+  preview,
+  fromList,
+  starting,
+  onStart,
+}: {
+  preview: MappedCsv;
+  fromList: boolean;
+  starting: boolean;
+  onStart: () => void;
+}) {
+  const counts = (Object.keys(SHELF_LABEL) as (keyof typeof SHELF_LABEL)[])
+    .map((k) => ({
+      label: SHELF_LABEL[k],
+      n: preview.rows.filter((r) => (r.shelf ?? "WANT") === k).length,
+    }))
+    .filter((c) => c.n > 0);
+  const tagCount = new Set(preview.rows.flatMap((r) => r.tags)).size;
+  const rated = preview.rows.filter((r) => r.rating).length;
+  return (
+    <section className="rounded-[22px] bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.1)] p-5 sm:p-6">
+      <div className="tabular-nums text-[12px] text-(--ink-4)">
+        {foundIn(preview, fromList)}
+      </div>
+      <div className="mt-1 text-[24px] font-extrabold tracking-[-0.02em] text-(--ink)">
+        {plural(preview.rows.length, "livro pronto", "livros prontos")} para
+        importar
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {counts.map((c) => (
+          <span
+            key={c.label}
+            className="h-7 px-3 rounded-full bg-(--ink-2) text-(--yellow) text-[13px] font-semibold inline-flex items-center gap-1.5"
+          >
+            {c.label}
+            <span className="tabular-nums text-[12px] text-(--yellow-soft)">
+              {c.n}
+            </span>
+          </span>
+        ))}
+        {rated > 0 && (
+          <span className="h-7 px-3 rounded-full border border-[rgba(var(--ink-rgb),0.18)] text-[13px] text-(--ink-2) inline-flex items-center">
+            {rated} com nota
+            {preview.scale && `, escala de 0 a ${preview.scale}`}
+          </span>
+        )}
+        {tagCount > 0 && (
+          <span className="h-7 px-3 rounded-full border border-[rgba(var(--ink-rgb),0.18)] text-[13px] text-(--ink-2) inline-flex items-center">
+            {tagCount}{" "}
+            {tagCount === 1 ? "prateleira vira tag" : "prateleiras viram tags"}
+          </span>
+        )}
+      </div>
+      <Notes items={previewNotes(preview)} />
+      <ul className="m-0 mt-4 p-0 list-none text-[14px] text-(--ink-3) divide-y divide-(--rule)">
+        {preview.rows.slice(0, 5).map((r, i) => (
+          <li key={i} className="py-2 flex justify-between gap-3">
+            <span className="truncate">
+              <strong className="text-(--ink-2)">{r.title}</strong>
+              {r.author ? `, ${r.author}` : ""}
+            </span>
+            <span className="shrink-0 tabular-nums text-[12px] text-(--ink-4)">
+              {SHELF_LABEL[r.shelf ?? "WANT"]}
+              {r.rating ? `, ${r.rating}★` : ""}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="m-0 mt-4 text-[13px] text-(--ink-4) leading-normal">
+        Livros que já estão na sua estante ficam como estão. Notas e resenhas
+        importadas viram suas avaliações, e nada disso enche sua atividade
+        recente.
+      </p>
+      <div className="mt-5 flex justify-end">
+        <Button onClick={onStart} loading={starting}>
+          Importar {plural(preview.rows.length, "livro", "livros")}
+        </Button>
+      </div>
+    </section>
+  );
+}
 
 function previewNotes(preview: MappedCsv) {
   const notes: string[] = [];
@@ -411,17 +518,44 @@ export default function Importer({
   const [retrying, setRetrying] = useState(false);
   const [stall, setStall] = useState<Stall | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [mode, setMode] = useState<"file" | "list">("file");
+  const [list, setList] = useState("");
+  const [shelf, setShelf] = useState<ImportShelf>("READ");
   const active = useRef<{ jobId: string } | null>(null);
+  const settledList = useDeferredValue(list);
+  const listed = useMemo(() => {
+    const books = parseList(settledList);
+    return books.length ? listToCsv(books, shelf) : null;
+  }, [settledList, shelf]);
+  const listPreview = useMemo(
+    () => (listed ? mapRows(parseCsv(listed)) : null),
+    [listed],
+  );
+  const shown = mode === "file" ? preview : listPreview;
+
+  useEffect(() => {
+    const saved = savedList();
+    if (!saved) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- The list a visitor pasted only exists in this browser.
+    setMode("list");
+    setList(saved.text);
+    setShelf(saved.shelf);
+  }, []);
 
   const pick = async (f: File | undefined) => {
     setError("");
     setPreview(null);
     setFile(null);
     if (!f) return;
+    if (/\.(xlsx?|ods)$/i.test(f.name))
+      return setError(
+        "Essa planilha ainda não é CSV. Abra no Excel ou no Google Planilhas, salve como CSV e envie de novo.",
+      );
     if (!/\.(csv|tsv|txt)$/i.test(f.name))
       return setError("Envie um arquivo .csv.");
     const parsed = mapRows(
       parseCsv(decodeCsv(new Uint8Array(await f.arrayBuffer()))),
+      f.name,
     );
     if (parsed.missingTitle)
       return setError(
@@ -448,15 +582,20 @@ export default function Importer({
   }, [running, run]);
 
   const start = async () => {
-    if (!file) return;
+    const books =
+      mode === "file" ? file : listed && new File([listed], LIST_FILE_NAME);
+    if (!books) return;
+    setError("");
     setStarting(true);
     const form = new FormData();
-    form.set("file", file);
+    form.set("file", books);
     const res = await settle(() => startImport(form));
     setStarting(false);
     if (!res.ok || !res.data) return setError(res.ok ? "Erro." : res.error);
     setPreview(null);
     setFile(null);
+    setList("");
+    forgetList();
     setState(res.data);
     void run(res.data.id);
   };
@@ -560,29 +699,50 @@ export default function Importer({
             onClick={() => setState(null)}
             className="mt-4 text-[14px] text-(--ink-3) border-b border-(--ink-4) pb-px cursor-pointer hover:text-(--ink)"
           >
-            Importar outro arquivo
+            Importar mais livros
           </button>
         )}
       </>,
     );
 
-  const counts = preview
-    ? (Object.keys(SHELF_LABEL) as (keyof typeof SHELF_LABEL)[])
-        .map((k) => ({
-          label: SHELF_LABEL[k],
-          n: preview.rows.filter((r) => (r.shelf ?? "WANT") === k).length,
-        }))
-        .filter((c) => c.n > 0)
-    : [];
-  const tagCount = preview
-    ? new Set(preview.rows.flatMap((r) => r.tags)).size
-    : 0;
-  const rated = preview ? preview.rows.filter((r) => r.rating).length : 0;
-
   return layout(
     <>
+      <div
+        role="group"
+        aria-label="Como trazer seus livros"
+        className="inline-flex self-start rounded-full bg-(--yellow-soft) p-1"
+      >
+        {(
+          [
+            ["file", "Enviar arquivo"],
+            ["list", "Colar lista"],
+          ] as const
+        ).map(([value, name]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={mode === value}
+            onClick={() => {
+              setMode(value);
+              setError("");
+            }}
+            className="h-10 rounded-full px-5 text-[14px] font-semibold text-(--ink-2) cursor-pointer transition-colors duration-150 aria-pressed:bg-(--ink-2) aria-pressed:text-(--yellow)"
+          >
+            {name}
+          </button>
+        ))}
+      </div>
       <FormError message={error} />
+      {mode === "list" && (
+        <ListField
+          text={list}
+          shelf={shelf}
+          onText={setList}
+          onShelf={setShelf}
+        />
+      )}
       <label
+        hidden={mode !== "file"}
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);
@@ -594,7 +754,7 @@ export default function Importer({
           void pick(e.dataTransfer.files[0]);
         }}
         className={cn(
-          "flex flex-col items-center justify-center text-center gap-3 rounded-[22px] border-2 border-dashed px-6 py-12 lg:py-20 cursor-pointer transition-colors duration-150",
+          "not-[[hidden]]:flex flex-col items-center justify-center text-center gap-3 rounded-[22px] border-2 border-dashed px-6 py-12 lg:py-20 cursor-pointer transition-colors duration-150",
           dragging
             ? "border-(--ink-2) bg-(--yellow-soft)"
             : "border-[rgba(var(--ink-rgb),0.22)] hover:bg-(--yellow-soft)",
@@ -604,84 +764,40 @@ export default function Importer({
           <FileUp size={24} />
         </span>
         <span className="text-[16px] font-bold text-(--ink)">
-          {file ? file.name : "Arraste o CSV aqui ou clique para escolher"}
+          {file ? (
+            file.name
+          ) : (
+            <>
+              <span className="pointer-coarse:hidden">
+                Arraste o CSV aqui ou clique para escolher
+              </span>
+              <span className="hidden pointer-coarse:inline">
+                Toque para escolher o CSV
+              </span>
+            </>
+          )}
         </span>
         <span className="text-[13px] text-(--ink-4)">
           Até 5.000 livros e 3,5 MB por arquivo.
         </span>
         <input
           type="file"
-          accept=".csv,.tsv,.txt,text/csv"
+          accept=".csv,.tsv,.txt,.xls,.xlsx,.ods,text/csv"
           className="sr-only"
           onChange={(e) => void pick(e.target.files?.[0])}
         />
       </label>
 
-      {preview && (
-        <section className="rounded-[22px] bg-(--cream-card) border border-[rgba(var(--ink-rgb),0.1)] p-5 sm:p-6">
-          <div className="tabular-nums text-[12px] text-(--ink-4)">
-            Detectamos um arquivo do {SOURCE_LABEL[preview.source]}
-          </div>
-          <div className="mt-1 text-[24px] font-extrabold tracking-[-0.02em] text-(--ink)">
-            {plural(preview.rows.length, "livro pronto", "livros prontos")} para
-            importar
-          </div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {counts.map((c) => (
-              <span
-                key={c.label}
-                className="h-7 px-3 rounded-full bg-(--ink-2) text-(--yellow) text-[13px] font-semibold inline-flex items-center gap-1.5"
-              >
-                {c.label}
-                <span className="tabular-nums text-[12px] text-(--yellow-soft)">
-                  {c.n}
-                </span>
-              </span>
-            ))}
-            {rated > 0 && (
-              <span className="h-7 px-3 rounded-full border border-[rgba(var(--ink-rgb),0.18)] text-[13px] text-(--ink-2) inline-flex items-center">
-                {rated} com nota
-                {preview.scale && `, escala de 0 a ${preview.scale}`}
-              </span>
-            )}
-            {tagCount > 0 && (
-              <span className="h-7 px-3 rounded-full border border-[rgba(var(--ink-rgb),0.18)] text-[13px] text-(--ink-2) inline-flex items-center">
-                {tagCount}{" "}
-                {tagCount === 1
-                  ? "prateleira vira tag"
-                  : "prateleiras viram tags"}
-              </span>
-            )}
-          </div>
-          <Notes items={previewNotes(preview)} />
-          <ul className="m-0 mt-4 p-0 list-none text-[14px] text-(--ink-3) divide-y divide-(--rule)">
-            {preview.rows.slice(0, 5).map((r, i) => (
-              <li key={i} className="py-2 flex justify-between gap-3">
-                <span className="truncate">
-                  <strong className="text-(--ink-2)">{r.title}</strong>
-                  {r.author ? `, ${r.author}` : ""}
-                </span>
-                <span className="shrink-0 tabular-nums text-[12px] text-(--ink-4)">
-                  {SHELF_LABEL[r.shelf ?? "WANT"]}
-                  {r.rating ? `, ${r.rating}★` : ""}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p className="m-0 mt-4 text-[13px] text-(--ink-4) leading-normal">
-            Livros que já estão na sua estante ficam como estão. Notas e
-            resenhas importadas viram suas avaliações, e nada disso enche sua
-            atividade recente.
-          </p>
-          <div className="mt-5 flex justify-end">
-            <Button onClick={start} loading={starting}>
-              Importar {plural(preview.rows.length, "livro", "livros")}
-            </Button>
-          </div>
-        </section>
+      {shown && (
+        <Preview
+          preview={shown}
+          fromList={mode === "list"}
+          starting={starting}
+          onStart={start}
+        />
       )}
 
-      {!preview && (
+      {!shown && (
         <section className="mt-3 grid gap-x-8 gap-y-6 sm:grid-cols-2">
           {INCLUDED.map((item) => (
             <div key={item.title} className="flex gap-3.5">

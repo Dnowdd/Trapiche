@@ -7,7 +7,7 @@ import { editionIdByIsbn, searchOpenLibrary, toIsbn13 } from "../open-library";
 import { foundVolume } from "../hidden-books";
 import { hasFakeIsbn } from "../isbn";
 import { findIsbndbBook, searchIsbndb } from "../isbndb";
-import { fetchVolumes } from "../google-books";
+import { catalogVolumes, fetchVolumes } from "../google-books";
 import { sameWorks } from "../queries/ratings";
 import { lockUser, type Tx } from "../shelf";
 import { TAG_COLORS } from "../tags";
@@ -107,6 +107,14 @@ export async function matchBook(row: Wanted) {
   const noteOutage = (err: unknown) => {
     if (err instanceof UnavailableError) outage = err;
   };
+  const curated =
+    !row.isbn &&
+    row.author &&
+    bestMatch(
+      catalogVolumes((b) => authorMatches([b.author], row.author)),
+      row,
+    );
+  if (curated) return curated;
   // Only Open Library may hold the queue: when the others fail there is still a source to ask.
   const isbndb = row.isbn && (await findIsbndbBook(row.isbn).catch(() => null));
   const paid = isbndb ? bestMatch([isbndb], row) : null;

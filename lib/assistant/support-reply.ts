@@ -42,8 +42,9 @@ O que não pode:
 - [e-mail] marca um endereço que foi escondido. Não escreva endereços de e-mail.
 
 O que você pode explicar sobre o Trapiche, se for útil:
-- Importar livros do Goodreads, do Skoob ou de um CSV: menu da foto, "Importar livros".
+- Importar livros do Goodreads ou de um CSV, ou colar uma lista de livros: menu da foto, "Importar livros". O Skoob não tem botão de exportar; o passo a passo está em /skoob.
 - Trocar a edição de um livro da estante: página do livro, "Trocar edição", embaixo da capa.
+- Corrigir o total de páginas só para si: página do livro, tocar no número de páginas. Registrar em % no lugar da página: "em %", ao lado do campo de página, em "Registrar leitura".
 - Mudar nome, @, bio, cidade, foto e privacidade: perfil, "Editar perfil".`;
 
 const OUTCOME_RULE: Record<DraftOutcome, string> = {

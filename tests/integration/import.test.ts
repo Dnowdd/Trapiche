@@ -405,6 +405,19 @@ describe("matchBook", () => {
     expect(await matchBook(row)).toBe("g1");
   });
 
+  it("finds the books of our own catalog without asking anyone", async () => {
+    for (const source of ["open-library", "google", "cbl"])
+      catalog.down.add(source);
+    const isbn = null;
+    const author = "Itamar Vieira Junior";
+    expect(await matchBook({ title: "torto arado", author, isbn })).toBe(
+      "IDB9786580309313",
+    );
+    await expect(
+      matchBook({ title: "Torto arado", author: "Jorge Amado", isbn }),
+    ).rejects.toThrow(UnavailableError);
+  });
+
   it("finds titles made only of stopwords", async () => {
     catalog.openLibrary = [volume("OL1M", "Nós", ["Ievguêni Zamiátin"])];
     expect(

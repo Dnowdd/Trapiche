@@ -128,13 +128,15 @@ function columnIndex(headers: string[], names: string[]) {
   return -1;
 }
 
-export function detectSource(headers: string[]): ImportSourceKind {
+export function detectSource(
+  headers: string[],
+  fileName = "",
+): ImportSourceKind {
+  if (/skoob/i.test(fileName)) return "SKOOB";
   const keys = headers.map(key);
-  if (keys.includes("exclusive shelf") || keys.includes("bookshelves"))
-    return "GOODREADS";
-  if (keys.some((k) => ["titulo", "autor", "estante", "nota"].includes(k)))
-    return "SKOOB";
-  return "CSV";
+  return keys.includes("exclusive shelf") || keys.includes("bookshelves")
+    ? "GOODREADS"
+    : "CSV";
 }
 
 const SHELF_WORDS: [RegExp, ImportShelf][] = [
@@ -285,7 +287,7 @@ export interface MappedCsv {
   unknownShelves: { name: string; count: number }[];
 }
 
-export function mapRows(table: string[][]): MappedCsv {
+export function mapRows(table: string[][], fileName?: string): MappedCsv {
   const [headers = [], ...body] = table;
   const col = (k: keyof typeof ALIASES) => columnIndex(headers, ALIASES[k]);
   const c = {
@@ -341,7 +343,7 @@ export function mapRows(table: string[][]): MappedCsv {
     };
   });
   return {
-    source: detectSource(headers),
+    source: detectSource(headers, fileName),
     rows,
     missingTitle: c.title < 0,
     total: books.length,

@@ -88,6 +88,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: url("/"), changeFrequency: "daily", priority: 1 },
     { url: url("/sobre"), changeFrequency: "monthly", priority: 0.7 },
+    { url: url("/skoob"), changeFrequency: "monthly", priority: 0.8 },
+    { url: url("/desafios"), changeFrequency: "monthly", priority: 0.7 },
     { url: url("/temas"), changeFrequency: "weekly", priority: 0.8 },
     ...THEME_SLUGS.map((slug) => ({
       url: url(themeHref(slug)),

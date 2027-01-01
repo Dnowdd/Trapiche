@@ -32,6 +32,7 @@ export async function startImport(form: FormData) {
 
     const { source, rows, missingTitle } = mapRows(
       parseCsv(decodeCsv(new Uint8Array(await file.arrayBuffer()))),
+      file.name,
     );
     if (missingTitle)
       fail(
