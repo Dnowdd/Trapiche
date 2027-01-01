@@ -10,6 +10,7 @@ import LogSessionModal, {
 import { profileHref } from "./filters";
 import type { getDiario } from "@/lib/queries/profile";
 import { EmptyShelf } from "@/components/shared/shelf";
+import { calendarWeeks, type CalendarRange } from "@/lib/reading-calendar";
 
 type Data = Awaited<ReturnType<typeof getDiario>>;
 
@@ -22,20 +23,6 @@ const levelClass: Record<string, string> = {
   future: "shadow-[inset_0_0_0_1px_rgba(var(--ink-rgb),0.07)]",
 };
 
-const MONTHS = [
-  "Jan",
-  "Fev",
-  "Mar",
-  "Abr",
-  "Mai",
-  "Jun",
-  "Jul",
-  "Ago",
-  "Set",
-  "Out",
-  "Nov",
-  "Dez",
-];
 const MONTHS_SHORT = [
   "jan",
   "fev",
@@ -96,23 +83,26 @@ function comparedTo(last: { books: number; year: number }, diff: number) {
 function DiaryStats({ data }: { data: Data }) {
   const ty = data.thisYear;
   const ly = data.lastYear;
-  const diff = ty.books - ly.books;
+  const fresh = ty.books === 0 && ly.books > 0;
+  const shown = fresh ? ly : ty;
   const { fastest, slowest } = data;
 
   return (
     <div className="mb-12 grid gap-x-16 gap-y-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       <div>
         <div className="font-display font-extrabold text-[64px] leading-none text-(--ink) tabular-nums">
-          {ty.books}
+          {shown.books}
         </div>
         <h2 className="m-0 mt-1 text-[24px] font-bold leading-tight text-(--ink)">
-          {ty.books === 1 ? "livro lido" : "livros lidos"} em {ty.year}
+          {shown.books === 1 ? "livro lido" : "livros lidos"} em {shown.year}
         </h2>
         <p className="m-0 mt-3 max-w-[36ch] text-[16px] leading-normal text-(--ink-3) text-pretty">
-          {ty.pages > 0 || ty.hours > 0
-            ? `${plural(ty.pages, "página", "páginas")} em ${plural(ty.hours, "hora", "horas")} de leitura.`
-            : "Nenhuma leitura no diário deste ano ainda."}
-          {ly.books > 0 && ` ${comparedTo(ly, diff)}`}
+          {shown.pages > 0 || shown.hours > 0
+            ? `${plural(shown.pages, "página", "páginas")} em ${plural(shown.hours, "hora", "horas")} de leitura. `
+            : ""}
+          {fresh
+            ? `Em ${ty.year}, nenhum livro terminado ainda.`
+            : ly.books > 0 && comparedTo(ly, ty.books - ly.books)}
         </p>
       </div>
       <dl className="m-0 [&>:first-child]:border-t-0 md:[&>:first-child]:pt-1">
@@ -125,12 +115,14 @@ function DiaryStats({ data }: { data: Data }) {
               : null
           }
         />
-        {ty.avgPerDay > 0 && (
+        {shown.avgPerDay > 0 && (
           <Fact
-            label="Por dia"
-            value={`${ty.avgPerDay} min`}
+            label={fresh ? `Por dia em ${ly.year}` : "Por dia"}
+            value={`${shown.avgPerDay} min`}
             detail={
-              ly.avgPerDay > 0 ? `eram ${ly.avgPerDay} em ${ly.year}` : null
+              !fresh && ly.avgPerDay > 0
+                ? `eram ${ly.avgPerDay} em ${ly.year}`
+                : null
             }
           />
         )}
@@ -178,40 +170,14 @@ function amountOf(e: Entry) {
   return `${pages} em ${e.minutes} min${e.format === "EBOOK" ? ", no e-book" : ""}`;
 }
 
-type Day = { iso: string; date: Date; minutes: number; future: boolean } | null;
-
-function buildDays(
-  year: number,
-  minutesByDay: Record<string, number>,
-  today: string,
-) {
-  const days: Day[] = [];
-  const start = new Date(Date.UTC(year, 0, 1));
-  for (let i = 0; i < start.getUTCDay(); i++) days.push(null);
-  for (
-    let d = start;
-    d.getUTCFullYear() === year;
-    d = new Date(d.getTime() + 86_400_000)
-  ) {
-    const iso = d.toISOString().slice(0, 10);
-    days.push({
-      iso,
-      date: d,
-      minutes: minutesByDay[iso] ?? 0,
-      future: iso > today,
-    });
-  }
-  return days;
-}
-
 function Heatmap({ data }: { data: Data }) {
-  const [year, setYear] = useState(data.years[0]);
-  const days = useMemo(
-    () => buildDays(year, data.minutesByDay, data.today),
-    [year, data.minutesByDay, data.today],
+  const [range, setRange] = useState<CalendarRange>("recent");
+  const weeks = useMemo(
+    () => calendarWeeks(range, data.minutesByDay, data.today),
+    [range, data.minutesByDay, data.today],
   );
-  const cols: Day[][] = [];
-  for (let i = 0; i < days.length; i += 7) cols.push(days.slice(i, i + 7));
+  const days = weeks.flatMap((w) => w.days);
+  const period = range === "recent" ? "nos últimos 12 meses" : `em ${range}`;
   const total = days.reduce((s, d) => s + (d?.minutes ?? 0), 0);
   const totalDays = days.filter((d) => d && d.minutes > 0).length;
   const cellBase =
@@ -221,30 +187,31 @@ function Heatmap({ data }: { data: Data }) {
   useEffect(() => {
     const el = scroller.current;
     if (el) el.scrollLeft = el.scrollWidth;
-  }, [year]);
+  }, [range]);
 
   return (
     <section className="mb-12">
-      <div className="flex justify-between items-center mb-4.5">
+      <div className="flex flex-wrap justify-between items-center gap-3 mb-4.5">
         <div>
           <h2 className="m-0 text-[20px] font-bold text-(--ink)">
             Dias de leitura
           </h2>
           <p className="m-0 mt-1 text-[14px] text-(--ink-3) tabular-nums">
-            {plural(totalDays, "dia", "dias")} em {year},{" "}
+            {plural(totalDays, "dia", "dias")} {period},{" "}
             {plural(Math.round(total / 60), "hora", "horas")} no total
           </p>
         </div>
         {data.years.length > 1 && (
           <div className="flex gap-1.5 bg-[rgba(var(--ink-rgb),0.05)] p-0.75 rounded-full">
-            {data.years.map((y) => (
+            {(["recent", ...data.years] as const).map((y) => (
               <button
                 key={y}
+                type="button"
                 className="tabular-nums text-[12px] py-1.5 px-3 rounded-full text-(--ink-3) cursor-pointer transition-colors duration-120 aria-pressed:bg-(--ink-2) aria-pressed:text-(--yellow)"
-                aria-pressed={y === year}
-                onClick={() => setYear(y)}
+                aria-pressed={y === range}
+                onClick={() => setRange(y)}
               >
-                {y}
+                {y === "recent" ? "12 meses" : y}
               </button>
             ))}
           </div>
@@ -254,14 +221,17 @@ function Heatmap({ data }: { data: Data }) {
       <div
         ref={scroller}
         role="region"
-        aria-label={`Calendário de leitura de ${year}. Use as setas para rolar.`}
+        aria-label={`Calendário de leitura ${period}. Use as setas para rolar.`}
         tabIndex={0}
         className="[--cell:13px] xl:[--cell:17px] overflow-x-auto pb-1 rounded-md outline-offset-4 focus-visible:outline-2 focus-visible:outline-(--ink-3)"
       >
-        <div className="flex mb-1.5 pl-7 tabular-nums text-[12px] text-(--ink-4) ">
-          {MONTHS.map((m) => (
-            <span key={m} className="w-[calc((var(--cell)+3px)*4.35)] shrink-0">
-              {m}
+        <div
+          aria-hidden="true"
+          className="mb-1.5 flex w-max gap-0.75 pl-7 text-[12px] text-(--ink-4)"
+        >
+          {weeks.map((w, i) => (
+            <span key={i} className="w-(--cell) shrink-0 whitespace-nowrap">
+              {w.month === null ? "\u00a0" : MONTHS_SHORT[w.month]}
             </span>
           ))}
         </div>
@@ -274,9 +244,9 @@ function Heatmap({ data }: { data: Data }) {
             ))}
           </div>
           <div className="flex gap-0.75 items-start">
-            {cols.map((col, ci) => (
-              <div className="flex flex-col gap-0.75" key={ci}>
-                {col.map((d, di) => {
+            {weeks.map((w, wi) => (
+              <div className="flex flex-col gap-0.75" key={wi}>
+                {w.days.map((d, di) => {
                   if (!d)
                     return <div key={di} className={`${cellBase} invisible`} />;
                   if (d.future)
