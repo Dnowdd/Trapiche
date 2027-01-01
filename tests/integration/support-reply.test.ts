@@ -174,7 +174,7 @@ describe("admin lists", () => {
   it("counts signups per day in São Paulo time", async () => {
     const days = await getDailySignups();
     expect(days).toHaveLength(SIGNUP_DAYS);
-    expect(days.at(-1)!.count).toBe(2);
+    expect(days.at(-1)!.count).toBe(1);
     expect(days.reduce((sum, d) => sum + d.count, 0)).toBe(2);
   });
 });

@@ -65,10 +65,11 @@ describe("support tickets", () => {
     });
     expect(ticket.status).toBe("ANSWERED");
     expect(sentEmails).toEqual([
+      { kind: "admin-alert", to: "admin@example.com" },
       { kind: "support-reply", to: "teste@example.com" },
     ]);
     await sendSupportMessage(id, "Mais um detalhe.");
-    expect(sentEmails).toHaveLength(1);
+    expect(sentEmails).toHaveLength(2);
     expect(
       await testDb.notification.count({
         where: { userId: "user-test", ticketId: id, kind: "SUPPORT_REPLIED" },

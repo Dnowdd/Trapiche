@@ -10,6 +10,7 @@ import {
   expireReader,
   expireReview,
 } from "../cache-tags";
+import { alertReport } from "../admin-alerts";
 import { hasBlocked, isBlocked } from "../blocks";
 import { ensureBook } from "../books";
 import { db } from "../db";
@@ -34,6 +35,15 @@ const TARGETS = [
   "bookId",
 ] as const;
 type Target = Record<(typeof TARGETS)[number], string | null>;
+
+const TARGET_LABEL: Record<(typeof TARGETS)[number], string> = {
+  reviewId: "uma resenha",
+  commentId: "um comentário",
+  quoteId: "uma citação",
+  listId: "uma lista",
+  profileId: "um perfil",
+  bookId: "um livro",
+};
 
 async function ownerOf(target: Omit<Target, "bookId">) {
   const { reviewId, commentId, quoteId, listId, profileId } = target;
@@ -118,11 +128,13 @@ export async function reportContent(
     }
 
     const where = { reporterId: userId, status: "OPEN" as const, ...target };
-    await db.$transaction(async (tx) => {
+    const created = await db.$transaction(async (tx) => {
       await lockUser(tx, userId);
-      if (await tx.report.count({ where })) return;
+      if (await tx.report.count({ where })) return false;
       await tx.report.create({ data: { ...where, reason } });
+      return true;
     });
+    if (created) await alertReport(userId, TARGET_LABEL[given[0]], reason);
   });
 }
 
@@ -158,9 +170,9 @@ export async function reportAssistantAnswer(input: {
       status: "OPEN" as const,
       assistantMessageId: answer.id,
     };
-    await db.$transaction(async (tx) => {
+    const created = await db.$transaction(async (tx) => {
       await lockUser(tx, userId);
-      if (await tx.report.count({ where })) return;
+      if (await tx.report.count({ where })) return false;
       await tx.report.create({
         data: {
           ...where,
@@ -169,7 +181,9 @@ export async function reportAssistantAnswer(input: {
           assistantAnswer: answer.content,
         },
       });
+      return true;
     });
+    if (created) await alertReport(userId, "uma resposta do Prático", reason);
   });
 }
 

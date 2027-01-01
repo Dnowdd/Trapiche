@@ -1,5 +1,6 @@
 "use server";
 
+import { alertTicket } from "../admin-alerts";
 import { db } from "../db";
 import { fail, withUser } from "./result";
 import { rateLimited } from "../rate-limit";
@@ -15,6 +16,8 @@ import { imageType } from "../image-type";
 import {
   ATTACHMENT_MAX_BYTES,
   ATTACHMENTS_MAX,
+  ATTACHMENTS_MAX_PER_DAY,
+  ATTACHMENTS_MAX_TOTAL_BYTES,
   MESSAGE_MAX,
   OPEN_TICKETS_MAX,
   SUBJECT_MAX,
@@ -39,12 +42,33 @@ async function access(ticketId: string, userId: string) {
   return { ticket, owner, staff: admin && !owner };
 }
 
-async function readAttachments(form?: FormData) {
+async function requireRoom(userId: string, files: File[]) {
+  if (!files.length) return;
+  const mine = { message: { authorId: userId, staff: false } };
+  const [total, today] = await Promise.all([
+    db.supportAttachment.aggregate({ where: mine, _sum: { size: true } }),
+    db.supportAttachment.count({
+      where: { ...mine, createdAt: { gt: new Date(Date.now() - 86_400_000) } },
+    }),
+  ]);
+  if (today + files.length > ATTACHMENTS_MAX_PER_DAY)
+    fail(
+      `Dá pra enviar até ${ATTACHMENTS_MAX_PER_DAY} imagens por dia no suporte. Mande o resto amanhã ou descreva por texto.`,
+    );
+  const bytes = files.reduce((sum, file) => sum + file.size, 0);
+  if ((total._sum.size ?? 0) + bytes > ATTACHMENTS_MAX_TOTAL_BYTES)
+    fail(
+      "Você já enviou muitas imagens para o suporte. Descreva o problema por texto.",
+    );
+}
+
+async function readAttachments(userId: string, form?: FormData, staff = false) {
   const files = (form?.getAll("file") ?? []).filter(
     (f): f is File => f instanceof File && f.size > 0,
   );
   if (files.length > ATTACHMENTS_MAX)
     fail(`Dá pra anexar até ${ATTACHMENTS_MAX} imagens por mensagem.`);
+  if (!staff) await requireRoom(userId, files);
   const widths = form?.getAll("width") ?? [];
   const heights = form?.getAll("height") ?? [];
   return Promise.all(
@@ -161,7 +185,7 @@ export async function openTicket(
       fail(`O assunto pode ter no máximo ${SUBJECT_MAX} caracteres.`);
     if (!(input.category in TICKET_CATEGORIES)) fail("Escolha uma categoria.");
     const body = cleanBody(input.body);
-    const attachments = await readAttachments(files);
+    const attachments = await readAttachments(userId, files);
     if (await rateLimited(`ticket:${userId}`, 5, 60 * 60_000))
       fail("Muitos tickets em pouco tempo. Tente de novo mais tarde.");
 
@@ -199,6 +223,7 @@ export async function openTicket(
       "SUPPORT_MESSAGE",
       now,
     );
+    await alertTicket(userId, ticket.id, body);
     return { id: ticket.id };
   });
 }
@@ -210,7 +235,7 @@ export async function sendSupportMessage(
 ) {
   return withUser(async (userId) => {
     const { ticket, staff } = await access(ticketId, userId);
-    const attachments = await readAttachments(files);
+    const attachments = await readAttachments(userId, files, staff);
     const body = cleanBody(rawBody, attachments.length > 0);
     if (await rateLimited(`ticket-msg:${userId}`, 20, 60_000))
       fail("Calma! Muitas mensagens seguidas. Espere um pouquinho.");
@@ -268,7 +293,7 @@ export async function sendSupportMessage(
         body || "Enviamos uma imagem na conversa.",
         sentAt,
       ).catch(() => null);
-    } else
+    } else {
       await replaceNotice(
         await adminIds(),
         userId,
@@ -276,6 +301,8 @@ export async function sendSupportMessage(
         "SUPPORT_MESSAGE",
         sentAt,
       );
+      await alertTicket(userId, ticketId, body);
+    }
 
     return { message: toMessage(message), status: staff ? "ANSWERED" : "OPEN" };
   });
