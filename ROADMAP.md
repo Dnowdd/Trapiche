@@ -14,12 +14,14 @@ _Atualizado em 01/01/2027. O site está no ar em trapiche.app._
 ### Livros e leitura
 
 - Busca (Open Library primeiro, CBL para ISBN brasileiro, Google Books como fallback, livros do autor antes dos livros sobre ele), página do livro agrupada por obra, edições, autor, editora.
+- **Total de páginas errado:** o leitor corrige só na estante dele, na página do livro ou ao registrar a leitura. Admins corrigem para todo mundo no mesmo lugar, menos em livros do Google Books.
 - Estante com 5 status, sessões de leitura, progresso, releituras, abandonos, favoritos, curtidas, resenhas com nota e spoiler.
 - **Citações:** guardar trechos com página e nota, públicos ou só para você. Aparecem no livro, na aba “Citações” do perfil, em `/book/[id]/citacoes` e numa página própria `/citacao/[id]`, feita para compartilhar. Podem ser denunciadas.
 - **Tags:** prateleiras personalizadas com cor, públicas ou privadas. Marca na página do livro, filtra e gerencia na estante.
 - **Séries:** obras ordenadas numa série, com “Livro 2 de 7”, progresso e próximo livro. Detectadas automaticamente pelo Open Library quando a edição informa; admins criam e editam na página do livro. Página `/serie/[slug]`.
 - **Leitor de código de barras:** botão na busca abre a câmera e vai direto ao livro pelo ISBN. Usa o `BarcodeDetector` nativo quando existe e cai para o ZXing (carregado sob demanda) no iPhone e nos outros navegadores.
-- **Importação:** `/importar` aceita export do Goodreads, planilha do Skoob ou qualquer CSV. Mostra prévia, processa em lotes com progresso ao vivo, traz status, datas, notas, resenhas e transforma prateleiras em tags. Lista o que não achou, com atalho para a busca. Continua até o fim mesmo com a cota do Google Books esgotada.
+- **Importação:** `/importar` aceita export do Goodreads, planilha do Skoob ou qualquer CSV. Mostra prévia, processa em lotes com progresso ao vivo, traz status, datas, notas, resenhas e transforma prateleiras em tags. Lista o que não achou, com atalho para a busca. Continua até o fim mesmo com a cota do Google Books esgotada. Quem não tem planilha cola uma lista de títulos.
+- **Vir do Skoob:** `/skoob`, aberta a visitantes, explica como trazer a estante e mostra a lista colada antes do cadastro.
 - **Barra inferior no celular:** Início, Estante, Registrar, Prático e Perfil.
 - Diário, meta anual, retrospectiva anual e mensal, listas (públicas, privadas e compartilhadas), notificações, suporte com anexos.
 - **Moderação:** denúncia de resenhas, comentários, citações, listas e perfis. Admins ocultam conteúdo, limpam perfis e suspendem ou reativam contas.
@@ -52,16 +54,17 @@ _Atualizado em 01/01/2027. O site está no ar em trapiche.app._
 
 ### Leitura e descoberta
 
-- Formatos de leitura: físico (páginas), e-book (%) e audiolivro (tempo ouvido de um total), com conversão automática ao trocar de formato e sessões no formato certo.
+- Formatos de leitura: físico (páginas), e-book (%) e audiolivro (tempo ouvido de um total), com conversão automática ao trocar de formato e sessões no formato certo. No físico e no e-book dá para informar em páginas ou em %, e a escolha fica guardada por livro.
 - “Pra você ler depois” na home: leitores que leram o mesmo que você, autores que você lê, sempre com o motivo e sem repetir os livros da vitrine.
 - Busca e ordenação dentro da estante (título, autor, nota, data).
 - **Imagem de livro terminado** no formato de stories, com capa gerada, nota, páginas, dias e o @. Aparece ao concluir uma leitura e fica no menu “Lido” do livro.
+- **Imagem de troféu** no formato de stories (“Criar imagem” no troféu conquistado), também para o de fundador.
 - **Imagem de citação** no formato de stories (“Criar imagem” na citação), com o livro em capa de cordel. Só para citações públicas.
 - Imagem da retrospectiva no formato de stories (1080×1920), com compartilhamento nativo no celular.
 - Exportação da estante em CSV no formato do Goodreads.
 - Modo escuro (sistema, claro ou escuro), sem piscar ao carregar, sem violações de acessibilidade.
 - “Onde encontrar” no livro: Amazon (com tag de afiliado opcional), Estante Virtual e Google Play Livros.
-- Desafios pessoais além da meta anual (por tag, autor, idioma, formato, livros longos ou curtos), com progresso automático, no painel, no perfil e em `/desafios`. 28 desafios prontos com três níveis (bronze, prata e ouro) e um troféu próprio para cada um; o personalizado fica à parte. No perfil, um troféu em destaque ao lado do nome e a coleção com todos.
+- Desafios pessoais além da meta anual (por tag, autor, idioma, formato, livros longos ou curtos), com progresso automático, no painel, no perfil e em `/desafios`, que também abre para visitantes. 28 desafios prontos com três níveis (bronze, prata e ouro) e um troféu próprio para cada um; o personalizado fica à parte. No perfil, um troféu em destaque ao lado do nome e a coleção com todos.
 - “Não sei o que ler”: sorteio da pilha com filtros de tamanho, tag e autor, e botão para começar a ler.
 - Empréstimos: com quem, desde quando, prazo, devolução; lembrete por notificação quando atrasa; selo na estante e card no painel.
 - Retrospectiva com páginas por mês, distribuição e média das notas, idiomas, formatos e décadas de publicação.
@@ -120,7 +123,6 @@ _Atualizado em 01/01/2027. O site está no ar em trapiche.app._
 
 ## Com o dono
 
-- [ ] **ISBNdb:** decidir antes de 01/03/2027. Renovar, ou definir `ISBNDB_RETIRED_AT` na Vercel para o site trocar os dados e as capas pelos de fontes abertas.
 - [ ] Vercel: ativar o Web Analytics no painel do projeto.
 - [ ] OpenAI: limite de gasto. Sentry: alertas por e-mail.
 - [ ] Cartão e domínio em renovação automática.
