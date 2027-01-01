@@ -1,3 +1,5 @@
+import { today } from "../dates";
+
 const FONT =
   "'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif";
 const MONO = "'JetBrains Mono',ui-monospace,Menlo,monospace";
@@ -115,7 +117,7 @@ function block(b: Block) {
 
 export function renderEmail(content: EmailContent) {
   const [quote, quoteBy] = QUOTES[content.subject.length % QUOTES.length];
-  const year = new Date().getFullYear();
+  const year = today().getUTCFullYear();
   const link = (href: string, label: string) =>
     `<a href="${appUrl(href)}" style="color:#d8cf9a;text-decoration:none">${label}</a>`;
 

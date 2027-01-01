@@ -21,6 +21,7 @@ import { PUT as formatRoute } from "@/app/api/v1/shelf/[bookId]/format/route";
 import * as tagRoute from "@/app/api/v1/tags/[id]/route";
 import * as listRoute from "@/app/api/v1/lists/[id]/route";
 import { PUT as progressRoute } from "@/app/api/v1/shelf/[bookId]/progress/route";
+import { todayISO } from "@/lib/dates";
 import { testDb, viewer } from "./setup";
 
 const BASE = "http://localhost/api/v1";
@@ -240,7 +241,7 @@ describe("api writes", () => {
     expect(res.status).toBe(201);
     expect(await testDb.listItem.count({ where: { listId } })).toBe(1);
 
-    const year = String(new Date().getUTCFullYear());
+    const year = todayISO().slice(0, 4);
     res = await call(
       setGoal as Handler,
       "PUT",

@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { cacheLife } from "next/cache";
+import { today } from "@/lib/dates";
 import { SUPPORT_EMAIL } from "@/lib/contact";
 import Logo from "@/components/shared/logo";
 
 async function Year() {
   "use cache";
   cacheLife("days");
-  return new Date().getFullYear();
+  return today().getUTCFullYear();
 }
 
 const Footer = () => {

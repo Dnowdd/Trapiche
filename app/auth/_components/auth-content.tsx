@@ -7,6 +7,7 @@ import { safeNext } from "@/lib/links";
 import { HANDLE_RULE, cleanHandle, validHandle } from "@/lib/handle-rule";
 import Logo from "@/components/shared/logo";
 import { SUPPORT_EMAIL } from "@/lib/contact";
+import { today } from "@/lib/dates";
 import Poster from "./poster";
 import LoginForm from "./login-form";
 import RegisterForm from "./register-form";
@@ -420,7 +421,7 @@ export default function AuthContent({
         </div>
 
         <div className="flex items-center justify-between font-mono text-[10px] text-(--ink-4) tracking-[0.06em] uppercase">
-          <span>© {new Date().getFullYear()} Trapiche</span>
+          <span>© {today().getUTCFullYear()} Trapiche</span>
           <div className="flex gap-4.5">
             <Link
               prefetch={false}

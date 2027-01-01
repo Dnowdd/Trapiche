@@ -243,7 +243,7 @@ describe("reading a book from start to finish", () => {
     const stats = await call("diary.stats", { userId: "user-test" });
     expect(stats.data).toMatchObject({ totalPages: 50, sessions: 1 });
 
-    const year = new Date().getUTCFullYear();
+    const year = Number(today.slice(0, 4));
     const retro = await call("users.retrospective", {
       userId: "user-test",
       year,
