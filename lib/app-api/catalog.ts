@@ -194,7 +194,7 @@ const stats: Method = async ({ params }) => {
   const [ratings, finished, inPublicLists, readers] = await Promise.all([
     db.review.groupBy({
       by: ["rating"],
-      where: { bookId },
+      where: { bookId, hiddenAt: null },
       _count: { rating: true },
     }),
     db.reading.findMany({

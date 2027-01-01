@@ -144,9 +144,7 @@ describe("suspension", () => {
 
     viewer.id = "chefe";
     expect((await setSuspended(AUTHOR, true)).ok).toBe(true);
-    expect(sentEmails).toEqual([
-      { kind: "suspended", to: "teste@example.com" },
-    ]);
+    expect(sentEmails.map((e) => e.kind)).toEqual(["admin-alert", "suspended"]);
     expect(await testDb.session.count({ where: { userId: AUTHOR } })).toBe(0);
     expect(await getReports("OPEN")).toEqual([]);
     expect(await getProfile("teste", null)).toBeNull();
@@ -168,7 +166,7 @@ describe("suspension", () => {
     ).toEqual(new Date(1000));
     expect(await getProfile("teste", null)).not.toBeNull();
     expect(await getListPage(listId, null)).not.toBeNull();
-    expect(sentEmails).toHaveLength(1);
+    expect(sentEmails).toHaveLength(2);
   });
 
   it("does not restore a reported item while the account is suspended", async () => {

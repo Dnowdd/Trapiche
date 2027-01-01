@@ -563,7 +563,7 @@ export async function getBookPage(id: string, viewerId: string | null) {
   ] = await Promise.all([
     db.review.groupBy({
       by: ["rating"],
-      where: { bookId: { in: ids } },
+      where: { bookId: { in: ids }, hiddenAt: null },
       _count: { rating: true },
     }),
     db.reading.findMany({
