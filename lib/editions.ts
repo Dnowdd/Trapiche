@@ -119,10 +119,22 @@ export function normalize(s: string) {
 }
 
 const PROMO =
-  /\s+(?:[|I•–—-]|\()\s*[^|]*?(?:altamente recomend|\bFNLIJ\b|(?:vencedora?|finalista) d[eo] pr[êe]mio|best-?seller (?:d[aeo]|n[ao]|internacional))[^|]*$/iu;
+  /^(?:(?:livro|romance|obra|selo|pr[êe]mio) )?(?:altamente recomend|FNLIJ\b|(?:vencedora?|finalista) d[eo] pr[êe]mio|best-?seller (?:d[aeo]|n[ao]|internacional))/iu;
 
-export const withoutPromo = (title: string) =>
-  title.replace(PROMO, "").trim() || title;
+// Some stores type a capital "I" as the bar, so the separators must stay case-sensitive.
+const SEPARATOR = /(\s+(?:[|•–—-]|I)\s+)/;
+
+export function withoutPromo(title: string) {
+  const [first, ...rest] = title
+    .replace(/\s*\(([^()]*)\)/g, (all, inside: string) =>
+      PROMO.test(inside.trim()) ? "" : all,
+    )
+    .split(SEPARATOR);
+  let kept = first;
+  for (let i = 0; i < rest.length; i += 2)
+    if (!PROMO.test(rest[i + 1])) kept += rest[i] + rest[i + 1];
+  return kept.trim() || title;
+}
 
 const VOLUME = /\b(?:vol|volume|v) ?0*(\d+)\b|\b(?:vol|volume) ([ivx]+)\b/;
 const VOLUME_ONLY =

@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { longestWord } from "@/lib/cover-title";
-import { withoutPromo } from "@/lib/editions";
 import {
   parsePeriod,
   recapSeason,
@@ -67,21 +66,5 @@ describe("drawn cover titles", () => {
     expect(longestWord("Otorrinolaringologia básica")).toBe(20);
     expect(longestWord("Guarda-chuva")).toBe(6);
     expect(longestWord("")).toBe(1);
-  });
-});
-
-describe("withoutPromo", () => {
-  it("drops the award or best-seller line some stores add to the title", () => {
-    expect(
-      withoutPromo("Chupim | Altamente recomendável pela FNLIJ 2026"),
-    ).toBe("Chupim");
-    expect(withoutPromo("Torto arado (vencedor do prêmio Jabuti)")).toBe(
-      "Torto arado",
-    );
-  });
-
-  it("keeps titles without a promo as they are", () => {
-    expect(withoutPromo("Torto arado")).toBe("Torto arado");
-    expect(withoutPromo("Do autor ao leitor")).toBe("Do autor ao leitor");
   });
 });

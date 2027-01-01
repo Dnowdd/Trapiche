@@ -6,6 +6,7 @@ import {
   legacyWorkKeys,
   sameBookTitle,
   sameTitle,
+  withoutPromo,
   workKey,
 } from "@/lib/editions";
 import { publisherCore, toIsbn13 } from "@/lib/open-library";
@@ -238,5 +239,37 @@ describe("volumes, suffixes and short titles", () => {
       same: [],
       withoutVolume: [],
     });
+  });
+});
+
+describe("withoutPromo", () => {
+  it.each([
+    ["Chupim | Altamente recomendável pela FNLIJ 2026", "Chupim"],
+    ["Chupim I Altamente recomendável - FNLIJ 2026", "Chupim"],
+    ["Livros infantis - Altamente Recomendável FNLIJ", "Livros infantis"],
+    ["Torto arado (vencedor do prêmio Jabuti)", "Torto arado"],
+    ["Torto arado - Romance vencedor do prêmio Jabuti", "Torto arado"],
+    [
+      "As intermitências da morte (Best-seller do autor)",
+      "As intermitências da morte",
+    ],
+    [
+      "Trono de Vidro (Best-seller internacional) Vol. 3",
+      "Trono de Vidro Vol. 3",
+    ],
+  ])("cleans %s", (title, clean) => {
+    expect(withoutPromo(title)).toBe(clean);
+  });
+
+  it.each([
+    "A incrível história do best-seller da Amazon",
+    "As intermitências da morte",
+    "Do autor ao leitor",
+    "O Senhor dos Anéis - A Sociedade do Anel (edição de luxo)",
+    "Henrique VI - Parte I - O rei menino",
+    "Como escrever um best-seller - Do rascunho à livraria",
+    "Altamente recomendável",
+  ])("keeps %s", (title) => {
+    expect(withoutPromo(title)).toBe(title);
   });
 });
