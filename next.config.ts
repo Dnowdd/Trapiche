@@ -72,6 +72,7 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      { source: "/lists", destination: "/listas", permanent: true },
       ...SPLIT_PAGES.map((path) => ({
         source: logado(path),
         missing: sessionCookies,

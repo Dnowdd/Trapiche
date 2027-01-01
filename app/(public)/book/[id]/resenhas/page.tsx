@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import Pager from "@/components/shared/pager";
 import { loadSavedBook } from "@/lib/books";
 import { getReviews } from "@/lib/queries/book";
+import { parsePageNumber } from "@/lib/page-number";
 import { getViewerId } from "@/lib/session";
 import ReviewCard from "../_components/review-card";
 
@@ -22,7 +24,7 @@ export async function generateMetadata({
   const book = await loadSavedBook(id);
   if (!book) return {};
   const by = book.authors[0] ? `, de ${book.authors[0]}` : "";
-  const page = Math.max(1, Number(pagina) || 1);
+  const page = parsePageNumber(pagina) ?? 1;
   return {
     title: `Resenhas de ${book.title}${page > 1 ? ` · página ${page}` : ""}`,
     description: `O que os leitores acharam de ${book.title}${by}: notas e resenhas da comunidade do Trapiche.`,
@@ -37,7 +39,7 @@ export default async function ReviewsPage({ params, searchParams }: Props) {
   const { pagina } = await searchParams;
   const book = await loadSavedBook(id);
   if (!book) notFound();
-  const page = Math.max(1, Number(pagina) || 1);
+  const page = parsePageNumber(pagina) ?? 1;
   const viewerId = await getViewerId();
   const reviews = await getReviews(id, viewerId, {
     take: PAGE_SIZE,
@@ -81,35 +83,7 @@ export default async function ReviewsPage({ params, searchParams }: Props) {
             ))}
           </div>
         )}
-        {pages > 1 && (
-          <div className="mt-8 flex items-center justify-between tabular-nums text-[12px] text-(--ink-3) ">
-            {page > 1 ? (
-              <Link
-                prefetch={false}
-                href={`/book/${id}/resenhas?pagina=${page - 1}`}
-                className="border-b border-(--ink-4) hover:text-(--ink)"
-              >
-                ← Anteriores
-              </Link>
-            ) : (
-              <span />
-            )}
-            <span>
-              Página {page} de {pages}
-            </span>
-            {page < pages ? (
-              <Link
-                prefetch={false}
-                href={`/book/${id}/resenhas?pagina=${page + 1}`}
-                className="border-b border-(--ink-4) hover:text-(--ink)"
-              >
-                Próximas →
-              </Link>
-            ) : (
-              <span />
-            )}
-          </div>
-        )}
+        <Pager page={page} pages={pages} path={`/book/${id}/resenhas`} />
       </div>
     </div>
   );

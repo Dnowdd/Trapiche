@@ -92,7 +92,13 @@ export default async function ListPage({ params }: Props) {
             @{list.owner.handle}
           </Link>
           <span className="text-(--ink-5)">/</span>
-          <span>Listas</span>
+          <Link
+            prefetch={false}
+            href="/listas"
+            className="hover:text-(--ink-2)"
+          >
+            Listas
+          </Link>
           <span className="text-(--ink-5)">/</span>
           <span className="text-(--ink-2) truncate max-w-80">{list.title}</span>
         </div>

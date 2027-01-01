@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import Pager from "@/components/shared/pager";
 import { loadSavedBook } from "@/lib/books";
 import { getQuotesPage } from "@/lib/queries/quotes";
+import { parsePageNumber } from "@/lib/page-number";
 import { getViewerId } from "@/lib/session";
 import QuoteCard from "@/components/quotes/quote-card";
 
@@ -20,7 +22,7 @@ export async function generateMetadata({
   const book = await loadSavedBook(id);
   if (!book) return {};
   const by = book.authors[0] ? `, de ${book.authors[0]}` : "";
-  const page = Math.max(1, Number(pagina) || 1);
+  const page = parsePageNumber(pagina) ?? 1;
   return {
     title: `Citações de ${book.title}${page > 1 ? ` · página ${page}` : ""}`,
     description: `Os trechos de ${book.title}${by} que marcaram os leitores do Trapiche.`,
@@ -35,7 +37,7 @@ export default async function QuotesPage({ params, searchParams }: Props) {
   const { pagina } = await searchParams;
   const book = await loadSavedBook(id);
   if (!book) notFound();
-  const page = Math.max(1, Number(pagina) || 1);
+  const page = parsePageNumber(pagina) ?? 1;
   const viewerId = await getViewerId();
   const quotes = await getQuotesPage(id, page, viewerId);
 
@@ -88,35 +90,7 @@ export default async function QuotesPage({ params, searchParams }: Props) {
             ))}
           </div>
         )}
-        {quotes.pages > 1 && (
-          <div className="mt-8 flex items-center justify-between tabular-nums text-[12px] text-(--ink-3) ">
-            {page > 1 ? (
-              <Link
-                prefetch={false}
-                href={`/book/${id}/citacoes?pagina=${page - 1}`}
-                className="border-b border-(--ink-4) hover:text-(--ink)"
-              >
-                ← Anteriores
-              </Link>
-            ) : (
-              <span />
-            )}
-            <span>
-              Página {page} de {quotes.pages}
-            </span>
-            {page < quotes.pages ? (
-              <Link
-                prefetch={false}
-                href={`/book/${id}/citacoes?pagina=${page + 1}`}
-                className="border-b border-(--ink-4) hover:text-(--ink)"
-              >
-                Próximas →
-              </Link>
-            ) : (
-              <span />
-            )}
-          </div>
-        )}
+        <Pager page={page} pages={quotes.pages} path={`/book/${id}/citacoes`} />
       </div>
     </div>
   );

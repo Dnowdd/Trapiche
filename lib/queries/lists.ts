@@ -28,6 +28,74 @@ export function byLine(
   return others > 0 ? `${base} e + ${others}` : base;
 }
 
+export const listCardSelect = {
+  id: true,
+  title: true,
+  owner: { select: { name: true, handle: true, ...photoSelect } },
+  _count: { select: { items: true, followers: true } },
+  items: {
+    orderBy: { createdAt: "asc" },
+    take: 3,
+    where: { book: { hiddenAt: null } },
+    select: { book: { select: bookSummarySelect } },
+  },
+} satisfies Prisma.ListSelect;
+
+export const listsToShow = (viewerId: string | null) =>
+  ({
+    ...publicListWhere,
+    items: { some: { book: { hiddenAt: null } } },
+    owner: unblocked(viewerId),
+  }) satisfies Prisma.ListWhereInput;
+
+export const MOST_FOLLOWED = [
+  { followers: { _count: "desc" } },
+  { updatedAt: "desc" },
+  { id: "asc" },
+] satisfies Prisma.ListOrderByWithRelationInput[];
+
+export const toListCard = (
+  l: Prisma.ListGetPayload<{ select: typeof listCardSelect }>,
+  photosFor: string | null,
+) => ({
+  id: l.id,
+  title: l.title,
+  by: l.owner.name,
+  byInitials: initialsOf(l.owner.name),
+  byName: l.owner.name,
+  byHandle: l.owner.handle,
+  byImage: photoOf(l.owner, photosFor),
+  count: l._count.items,
+  followers: l._count.followers,
+  books: l.items.map((i) => toCover(i.book)),
+});
+
+export type ListCardData = ReturnType<typeof toListCard>;
+
+const LISTS_PER_PAGE = 24;
+
+export const getPublicLists = cache(async function getPublicLists(
+  viewerId: string | null,
+  page: number,
+) {
+  const where = listsToShow(viewerId);
+  const [rows, total] = await Promise.all([
+    db.list.findMany({
+      where,
+      orderBy: MOST_FOLLOWED,
+      skip: (page - 1) * LISTS_PER_PAGE,
+      take: LISTS_PER_PAGE,
+      select: listCardSelect,
+    }),
+    db.list.count({ where }),
+  ]);
+  return {
+    items: rows.map((l) => toListCard(l, viewerId)),
+    total,
+    pages: Math.max(1, Math.ceil(total / LISTS_PER_PAGE)),
+  };
+});
+
 export const getListPage = cache(async function getListPage(
   id: string,
   viewerId: string | null,

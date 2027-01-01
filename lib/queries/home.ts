@@ -15,8 +15,13 @@ import {
 } from "../home-picks";
 import { photoOf, photoSelect } from "../photos";
 import { getFeaturedBooks } from "@/app/catalog";
-import { publicListWhere } from "../privacy";
 import { initialsOf } from "./book";
+import {
+  listCardSelect,
+  listsToShow,
+  MOST_FOLLOWED,
+  toListCard,
+} from "./lists";
 
 export const HOME_POPULAR = HOME_SHOWS.book;
 const POPULAR_SAMPLE = 5000;
@@ -115,41 +120,15 @@ export async function getHomeLists(
   viewerId: string | null = null,
   photosFor = viewerId,
 ) {
-  const where = {
-    ...publicListWhere,
-    items: { some: { book: { hiddenAt: null } } },
-    owner: unblocked(viewerId),
-  };
+  const where = listsToShow(viewerId);
   const picks = await drawLists(where, limit);
   const lists = await db.list.findMany({
     where: picks ? { id: { in: picks } } : where,
-    orderBy: [{ followers: { _count: "desc" } }, { updatedAt: "desc" }],
+    orderBy: MOST_FOLLOWED,
     take: limit,
-    select: {
-      id: true,
-      title: true,
-      owner: { select: { name: true, handle: true, ...photoSelect } },
-      _count: { select: { items: true, followers: true } },
-      items: {
-        orderBy: { createdAt: "asc" },
-        take: 3,
-        where: { book: { hiddenAt: null } },
-        select: { book: { select: bookSummarySelect } },
-      },
-    },
+    select: listCardSelect,
   });
-  return inOrder(lists, picks).map((l) => ({
-    id: l.id,
-    title: l.title,
-    by: l.owner.name,
-    byInitials: initialsOf(l.owner.name),
-    byName: l.owner.name,
-    byHandle: l.owner.handle,
-    byImage: photoOf(l.owner, photosFor),
-    count: l._count.items,
-    followers: l._count.followers,
-    books: l.items.map((i) => toCover(i.book)),
-  }));
+  return inOrder(lists, picks).map((l) => toListCard(l, photosFor));
 }
 
 export async function getHomeReviews(
