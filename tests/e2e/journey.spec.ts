@@ -51,7 +51,10 @@ test("shelve a book, tag it and save a quote", async ({ page }) => {
 test("a private profile is hidden from visitors", async ({ page, browser }) => {
   const user = await signUp(page);
   await page.goto(`/u/${user.handle}?editar=privacidade`);
-  await page.getByRole("radio", { name: /Só eu/ }).click();
+  await page
+    .getByRole("radiogroup", { name: "Quem pode ver seu perfil" })
+    .getByRole("radio", { name: /Só eu/ })
+    .click();
   await page.getByRole("button", { name: "Salvar privacidade" }).click();
   await expect(page.getByText("Privacidade atualizada.")).toBeVisible();
 

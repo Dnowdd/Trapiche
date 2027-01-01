@@ -573,6 +573,11 @@ test("the yearly recap plays as scenes", async ({ page }) => {
   await page.goto(`/book/${BOOK}`);
   await page.getByRole("button", { name: "Outros status de leitura" }).click();
   await page.getByRole("menuitem", { name: "Lido", exact: true }).click();
+  await page.getByLabel("Terminou em", { exact: true }).fill(
+    new Date().toLocaleDateString("pt-BR", {
+      timeZone: "America/Sao_Paulo",
+    }),
+  );
   await page.getByRole("button", { name: "Marcar como lido" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
 

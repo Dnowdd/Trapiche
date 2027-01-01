@@ -12,6 +12,9 @@ export function uniqueUser(prefix = "e2e") {
   };
 }
 
+const randomIp = () =>
+  `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 256)).join(".")}`;
+
 export async function signUp(page: Page, user = uniqueUser()) {
   const res = await page.request.post("/api/auth/sign-up/email", {
     data: {
@@ -20,7 +23,10 @@ export async function signUp(page: Page, user = uniqueUser()) {
       password: user.password,
       handle: user.handle,
     },
-    headers: { origin: test.info().project.use.baseURL! },
+    headers: {
+      origin: test.info().project.use.baseURL!,
+      "x-forwarded-for": randomIp(),
+    },
   });
   expect(res.ok()).toBeTruthy();
   return user;
