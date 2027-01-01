@@ -118,6 +118,12 @@ export function normalize(s: string) {
     .trim();
 }
 
+const PROMO =
+  /\s+(?:[|I•–—-]|\()\s*[^|]*?(?:altamente recomend|\bFNLIJ\b|(?:vencedora?|finalista) d[eo] pr[êe]mio|best-?seller (?:d[aeo]|n[ao]|internacional))[^|]*$/iu;
+
+export const withoutPromo = (title: string) =>
+  title.replace(PROMO, "").trim() || title;
+
 const VOLUME = /\b(?:vol|volume|v) ?0*(\d+)\b|\b(?:vol|volume) ([ivx]+)\b/;
 const VOLUME_ONLY =
   /^(?:(vol|volume|v|tomo|parte|part)|n[ºo]?)? ?(?:0*(\d{1,3})|([ivx]+))(?: (?:(?:de|of) )?\d{1,3})?$/;

@@ -4,7 +4,13 @@ import { hiddenAmong, withoutHiddenVolumes } from "../hidden-books";
 import { db } from "../db";
 import type { Prisma } from "../generated/prisma/client";
 import { isByDesign } from "../reach";
-import { cleanAuthor, groupWorks, normalize, workKey } from "../editions";
+import {
+  cleanAuthor,
+  groupWorks,
+  normalize,
+  withoutPromo,
+  workKey,
+} from "../editions";
 import { searchPages } from "../google-books";
 import {
   authorQuery,
@@ -44,6 +50,10 @@ async function toWorks(volumes: GoogleBooksVolume[]) {
 export type PersonWork = Awaited<ReturnType<typeof toWorks>>[number];
 
 const GOOGLE_FILL_BELOW = 12;
+const FOREIGN_FILL_BELOW = 6;
+
+const inPortuguese = (v: GoogleBooksVolume) =>
+  v.volumeInfo.language?.startsWith("pt") ?? true;
 
 async function googleExtras(
   google: GoogleBooksVolume[],
@@ -54,14 +64,18 @@ async function googleExtras(
   const seen = new Set(shown.map((w) => workKey(w.cover.title, author)));
   const extras: GoogleBooksVolume[] = [];
   for (const v of await withoutHiddenVolumes(google)) {
-    const k = workKey(v.volumeInfo.title, author);
+    const k = workKey(withoutPromo(v.volumeInfo.title), author);
     if (seen.has(k) || !v.volumeInfo.imageLinks) continue;
     seen.add(k);
     extras.push(v);
-    if (extras.length >= GOOGLE_FILL_BELOW) break;
   }
+  const own = extras.filter(inPortuguese);
+  const picked =
+    shown.length + own.length >= FOREIGN_FILL_BELOW
+      ? own
+      : [...own, ...extras.filter((v) => !inPortuguese(v))];
   return Promise.all(
-    extras.map(async (v) => {
+    picked.slice(0, GOOGLE_FILL_BELOW).map(async (v) => {
       const row = volumeToRow(v);
       return {
         cover: toCover({ ...row, coverUrl: await bestCover(row.coverUrl) }),
