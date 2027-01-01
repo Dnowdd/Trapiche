@@ -15,6 +15,8 @@ export function siteUrl(path = "") {
   return `${base}${path}`;
 }
 
+export const siteHost = () => new URL(siteUrl()).host.replace(/^www\./, "");
+
 export function clip(text: string | null | undefined, max = 160) {
   if (!text) return "";
   const flat = text.replace(/\s+/g, " ").trim();

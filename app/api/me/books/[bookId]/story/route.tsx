@@ -1,16 +1,9 @@
 import { bookSummarySelect, toCover } from "@/lib/books";
 import { spanDays } from "@/lib/dates";
 import { db } from "@/lib/db";
-import {
-  C,
-  clipText,
-  Cover,
-  fit,
-  fmtNum,
-  renderPng,
-  Stars,
-  Wordmark,
-} from "@/lib/og";
+import { C, fmtNum, renderPng, Stars, Wordmark } from "@/lib/og";
+import { CordelCover, HullOnSea, StorySea } from "@/lib/og-cordel";
+import { siteHost } from "@/lib/seo";
 import { getViewerId } from "@/lib/session";
 import { editionIds } from "@/lib/works";
 
@@ -60,8 +53,6 @@ export async function GET(
     days ? plural(days, "dia", "dias") : null,
     reading && reading.number > 1 ? `${reading.number}ª leitura` : null,
   ].filter(Boolean);
-  const title = clipText(cover.title, 90);
-
   const image = await renderPng(
     <div
       style={{
@@ -70,106 +61,106 @@ export async function GET(
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        backgroundColor: C.dark,
+        position: "relative",
+        backgroundColor: C.yellow,
         fontFamily: "Franklin",
-        padding: "150px 90px 150px",
+        color: C.cream,
       }}
     >
       <div
         style={{
+          position: "absolute",
+          top: 430,
+          left: 720,
+          width: 290,
+          height: 290,
+          borderRadius: 145,
+          backgroundColor: C.cream,
+        }}
+      />
+      <div
+        style={{
           display: "flex",
-          fontFamily: "Franklin",
-          fontSize: 34,
-          color: C.yellow,
+          marginTop: 170,
+          fontFamily: "Bricolage",
+          fontWeight: 800,
+          fontSize: 96,
+          letterSpacing: -3,
+          color: C.ink,
         }}
       >
         Terminei de ler
       </div>
-      <div style={{ display: "flex", marginTop: 80 }}>
-        <Cover
-          src={null}
+      <div style={{ display: "flex", marginTop: 56 }}>
+        <CordelCover
+          id={cover.id}
           title={cover.title}
           author={cover.author}
-          width={520}
           palette={cover.palette}
-          shadow={false}
-          style={{
-            transform: "rotate(-3deg)",
-            borderRadius: 13,
-            boxShadow: "0 40px 90px rgba(0,0,0,0.45)",
-          }}
+          width={620}
+          style={{ transform: "rotate(-3deg)" }}
         />
       </div>
       <div
-        style={{
-          marginTop: 90,
-          display: "flex",
-          justifyContent: "center",
-          textAlign: "center",
-          fontFamily: "Bricolage",
-          fontWeight: 800,
-          fontSize: fit(title, [
-            [18, 104],
-            [36, 84],
-            [60, 66],
-            [90, 54],
-          ]),
-          lineHeight: 1.05,
-          letterSpacing: -2,
-          color: C.cream,
-        }}
+        style={{ position: "absolute", top: 1130, left: 90, display: "flex" }}
       >
-        {title}
+        <HullOnSea width={900} />
+      </div>
+      <div
+        style={{ position: "absolute", left: 0, bottom: 0, display: "flex" }}
+      >
+        <StorySea width={SIZE.width} height={640} />
       </div>
       <div
         style={{
-          marginTop: 22,
+          position: "absolute",
+          left: 90,
+          right: 90,
+          top: 1450,
           display: "flex",
-          textAlign: "center",
-          fontSize: 38,
-          color: C.creamDeep,
+          flexDirection: "column",
+          alignItems: "center",
         }}
       >
-        {clipText(cover.author, 44)}
+        {review && <Stars value={review.rating} size={84} />}
+        {facts.length > 0 && (
+          <div style={{ marginTop: 22, display: "flex", fontSize: 38 }}>
+            {facts.join(", ")}
+          </div>
+        )}
       </div>
-      {review && (
-        <div style={{ marginTop: 48, display: "flex" }}>
-          <Stars value={review.rating} size={76} />
-        </div>
-      )}
-      {facts.length > 0 && (
-        <div
-          style={{
-            marginTop: 40,
-            display: "flex",
-            fontFamily: "Franklin",
-            fontSize: 30,
-            color: C.creamDeep,
-            opacity: 0.85,
-          }}
-        >
-          {facts.join(", ")}
-        </div>
-      )}
       <div
         style={{
-          marginTop: "auto",
-          width: "100%",
+          position: "absolute",
+          left: 90,
+          right: 90,
+          bottom: 130,
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
         }}
       >
-        <Wordmark size={48} />
+        <Wordmark size={56} />
         <div
           style={{
             display: "flex",
-            fontFamily: "Franklin",
-            fontSize: 30,
-            color: C.creamDeep,
+            flexDirection: "column",
+            alignItems: "flex-end",
           }}
         >
-          {`@${entry.user.handle}`}
+          <div
+            style={{
+              display: "flex",
+              fontWeight: 600,
+              fontSize: 42,
+              color: C.yellow,
+            }}
+          >
+            {siteHost()}
+          </div>
+          <div style={{ marginTop: 4, display: "flex", fontSize: 32 }}>
+            {`@${entry.user.handle}`}
+          </div>
         </div>
       </div>
     </div>,

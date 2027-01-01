@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { MONTHS_LONG, today } from "@/lib/dates";
 import { privacySelect, profileAccess } from "@/lib/privacy";
 import { getRetrospective } from "@/lib/queries/stats";
+import { siteHost } from "@/lib/seo";
 import { getViewerId } from "@/lib/session";
 import {
   C,
@@ -253,13 +254,13 @@ export async function GET(
         </div>
         <div
           style={{
-            fontSize: 26,
-            color: C.creamDeep,
-            opacity: 0.8,
+            fontWeight: 600,
+            fontSize: 42,
+            color: C.yellow,
             display: "flex",
           }}
         >
-          seu diário de leituras
+          {siteHost()}
         </div>
       </div>
     </div>,

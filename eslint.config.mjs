@@ -18,7 +18,7 @@ const eslintConfig = defineConfig([
     "playwright-report/**",
   ]),
   {
-    files: ["lib/og.tsx", "**/opengraph-image.tsx"],
+    files: ["lib/og.tsx", "lib/og-cordel.tsx", "**/opengraph-image.tsx"],
     rules: { "@next/next/no-img-element": "off" },
   },
 ]);
