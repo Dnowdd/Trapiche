@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties } from "react";
 import SoftImage from "./soft-image";
+import { longestWord } from "@/lib/cover-title";
 import { sharpCover } from "@/lib/cover-url";
 
 interface BookCoverProps {
@@ -56,6 +57,7 @@ const BookCover = ({ book, style, loading, sizes }: BookCoverProps) => {
     );
   }
 
+  const word = longestWord(book.title);
   return (
     <div
       role="img"
@@ -65,6 +67,8 @@ const BookCover = ({ book, style, loading, sizes }: BookCoverProps) => {
         {
           "--cover-bg": p.bg ?? "#2a2920",
           "--cover-fg": p.fg ?? "#fff",
+          "--cover-title": `${Math.max(6, Math.min(11.5, 108 / word)).toFixed(1)}cqw`,
+          "--cover-title-sm": `${Math.max(6, Math.min(13, 120 / word)).toFixed(1)}cqw`,
           ...style,
         } as CSSProperties
       }
@@ -76,7 +80,7 @@ const BookCover = ({ book, style, loading, sizes }: BookCoverProps) => {
           {book.glyph}
         </span>
         <div className="flex-1 flex items-center w-full min-h-0">
-          <div className="cover-title w-full text-[11.5cqw] @max-[70px]:text-[13cqw] font-extrabold leading-[1.08] tracking-[-0.015em] text-balance wrap-break-word line-clamp-5 @max-[70px]:line-clamp-4">
+          <div className="cover-title w-full text-(length:--cover-title) @max-[70px]:text-(length:--cover-title-sm) font-extrabold leading-[1.08] tracking-[-0.015em] text-balance wrap-break-word line-clamp-5 @max-[70px]:line-clamp-4">
             {book.title}
           </div>
         </div>
