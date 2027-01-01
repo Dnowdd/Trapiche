@@ -13,6 +13,7 @@ import { FORMAT_LABEL, type ReadingFormat } from "@/lib/progress";
 import type { EditableSession } from "@/lib/reading-sessions";
 import { cn } from "@/lib/utils";
 import Voyage from "@/components/shared/voyage";
+import Tally from "@/components/motion/tally";
 
 const FORMATS: ReadingFormat[] = ["PRINT", "EBOOK", "AUDIO"];
 
@@ -97,7 +98,7 @@ export default function MyReading({
 
               <div className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="font-display text-[64px] font-extrabold text-(--yellow) leading-none tracking-[-0.03em]">
-                  {r.known ? `${r.progress}%` : r.big}
+                  {r.known ? <Tally to={r.progress} suffix="%" /> : r.big}
                 </span>
                 <span className="tabular-nums text-[14px] text-(--cream-deep)">
                   {r.label}

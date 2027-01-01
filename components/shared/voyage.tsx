@@ -80,7 +80,7 @@ export default function Voyage({
       <div className="absolute inset-y-0 left-0" style={{ right: reach }}>
         <div
           className={cn(
-            "absolute z-1 -translate-x-1/2 transition-[left] duration-1000 ease-out animate-[sail_1.2s_cubic-bezier(0.22,1,0.36,1)]",
+            "absolute z-1 -translate-x-1/2 transition-[left] duration-1600 delay-200 ease-[cubic-bezier(0.45,0,0.2,1)] animate-[sail_1.2s_cubic-bezier(0.22,1,0.36,1)]",
             s.boat,
             c.boat,
           )}
@@ -90,7 +90,7 @@ export default function Voyage({
         </div>
         <div
           className={cn(
-            "absolute z-3 left-0 bottom-0 overflow-hidden transition-[width] duration-1000 ease-out animate-[fill_1.2s_cubic-bezier(0.22,1,0.36,1)]",
+            "absolute z-3 left-0 bottom-0 overflow-hidden transition-[width] duration-1600 delay-200 ease-[cubic-bezier(0.45,0,0.2,1)] animate-[fill_1.2s_cubic-bezier(0.22,1,0.36,1)]",
             p < 100 &&
               "[mask-image:linear-gradient(to_left,transparent,#000_14px)]",
             s.water,
