@@ -132,6 +132,18 @@ describe("syncing a book from Open Library", () => {
     expect(await loadBook("nao-existe")).toBeNull();
   });
 
+  it("borrows the title of the work, and drops a record with none", async () => {
+    openLibrary({
+      "/books/OL912M.json": () =>
+        reply(200, { ...edition("OL912M", ""), title: undefined }),
+      "/works/OL912MW.json": () => reply(200, { title: "Título da obra" }),
+      "/authors/OL912MA.json": () => reply(200, { name: "Autora" }),
+      "/books/OL913M.json": () => reply(200, { key: "/books/OL913M" }),
+    });
+    expect(await loadBook("OL912M")).toMatchObject({ title: "Título da obra" });
+    expect(await loadBook("OL913M")).toBeNull();
+  });
+
   it("does not group books without an author", async () => {
     openLibrary({
       "/books/OL906M.json": () =>

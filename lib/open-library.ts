@@ -1,6 +1,12 @@
 import { UnavailableError } from "./action-error";
 import { cachedJson } from "./api-cache";
-import { authorSurname, normalize, sameTitle, workKey } from "./editions";
+import {
+  authorSurname,
+  normalize,
+  sameTitle,
+  tidyTitle,
+  workKey,
+} from "./editions";
 import { bestIsbn, parseIsbn } from "./isbn";
 import type { GoogleBooksVolume } from "./types/book";
 import { parseSeries } from "./series";
@@ -22,7 +28,7 @@ type TextValue = string | { value: string };
 
 interface OLEdition {
   key: string;
-  title: string;
+  title?: string;
   subtitle?: string;
   publishers?: string[];
   publish_date?: string;
@@ -40,10 +46,14 @@ interface OLEdition {
 
 interface OLWork {
   key: string;
-  title: string;
+  title?: string;
   description?: TextValue;
   authors?: { author: { key: string } }[];
 }
+
+const isTitled = <T extends { title?: string }>(
+  record: T,
+): record is T & { title: string } => Boolean(record.title);
 
 export function isOpenLibraryId(id: string) {
   return /^OL\d+M$/.test(id);
@@ -124,7 +134,7 @@ async function authorNames(keys: string[]) {
 }
 
 function editionToRow(
-  e: OLEdition,
+  e: OLEdition & { title: string },
   authors: string[],
   workDescription?: string | null,
 ) {
@@ -134,7 +144,7 @@ function editionToRow(
   const isbn10 = bestIsbn(e.isbn_10);
   return {
     id: idOf(e.key),
-    title: e.title,
+    title: tidyTitle(e.title),
     subtitle: e.subtitle ?? null,
     authors,
     publisher: e.publishers?.[0] ?? null,
@@ -168,8 +178,10 @@ export async function getOpenLibraryBook(id: string) {
     edition.authors?.map((a) => a.key) ??
     work?.authors?.map((a) => a.author.key) ??
     [];
+  const title = edition.title || work?.title;
+  if (!title) return null;
   const row = editionToRow(
-    edition,
+    { ...edition, title },
     await authorNames(authorKeys),
     text(work?.description),
   );
@@ -179,8 +191,9 @@ export async function getOpenLibraryBook(id: string) {
 async function workByIsbn(isbns: string[], title: string) {
   for (const isbn of isbns.slice(0, 3)) {
     const edition = await olFetch<OLEdition>(`/isbn/${isbn}.json`);
-    if (edition?.works?.[0] && sameTitle(edition.title, title))
-      return edition.works[0].key;
+    const work = edition?.works?.[0];
+    if (work && edition.title && sameTitle(edition.title, title))
+      return work.key;
   }
   return null;
 }
@@ -193,18 +206,20 @@ async function workBySearch(title: string, author?: string) {
   });
   if (author) params.set("author", authorSurname(author));
   const res = await olFetch<{
-    docs: { key: string; title: string; author_name?: string[] }[];
+    docs: { key: string; title?: string; author_name?: string[] }[];
   }>(`/search.json?${params}`);
   const key = workKey(title, author);
   return (
-    res?.docs.find(
-      (d) =>
-        workKey(d.title, d.author_name?.[0]) === key ||
-        (normalize(d.title) === normalize(title) &&
-          d.author_name?.some(
-            (a) => authorSurname(a) === authorSurname(author),
-          )),
-    )?.key ?? null
+    res?.docs
+      .filter(isTitled)
+      .find(
+        (d) =>
+          workKey(d.title, d.author_name?.[0]) === key ||
+          (normalize(d.title) === normalize(title) &&
+            d.author_name?.some(
+              (a) => authorSurname(a) === authorSurname(author),
+            )),
+      )?.key ?? null
   );
 }
 
@@ -225,6 +240,7 @@ export async function findOpenLibraryEditions({
   );
   const authors = author ? [author] : [];
   return (res?.entries ?? [])
+    .filter(isTitled)
     .filter((e) => e.publishers?.length && (e.isbn_13 || e.isbn_10))
     .map((e) => editionToRow(e, authors));
 }
@@ -294,7 +310,7 @@ export async function getAuthorProfile(name: string) {
     docs: OLAuthorDoc[];
   }>(`/search/authors.json?${params}`);
   const match = res?.docs
-    .filter((d) => namesOf(d).includes(normalize(name)))
+    .filter((d) => d.name && namesOf(d).includes(normalize(name)))
     .sort((a, b) => (b.work_count ?? 0) - (a.work_count ?? 0))[0];
   if (!match) return null;
   const author = await olFetch<OLAuthor>(`/authors/${match.key}.json`);
@@ -333,12 +349,13 @@ export async function findPublisherWorks(publisher: string, limit = 100) {
         const n = normalize(p);
         return n.includes(wanted) || wanted.includes(n);
       });
-      if (!e || !own) return [];
+      const title = e?.title || d.title;
+      if (!e || !own || !title) return [];
       return [
         {
           id: idOf(e.key),
           isbns: e.isbn ?? [],
-          title: e.title ?? d.title,
+          title: tidyTitle(title),
           author: d.author_name?.[0] ?? null,
           year:
             year(e.publish_date?.[0]) ??
@@ -356,7 +373,7 @@ export const PLACEHOLDER_AUTHOR =
 
 interface OLSearchDoc {
   key?: string;
-  title: string;
+  title?: string;
   author_name?: string[];
   first_publish_year?: number;
   edition_count?: number;
@@ -399,12 +416,14 @@ export async function searchOpenLibrary(
     const authors = d.author_name?.filter((a) => !PLACEHOLDER_AUTHOR.test(a));
     if (!e || !authors?.length) return [];
     if (!e.cover_i && !e.isbn?.length) return [];
+    const workTitle = d.title || e.title;
+    if (!workTitle) return [];
     const isbn = bestIsbn(e.isbn);
     return [
       {
         id: idOf(e.key),
         volumeInfo: {
-          title: editionTitle(e.title, d.title),
+          title: tidyTitle(editionTitle(e.title, workTitle)),
           subtitle: e.subtitle,
           authors,
           publisher: e.publisher?.[0],
@@ -425,7 +444,7 @@ export async function searchOpenLibrary(
             : undefined,
           workEditions: d.edition_count,
           olWork: d.key,
-          olWorkTitle: d.title,
+          olWorkTitle: workTitle,
         },
       } as GoogleBooksVolume,
     ];
@@ -505,9 +524,9 @@ export async function searchOpenLibraryAuthors(query: string, limit = 3) {
   const res = await olFetch<{ docs: OLAuthorDoc[] }>(
     `/search/authors.json?${params}`,
   );
-  const docs = [...(res?.docs ?? [])].sort(
-    (a, b) => (b.work_count ?? 0) - (a.work_count ?? 0),
-  );
+  const docs = (res?.docs ?? [])
+    .filter((d) => d.name)
+    .sort((a, b) => (b.work_count ?? 0) - (a.work_count ?? 0));
   const found: OpenLibraryAuthor[] = [];
   for (const d of docs) {
     const same = found.find((f) => f.aliases.includes(normalize(d.name)));
@@ -527,7 +546,7 @@ export async function searchOpenLibraryAuthors(query: string, limit = 3) {
 
 export async function editionIdByIsbn(isbn: string, title: string) {
   const edition = await olFetch<OLEdition>(`/isbn/${isbn}.json`);
-  return edition?.key && sameTitle(edition.title, title)
+  return edition?.key && edition.title && sameTitle(edition.title, title)
     ? idOf(edition.key)
     : null;
 }
