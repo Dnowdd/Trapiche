@@ -100,5 +100,7 @@ export function pageFromFraction(fraction: number, pageCount: number | null) {
   return pageCount ? Math.round(fraction * pageCount) : 0;
 }
 
+export const roundPercent = (percent: number) => Math.round(percent * 10) / 10;
+
 export const percentOfPage = (page: number, pageCount: number) =>
-  Math.min(100, Math.round((page / pageCount) * 1000) / 10);
+  Math.min(100, roundPercent((page / pageCount) * 100));

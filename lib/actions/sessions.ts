@@ -6,6 +6,7 @@ import { db } from "../db";
 import {
   pageFromFraction,
   parseDuration,
+  roundPercent,
   type ReadingFormat,
 } from "../progress";
 import { recountPages, sortSessions, startPageOf } from "../reading-sessions";
@@ -65,7 +66,7 @@ function parseReached(
       pageEnd,
       progressEnd: percent / 100,
       progress: {
-        progressPercent: percent,
+        progressPercent: roundPercent(percent),
         ...(pageCount ? { currentPage: pageEnd } : {}),
       },
     };

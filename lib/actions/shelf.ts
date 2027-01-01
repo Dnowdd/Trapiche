@@ -30,6 +30,7 @@ import {
   pageFromFraction,
   pagesOf,
   parseDuration,
+  roundPercent,
   type ReadingFormat,
 } from "../progress";
 import { sortSessions } from "../reading-sessions";
@@ -417,7 +418,7 @@ function parseProgress(
     if (!Number.isFinite(percent) || percent < 0 || percent > 100)
       fail("Informe a porcentagem do e-book (de 0 a 100).");
     return {
-      progressPercent: percent,
+      progressPercent: roundPercent(percent),
       ...(pageCount
         ? { currentPage: pageFromFraction(percent / 100, pageCount) }
         : {}),

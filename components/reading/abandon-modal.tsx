@@ -10,7 +10,7 @@ import {
   TextArea,
 } from "@/components/shared/form";
 import { abandonBook } from "@/lib/actions/shelf";
-import { percentOfPage, type ReadingFormat } from "@/lib/progress";
+import type { ReadingFormat } from "@/lib/progress";
 import PositionField, { usePosition } from "./position-field";
 import { useAction } from "./use-action";
 
@@ -38,10 +38,6 @@ export default function AbandonModal({
     format: pageCount ? format : "PRINT",
     total: pageCount || undefined,
     page: String(currentPage || ""),
-    percent:
-      currentPage && pageCount
-        ? String(percentOfPage(currentPage, pageCount))
-        : "",
   });
   const [reason, setReason] = useState("");
   const [again, setAgain] = useState(true);

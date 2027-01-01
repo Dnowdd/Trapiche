@@ -41,37 +41,49 @@ export function usePosition({
   page?: string;
   percent?: string;
 }) {
-  const [page, setPage] = useState(startPage);
-  const [percent, setPercent] = useState(startPercent);
+  const [typed, setTyped] = useState<{ unit: Unit; value: string } | null>(
+    null,
+  );
   const [chosen, setChosen] = useState<Record<string, Unit>>({});
   const key = keyOf(bookId, format);
   const usual: Unit = format === "EBOOK" ? "percent" : "page";
   const unit = total ? (chosen[key] ?? savedUnit(key) ?? usual) : usual;
+  const other: Unit = unit === "page" ? "percent" : "page";
 
-  const asPage = () =>
-    percent === "" || !total
-      ? ""
-      : String(pageFromFraction(Number(percent) / 100, total));
-  const asPercent = () =>
-    page === "" || !total ? "" : String(percentOfPage(Number(page), total));
+  const start = { page: startPage, percent: startPercent };
+  const known = typed ?? {
+    unit: start[unit] === "" ? other : unit,
+    value: start[unit] || start[other],
+  };
+  const convert = (to: Unit) => {
+    if (known.unit === to) return known.value;
+    if (known.value === "" || !total) return "";
+    const value = Number(known.value);
+    return String(
+      to === "page"
+        ? pageFromFraction(value / 100, total)
+        : Math.min(100, (value / total) * 100),
+    );
+  };
+  const page = convert("page");
+  const percent = convert("percent");
+  const rounded =
+    known.unit === "percent" || percent === ""
+      ? percent
+      : String(percentOfPage(Number(page), total!));
 
   return {
     unit,
     total,
-    page: unit === "page" ? page : asPage(),
-    percent: unit === "percent" ? percent : asPercent(),
-    set: unit === "page" ? setPage : setPercent,
+    page,
+    percent,
+    shown: unit === "page" ? page : rounded,
+    set: (value: string) => setTyped({ unit, value }),
     swap: () => {
-      const next: Unit = unit === "page" ? "percent" : "page";
-      if (next === "percent") setPercent(asPercent());
-      else setPage(asPage());
-      setChosen((c) => ({ ...c, [key]: next }));
-      saveUnit(key, next);
+      setChosen((c) => ({ ...c, [key]: other }));
+      saveUnit(key, other);
     },
-    clear: () => {
-      setPage("");
-      setPercent("");
-    },
+    clear: () => setTyped(null),
   };
 }
 
@@ -89,11 +101,11 @@ export default function PositionField({
   required?: boolean;
 }) {
   const id = useId();
-  const { unit, total, page, percent } = position;
+  const { unit, total, page, shown } = position;
   const inPages = unit === "page";
   const hint = inPages
     ? [total && `de ${total}`, note].filter(Boolean).join(", ")
-    : percent && page
+    : page
       ? [`pág. ${page} de ${total}`, note].filter(Boolean).join(", ")
       : "O número que o leitor de e-book mostra.";
 
@@ -123,7 +135,7 @@ export default function PositionField({
         max={inPages ? total : 100}
         step={inPages ? 1 : 0.1}
         required={required}
-        value={inPages ? page : percent}
+        value={shown}
         placeholder={inPages ? placeholder : "45"}
         aria-describedby={hint ? `${id}-hint` : undefined}
         onChange={(e) => position.set(e.target.value)}

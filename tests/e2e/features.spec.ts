@@ -348,6 +348,13 @@ test("fix the page count and log in percent", async ({ page }) => {
 
   await page.getByRole("button", { name: "Registrar leitura" }).click();
   await expect(dialog.getByLabel("Parei em (%)")).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancelar" }).click();
+
+  await page.getByRole("button", { name: "Editar progresso" }).click();
+  const progress = page.getByRole("dialog", { name: "Editar progresso" });
+  await expect(progress.getByLabel("Lido (%)")).toHaveValue(/^(50|50\.1)$/);
+  await progress.getByRole("button", { name: "Salvar" }).click();
+  await expect(page.getByText(`página ${half} de ${mine}`)).toBeVisible();
 });
 
 test("search the shelf and export it as csv", async ({ page }) => {
