@@ -18,7 +18,7 @@ const DOCK = {
   lg: { cls: "w-26", reach: 114 },
 } as const;
 
-function Pier({ className }: { className: string }) {
+export function Pier({ className }: { className: string }) {
   return (
     <svg
       aria-hidden="true"
