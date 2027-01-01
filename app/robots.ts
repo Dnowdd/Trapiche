@@ -35,7 +35,6 @@ export default function robots(): MetadataRoute.Robots {
           "/profile",
           "/admin",
           "/suporte",
-          "/desafios",
           "/notificacoes",
           "/desenvolvedores",
           "/importar",

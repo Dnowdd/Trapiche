@@ -93,6 +93,7 @@ const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   outputFileTracingIncludes: {
     "/**/*": ["./assets/fonts/**/*"],
+    "/api/me/challenges/*/story": ["./public/trophies/color.svg"],
   },
   experimental: {
     serverActions: { bodySizeLimit: "4mb" },

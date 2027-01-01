@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import Medal from "@/components/challenges/medal";
 import { TIER_COLOR } from "@/components/challenges/trophy";
+import TrophyStory from "@/components/challenges/trophy-story";
 import { Button } from "@/components/shared/form";
 import Modal from "@/components/shared/modal";
 import { TIER_LABEL, type Tier, type TrophyId } from "@/lib/challenges";
@@ -107,6 +108,13 @@ export function TrophyCollection({
               <span className="mt-1.5 px-2.5 h-6 inline-flex items-center rounded-full bg-(--yellow) text-[12px] font-semibold text-(--ink)">
                 Em destaque
               </span>
+            )}
+            {owner && (
+              <TrophyStory
+                id={t.id}
+                title={t.title}
+                className="mt-1.5 cursor-pointer text-[13px] text-(--ink-3) underline underline-offset-3 hover:text-(--ink)"
+              />
             )}
           </li>
         ))}

@@ -5,7 +5,6 @@ import { Button } from "@/components/shared/form";
 import { SeaBack, SeaFront } from "@/components/shared/sea";
 import {
   countBooks,
-  TEMPLATE_GROUPS,
   templateOf,
   TEMPLATES,
   TIER_LABEL,
@@ -19,7 +18,9 @@ import type { ChallengeItem } from "@/lib/queries/challenges";
 import { cn } from "@/lib/utils";
 import ChallengeCard, { DeleteChallenge } from "./challenge-card";
 import TemplateCard from "./template-card";
+import TemplateGroups from "./template-groups";
 import Trophy from "./trophy";
+import TrophyStory from "./trophy-story";
 import { useChallengeDialog, type TagOption } from "./use-challenge-dialog";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -33,16 +34,20 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+const pastRow =
+  "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2.5 py-3.5 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]";
+const pastAction = "flex max-sm:col-start-2 max-sm:row-start-2";
+
 function PastRow({ c, action }: { c: ChallengeItem; action?: ReactNode }) {
   return (
-    <li className="flex items-center gap-4 py-3.5">
+    <li className={pastRow}>
       <Trophy
         id={trophyOf(c)}
         tier={tierOf(c)}
         percent={c.percent}
-        className="w-12"
+        className="w-12 max-sm:row-span-2 max-sm:self-start"
       />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0">
         <div className="text-[15px] font-semibold text-(--ink-2) wrap-break-word">
           {c.title}
         </div>
@@ -53,24 +58,31 @@ function PastRow({ c, action }: { c: ChallengeItem; action?: ReactNode }) {
           {!c.timeless && `, ${c.ended ? "terminou em" : "vai até"} ${c.until}`}
         </div>
       </div>
-      {action}
+      <div className={pastAction}>{action}</div>
       <DeleteChallenge c={c} />
     </li>
   );
 }
 
 const listCls = "m-0 p-0 list-none";
+const rowButton =
+  "shrink-0 h-9 px-3.5 rounded-full border border-[rgba(var(--ink-rgb),0.2)] text-[14px] font-medium text-(--ink-2) hover:bg-(--yellow-soft) cursor-pointer";
 
 export default function ChallengesBoard({
   items,
   tags,
   founder,
+  starting,
 }: {
   items: ChallengeItem[];
   tags: TagOption[];
   founder: string | null;
+  starting?: string;
 }) {
-  const { startTemplate, startCustom, dialog } = useChallengeDialog(tags);
+  const { startTemplate, startCustom, dialog } = useChallengeDialog(
+    tags,
+    starting,
+  );
   const running = items.filter((c) => !c.complete && !c.ended);
   const conquered = items.filter((c) => c.complete);
   const missed = items.filter((c) => !c.complete && c.ended);
@@ -152,28 +164,17 @@ export default function ChallengesBoard({
       )}
 
       <Section title="Escolha um desafio pronto">
-        <div className="flex flex-col gap-8">
-          {TEMPLATE_GROUPS.map((g) => (
-            <div key={g.title}>
-              <h3 className="m-0 mb-3 text-[16px] font-semibold text-(--ink-3)">
-                {g.title}
-              </h3>
-              <ul
-                className={`${listCls} grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4`}
-              >
-                {g.templates.map((t) => (
-                  <TemplateCard
-                    key={t.id}
-                    template={t}
-                    running={runningIds.has(t.id)}
-                    won={won.get(t.id)}
-                    onStart={() => startTemplate(t)}
-                  />
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
+        <TemplateGroups
+          card={(t) => (
+            <TemplateCard
+              key={t.id}
+              template={t}
+              running={runningIds.has(t.id)}
+              won={won.get(t.id)}
+              onStart={() => startTemplate(t)}
+            />
+          )}
+        />
       </Section>
 
       <section className="mt-12 rounded-[22px] md:rounded-[30px] border-2 border-dashed border-[rgba(var(--ink-rgb),0.25)] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
@@ -199,22 +200,39 @@ export default function ChallengesBoard({
         <Section title="Conquistados">
           <ul className={`${listCls} divide-y divide-(--rule)`}>
             {conquered.map((c) => (
-              <PastRow key={c.id} c={c} />
+              <PastRow
+                key={c.id}
+                c={c}
+                action={
+                  <TrophyStory
+                    id={c.id}
+                    title={c.title}
+                    className={rowButton}
+                  />
+                }
+              />
             ))}
             {founder && (
-              <li className="flex items-center gap-4 py-3.5">
+              <li className={pastRow}>
                 <Trophy
                   id={FOUNDER.trophy}
                   tier={FOUNDER.tier}
-                  className="w-12"
+                  className="w-12 max-sm:row-span-2 max-sm:self-start"
                 />
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0">
                   <div className="text-[15px] font-semibold text-(--ink-2)">
                     {FOUNDER.title}
                   </div>
                   <div className="text-[13px] text-(--ink-4)">
                     Troféu de {TIER_LABEL[FOUNDER.tier]}, no Trapiche {founder}
                   </div>
+                </div>
+                <div className={pastAction}>
+                  <TrophyStory
+                    id={FOUNDER.id}
+                    title={FOUNDER.title}
+                    className={rowButton}
+                  />
                 </div>
               </li>
             )}
@@ -233,7 +251,7 @@ export default function ChallengesBoard({
                   <button
                     type="button"
                     onClick={() => retry(c)}
-                    className="shrink-0 h-9 px-3.5 rounded-full border border-[rgba(var(--ink-rgb),0.2)] text-[14px] font-medium text-(--ink-2) hover:bg-(--yellow-soft) cursor-pointer"
+                    className={rowButton}
                   >
                     Tentar de novo
                   </button>

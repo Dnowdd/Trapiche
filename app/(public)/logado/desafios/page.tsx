@@ -1,14 +1,23 @@
-import type { Metadata } from "next";
 import ChallengesBoard from "@/components/challenges/challenges-board";
 import { founderSince } from "@/lib/founder";
 import { getChallenges } from "@/lib/queries/challenges";
 import { getUserTags } from "@/lib/queries/tags";
-import { requireSession } from "@/lib/session";
+import { getSession } from "@/lib/session";
+import ChallengesVisitor from "../../_components/challenges-visitor";
 
-export const metadata: Metadata = { title: "Desafios" };
+export { challengesMetadata as metadata } from "../../_components/challenges-visitor";
 
-export default async function ChallengesPage() {
-  const { user } = await requireSession();
+export default async function ChallengesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ comecar?: string | string[] }>;
+}) {
+  const [session, { comecar }] = await Promise.all([
+    getSession(),
+    searchParams,
+  ]);
+  if (!session) return <ChallengesVisitor />;
+  const { user } = session;
   const [challenges, tags] = await Promise.all([
     getChallenges(user.id),
     getUserTags(user.id, true),
@@ -23,6 +32,7 @@ export default async function ChallengesPage() {
           items={challenges}
           tags={tags.map(({ id, name }) => ({ id, name }))}
           founder={founderSince(new Date(user.createdAt))}
+          starting={typeof comecar === "string" ? comecar : undefined}
         />
       </div>
     </div>

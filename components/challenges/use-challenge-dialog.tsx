@@ -24,6 +24,7 @@ import {
   periodEndISO,
   PERIODS,
   SHORT_PAGES,
+  TEMPLATES,
   TIER_LABEL,
   tierOf,
   TIERS,
@@ -473,13 +474,19 @@ const BLANK: Draft = {
   period: DEFAULT_PERIOD,
 };
 
-export function useChallengeDialog(tags: TagOption[]) {
+export function useChallengeDialog(tags: TagOption[], starting?: string) {
   const [open, setOpen] = useState<
     | { mode: "template"; template: ChallengeTemplate }
     | { mode: "custom"; draft: Draft }
     | null
-  >(null);
-  const close = () => setOpen(null);
+  >(() => {
+    const template = TEMPLATES.find((t) => t.id === starting);
+    return template ? { mode: "template", template } : null;
+  });
+  const close = () => {
+    setOpen(null);
+    if (starting) window.history.replaceState(null, "", "/desafios");
+  };
   const startCustom = (draft: Draft = BLANK) =>
     setOpen({ mode: "custom", draft });
 
