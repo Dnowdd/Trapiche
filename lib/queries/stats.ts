@@ -13,6 +13,7 @@ import {
   today,
   toISODay,
 } from "../dates";
+import { parsePeriod } from "../recap";
 import { ratingsByWork, workOf } from "./ratings";
 
 export function rangeOf(year: number, month?: number) {
@@ -132,7 +133,72 @@ function busiestBook(sessions: { bookId: string; minutes: number }[]) {
   return best;
 }
 
-export async function getRetrospective(
+async function lastYearRead(userId: string, before: Date) {
+  const [reading, session] = await Promise.all([
+    db.reading.aggregate({
+      where: { userId, status: "FINISHED", endedAt: { lt: before } },
+      _max: { endedAt: true },
+    }),
+    db.readingSession.aggregate({
+      where: { userId, date: { lt: before } },
+      _max: { date: true },
+    }),
+  ]);
+  const last = Math.max(
+    reading._max.endedAt?.getTime() ?? 0,
+    session._max.date?.getTime() ?? 0,
+  );
+  return last ? new Date(last).getUTCFullYear() : null;
+}
+
+const lastRecap = cache(async (userId: string) => {
+  const now = today();
+  const year = now.getUTCFullYear();
+  if (now.getUTCMonth() === 0) {
+    const last = await lastYearRead(userId, rangeOf(year).from);
+    if (last === year - 1) return last;
+  }
+  return lastYearRead(userId, rangeOf(year).to);
+});
+
+export const recapYear = async (userId: string) =>
+  (await lastRecap(userId)) ?? today().getUTCFullYear();
+
+export async function retroPeriod(
+  userId: string,
+  { ano, mes }: { ano?: string | null; mes?: string | null },
+) {
+  return parsePeriod(
+    Number(ano) || (await recapYear(userId)),
+    mes ? Number(mes) : undefined,
+  );
+}
+
+export async function getGoalCard(userId: string) {
+  const year = today().getUTCFullYear();
+  const [goal, recap, before] = await Promise.all([
+    getGoal(userId, year),
+    lastRecap(userId),
+    finishedCount(userId, year - 1),
+  ]);
+  return { ...goal, recap, before };
+}
+
+export type GoalCardData = Awaited<ReturnType<typeof getGoalCard>>;
+
+export async function getRecapTeaser(userId: string, year: number) {
+  const readings = await periodReadings(userId, year);
+  const books = new Map(
+    [...readings]
+      .sort((a, b) => (b.endedAt?.getTime() ?? 0) - (a.endedAt?.getTime() ?? 0))
+      .map((r) => [r.bookId, toCover(r.book)]),
+  );
+  return readings.length
+    ? { year, books: readings.length, covers: [...books.values()].slice(0, 5) }
+    : null;
+}
+
+async function buildRetrospective(
   userId: string,
   year: number,
   month?: number,
@@ -327,6 +393,8 @@ export async function getRetrospective(
     months,
   };
 }
+
+export const getRetrospective = cache(buildRetrospective);
 
 export type Retrospective = Awaited<ReturnType<typeof getRetrospective>>;
 

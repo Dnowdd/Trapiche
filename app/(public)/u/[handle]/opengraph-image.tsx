@@ -1,10 +1,11 @@
 import { db } from "@/lib/db";
 import { toCover } from "@/lib/books";
 import { bookSummarySelect } from "@/lib/books";
+import { dayOf } from "@/lib/dates";
 import { masked } from "@/lib/hidden-books";
 import { photoOf } from "@/lib/photos";
 import { privacySelect, profileAccess } from "@/lib/privacy";
-import { finishedCount } from "@/lib/queries/stats";
+import { finishedCount, recapYear } from "@/lib/queries/stats";
 import {
   avatarImage,
   C,
@@ -139,7 +140,7 @@ export default async function Image({
       "reader",
     );
 
-  const year = new Date().getUTCFullYear();
+  const year = await recapYear(user.id);
   const [read, thisYear, reviews, quotes, favorites] = await Promise.all([
     access.sections.shelf
       ? db.userBook.count({ where: { userId: user.id, status: "READ" } })
@@ -210,7 +211,7 @@ export default async function Image({
             <Avatar src={avatar} name={user.name} size={128} />
             <div style={{ display: "flex", flexDirection: "column" }}>
               <Eyebrow color={C.ink3} style={{ fontSize: 16 }}>
-                No Trapiche desde {user.createdAt.getUTCFullYear()}
+                No Trapiche desde {dayOf(user.createdAt).getUTCFullYear()}
               </Eyebrow>
               <div
                 style={{

@@ -9,6 +9,7 @@ import { greeting, type Dashboard as Data } from "@/lib/queries/dashboard";
 import { todayISO } from "@/lib/dates";
 import { ReadingFeature, ReadingRow } from "@/components/reading/reading-now";
 import Onboarding from "./onboarding";
+import RecapCard from "./recap-card";
 import PraticoHome from "@/components/assistant/pratico-home";
 import { assistantEnabled } from "@/lib/assistant/config";
 
@@ -52,6 +53,8 @@ export default function Dashboard({ data }: { data: Data }) {
           </div>
         )}
       </div>
+
+      {data.recap && <RecapCard recap={data.recap} handle={user.handle} />}
 
       {main ? (
         <div

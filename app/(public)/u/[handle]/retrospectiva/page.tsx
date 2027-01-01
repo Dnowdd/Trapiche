@@ -11,9 +11,12 @@ import { privacySelect, profileAccess } from "@/lib/privacy";
 import {
   fmtHours,
   fmtMinutes,
+  getGoal,
   getRetrospective,
+  retroPeriod,
   type Retrospective,
 } from "@/lib/queries/stats";
+import { retroHref, retroPreviewSrc } from "@/lib/recap";
 import ShareButton, { StoryButton } from "./_components/share-button";
 import RetroStory, {
   type RetroShare,
@@ -22,25 +25,11 @@ import RetroStory, {
 import { LiftCover, ShelfGrid } from "@/components/shared/shelf";
 import Voyage from "@/components/shared/voyage";
 import RetroCharts from "./_components/retro-charts";
-import { getGoal } from "@/lib/queries/stats";
 import { getRetroStats } from "@/lib/queries/retro-stats";
 
 interface Props {
   params: Promise<{ handle: string }>;
   searchParams: Promise<{ ano?: string; mes?: string }>;
-}
-
-function parsePeriod(sp: { ano?: string; mes?: string }) {
-  const now = today();
-  const thisYear = now.getUTCFullYear();
-  const year = Number(sp.ano) || thisYear;
-  const month = sp.mes ? Number(sp.mes) : undefined;
-  if (!Number.isInteger(year) || year < 1900 || year > thisYear) return null;
-  if (month !== undefined) {
-    if (!Number.isInteger(month) || month < 1 || month > 12) return null;
-    if (year === thisYear && month > now.getUTCMonth() + 1) return null;
-  }
-  return { year, month };
 }
 
 const userOf = (handle: string, viewerId: string | null) =>
@@ -59,33 +48,55 @@ export async function generateMetadata({
     getViewerId(),
   ]);
   const user = await userOf(handle, viewerId);
-  const period = parsePeriod(sp);
+  const period = user && (await retroPeriod(user.id, sp));
   if (!user || !period) return {};
+  const { year, month } = period;
   const access = profileAccess(user, false, false);
-  const label = period.month
-    ? `${MONTHS_LONG[period.month - 1]} de ${period.year}`
-    : String(period.year);
+  const first = user.name.split(" ")[0];
+  const label = month ? `${MONTHS_LONG[month - 1]} de ${year}` : String(year);
+  const title = month
+    ? `${label} em livros, por ${first}`
+    : `O ${label} de ${first} em livros`;
+  const url = retroHref(user.handle, year, month);
+  const t = access.sections.diary
+    ? (await getRetrospective(user.id, year, month)).totals
+    : null;
+  const description = t?.books
+    ? `${[
+        plural(t.books, "livro", "livros"),
+        t.pages > 0 && plural(t.pages, "página", "páginas"),
+        t.minutes > 0 && `${fmtHours(t.minutes)} de leitura`,
+      ]
+        .filter(Boolean)
+        .join(", ")}. Veja a retrospectiva de ${first} no Trapiche.`
+    : `O que ${user.name} leu em ${label.toLowerCase()}, no Trapiche.`;
+  const images = access.sections.diary
+    ? [
+        {
+          url: retroPreviewSrc(user.handle, year, month),
+          width: 1200,
+          height: 630,
+          type: "image/jpeg",
+          alt: `Retrospectiva ${label} de ${user.name} no Trapiche`,
+        },
+      ]
+    : undefined;
   return {
-    title: `Retrospectiva ${label} · ${user.name}`,
-    description: `O que ${user.name} leu em ${label} no Trapiche.`,
-    alternates: {
-      canonical: retroHref(user.handle, period.year, period.month),
-    },
+    title,
+    description,
+    alternates: { canonical: url },
     robots:
       access.indexable && access.sections.diary
         ? undefined
         : { index: false, follow: false },
-    twitter: { card: "summary_large_image" },
+    openGraph: { title, description, url, images },
+    twitter: { card: "summary_large_image", title, description, images },
   };
 }
 
 const fmt = (n: number) => n.toLocaleString("pt-BR");
 const plural = (n: number, one: string, many: string) =>
   `${fmt(n)} ${n === 1 ? one : many}`;
-
-function retroHref(handle: string, year: number, month?: number | null) {
-  return `/u/${handle}/retrospectiva?ano=${year}${month ? `&mes=${month}` : ""}`;
-}
 
 function Section({
   title,
@@ -363,7 +374,7 @@ export default async function RetrospectivePage({
     getViewerId(),
   ]);
   const user = await userOf(handle, viewerId);
-  const period = parsePeriod(sp);
+  const period = user && (await retroPeriod(user.id, sp));
   if (!user || !period) notFound();
   const owner = viewerId === user.id;
   if (!profileAccess(user, owner, viewerId != null).sections.diary) notFound();

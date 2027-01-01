@@ -101,14 +101,13 @@ const blocked: Method = async ({ userId, out }) =>
   }));
 
 const firstSteps: Method = async ({ userId }) => {
-  const year = today().getUTCFullYear();
   const [user, booksOnShelf, goals] = await Promise.all([
     db.user.findUniqueOrThrow({
       where: { id: userId },
       select: { image: true, bio: true },
     }),
     db.userBook.count({ where: { userId, status: { not: null } } }),
-    db.readingGoal.count({ where: { userId, year } }),
+    db.readingGoal.count({ where: { userId } }),
   ]);
   return {
     booksOnShelf,

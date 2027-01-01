@@ -647,7 +647,7 @@ body:has(.pratico-fab) footer {
   max-width: none;
 }
 .insignias-row > .insignia {
-  width: 40px;
+  width: var(--medal, 40px);
 }
 .insignias-row > .insignia > .insignia-tip {
   --x: -50%;
@@ -873,6 +873,29 @@ h3,
   --ink: #343600;
   --ink-2: #433e12;
   background-color: var(--sea-deep);
+}
+
+.dawn {
+  --dawn-sun: #fff8d5;
+  --dawn-sea: #0b4353;
+  background-color: #ffe767;
+  color: #343600;
+}
+
+:root[data-theme="dark"] .dawn {
+  --dawn-sun: rgba(255, 248, 213, 0.1);
+  --dawn-sea: #083440;
+  background-color: var(--sea-deep);
+  color: #fff8d5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dawn {
+    --dawn-sun: rgba(255, 248, 213, 0.1);
+    --dawn-sea: #083440;
+    background-color: var(--sea-deep);
+    color: #fff8d5;
+  }
 }
 
 .cta {

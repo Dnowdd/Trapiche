@@ -1,37 +1,15 @@
 import { NextRequest } from "next/server";
 import { unblocked } from "@/lib/blocks";
 import { db } from "@/lib/db";
-import { MONTHS_LONG, today } from "@/lib/dates";
+import { MONTHS_LONG } from "@/lib/dates";
+import { CordelCover } from "@/lib/og-cordel";
 import { privacySelect, profileAccess } from "@/lib/privacy";
-import { getRetrospective } from "@/lib/queries/stats";
+import { getRetrospective, retroPeriod } from "@/lib/queries/stats";
 import { siteHost } from "@/lib/seo";
 import { getViewerId } from "@/lib/session";
-import {
-  C,
-  clipText,
-  coverImage,
-  Cover,
-  fmtNum,
-  renderPng,
-  Wordmark,
-} from "@/lib/og";
+import { C, clipText, fmtNum, renderPng, Wordmark } from "@/lib/og";
 
 const SIZE = { width: 1080, height: 1920 };
-
-function period(params: URLSearchParams) {
-  const now = today();
-  const year = Number(params.get("ano")) || now.getUTCFullYear();
-  const rawMonth = params.get("mes");
-  const month = rawMonth ? Number(rawMonth) : undefined;
-  if (!Number.isInteger(year) || year < 1900 || year > now.getUTCFullYear())
-    return null;
-  if (
-    month !== undefined &&
-    (!Number.isInteger(month) || month < 1 || month > 12)
-  )
-    return null;
-  return { year, month };
-}
 
 const hours = (m: number) =>
   m >= 60 ? `${fmtNum(Math.round(m / 60))}h` : `${m}min`;
@@ -41,23 +19,26 @@ export async function GET(
   { params }: { params: Promise<{ handle: string }> },
 ) {
   const { handle } = await params;
-  const p = period(req.nextUrl.searchParams);
   const viewerId = await getViewerId();
   const user = await db.user.findUnique({
     where: { handle, suspendedAt: null, ...unblocked(viewerId) },
     select: { id: true, name: true, handle: true, ...privacySelect },
   });
-  if (
-    !user ||
-    !p ||
-    !profileAccess(user, viewerId === user.id, viewerId != null).sections.diary
-  )
-    return new Response("Not found", { status: 404 });
+  const query = req.nextUrl.searchParams;
+  const p =
+    user &&
+    profileAccess(user, viewerId === user.id, viewerId != null).sections.diary
+      ? await retroPeriod(user.id, {
+          ano: query.get("ano"),
+          mes: query.get("mes"),
+        })
+      : null;
+  if (!user || !p) return new Response("Not found", { status: 404 });
 
   const data = await getRetrospective(user.id, p.year, p.month);
-  const books = data.books.slice(0, 5);
-  const covers = await Promise.all(
-    books.map((b) => coverImage(b.coverUrl, 300)),
+  const books = [...new Map(data.books.map((b) => [b.id, b])).values()].slice(
+    0,
+    5,
   );
   const t = data.totals;
   const label = p.month
@@ -197,15 +178,15 @@ export async function GET(
       >
         {books.map((b, i) => (
           <div
-            key={`${b.id}-${i}`}
+            key={b.id}
             style={{
               display: "flex",
               marginLeft: i ? (n > 3 ? -70 : -30) : 0,
               marginTop: Math.abs(i - mid) * 40,
             }}
           >
-            <Cover
-              src={covers[i]}
+            <CordelCover
+              id={b.id}
               title={b.title}
               author={b.author}
               width={n > 3 ? 230 : 260}
