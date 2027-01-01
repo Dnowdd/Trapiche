@@ -5,6 +5,7 @@ import { C, clipText, fit, fmtNum, ogImage, OG_SIZE, Wordmark } from "@/lib/og";
 import { CordelCover, HullOnSea, SailingBoat, StorySea } from "@/lib/og-cordel";
 import { privacySelect, profileAccess } from "@/lib/privacy";
 import { getRetrospective, retroPeriod } from "@/lib/queries/stats";
+import { tooManyImages } from "@/lib/rate-limit";
 import { siteHost } from "@/lib/seo";
 
 const SEA = 150;
@@ -16,6 +17,10 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ handle: string }> },
 ) {
+  if (await tooManyImages(req.headers))
+    return new Response("Muitas imagens seguidas. Espere um minuto.", {
+      status: 429,
+    });
   const { handle } = await params;
   const user = await db.user.findUnique({
     where: { handle, suspendedAt: null },
@@ -223,6 +228,6 @@ export async function GET(
         </div>
       </div>
     </div>,
-    "reader",
+    "recap",
   );
 }

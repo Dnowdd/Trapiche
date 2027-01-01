@@ -80,6 +80,13 @@ describe("profile privacy", () => {
     expect(p?.tabs).toContain("diario");
     expect(p?.counts?.estante).toBeNull();
     expect(p?.stats.map((s) => s.label)).toEqual(["resenhas", "listas"]);
+    await testDb.userBook.create({
+      data: { userId: USER, bookId: BOOK, status: "WANT" },
+    });
+    const visited = await getProfile("teste", null);
+    expect(Object.values(visited!.shelf!).every((n) => n === 0)).toBe(true);
+    expect(visited?.hasBooks).toBe(true);
+    expect((await getProfile("teste", USER))?.shelf?.WANT).toBe(1);
     expect(p?.user.city).toBeNull();
     expect((await getProfile("teste", USER))?.user.city).toBe("Recife");
   });

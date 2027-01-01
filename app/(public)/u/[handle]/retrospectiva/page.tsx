@@ -50,6 +50,8 @@ export async function generateMetadata({
   const user = await userOf(handle, viewerId);
   const period = user && (await retroPeriod(user.id, sp));
   if (!user || !period) return {};
+  const mayOpen = profileAccess(user, viewerId === user.id, viewerId != null);
+  if (!mayOpen.sections.diary) return {};
   const { year, month } = period;
   const access = profileAccess(user, false, false);
   const first = user.name.split(" ")[0];

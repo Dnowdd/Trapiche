@@ -89,6 +89,21 @@ describe("the recap preview image", () => {
     expect((await preview("?ano=2026&mes=7")).status).toBe(404);
   });
 
+  it("slows down who asks for too many images", async () => {
+    at("2026-06-01");
+    const ask = () =>
+      GET(
+        new NextRequest("http://localhost/u/ninguem/retrospectiva/previa", {
+          headers: { "x-forwarded-for": "203.0.113.9" },
+        }),
+        { params: Promise.resolve({ handle: "ninguem" }) },
+      );
+    const statuses: number[] = [];
+    for (let i = 0; i < 31; i++) statuses.push((await ask()).status);
+    expect(statuses.slice(0, 30).every((s) => s === 404)).toBe(true);
+    expect(statuses[30]).toBe(429);
+  });
+
   it("never leaks a diary the reader hides", async () => {
     await finish("2025-11-20");
     at("2026-06-01");

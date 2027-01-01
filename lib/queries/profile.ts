@@ -195,7 +195,14 @@ export async function getProfile(handle: string, viewerId: string | null) {
   };
   const sec = access.sections;
   if (!access.canView)
-    return { ...base, stats: [], shelf: null, counts: null, tabs: [] as Tab[] };
+    return {
+      ...base,
+      stats: [],
+      shelf: null,
+      hasBooks: false,
+      counts: null,
+      tabs: [] as Tab[],
+    };
 
   const year = today().getUTCFullYear();
   const [byStatus, reviews, sessions, lists, likes, readThisYear, quotes] =
@@ -216,6 +223,7 @@ export async function getProfile(handle: string, viewerId: string | null) {
   const count = (s: ShelfStatus) =>
     byStatus.find((g) => g.status === s)?._count.status ?? 0;
   const shelfTotal = byStatus.reduce((a, g) => a + g._count.status, 0);
+  const shown = (s: ShelfStatus) => (sec.shelf ? count(s) : 0);
 
   const stats: { value: number; label: string; href: string | null }[] = [
     {
@@ -244,12 +252,13 @@ export async function getProfile(handle: string, viewerId: string | null) {
   return {
     ...base,
     stats: sec.shelf ? stats : stats.slice(3),
+    hasBooks: shelfTotal > 0,
     shelf: {
-      READ: count("READ"),
-      READING: count("READING"),
-      WANT: count("WANT"),
-      REREADING: count("REREADING"),
-      ABANDONED: count("ABANDONED"),
+      READ: shown("READ"),
+      READING: shown("READING"),
+      WANT: shown("WANT"),
+      REREADING: shown("REREADING"),
+      ABANDONED: shown("ABANDONED"),
     } satisfies Record<ShelfStatus, number>,
     counts: {
       inicio: null,

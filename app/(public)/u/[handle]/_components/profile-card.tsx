@@ -58,8 +58,7 @@ export default function ProfileCard({
   const u = profile.user;
   const owner = profile.isOwner && !preview;
   const stats = profile.stats.filter((s) => s.value > 0);
-  const hasBooks = Object.values(profile.shelf ?? {}).some((n) => n > 0);
-  const starting = owner && !hasBooks;
+  const starting = owner && !profile.hasBooks;
 
   return (
     <section
@@ -169,7 +168,7 @@ export default function ProfileCard({
               Editar perfil
             </button>
           )}
-          {profile.access.sections.diary && hasBooks && (
+          {profile.access.sections.diary && profile.hasBooks && (
             <Link
               prefetch={false}
               href={`/u/${u.handle}/retrospectiva`}

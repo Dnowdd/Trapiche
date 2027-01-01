@@ -169,7 +169,7 @@ async function TabContent({
       return (
         <InicioTab
           data={data}
-          goal={goal}
+          goal={goal && { ...goal, recap: sections.diary ? goal.recap : null }}
           sections={sections}
           challenges={full ? [] : challenges}
           shelf={profile.shelf!}
