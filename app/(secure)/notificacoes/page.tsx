@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Bell } from "lucide-react";
+import BellBuoy from "@/components/notifications/bell-buoy";
 import NotificationRow from "@/components/notifications/notification-row";
 import ReadSignal from "@/components/notifications/read-signal";
 import { db } from "@/lib/db";
 import { getNotifications } from "@/lib/queries/notifications";
 import { requireSession } from "@/lib/session";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Notificações" };
 
@@ -28,34 +29,37 @@ export default async function NotificationsPage() {
       className="bg-(--cream) rounded-[22px] md:rounded-[30px] border-8 md:border-15 border-(--yellow) mx-2 md:mx-3.75 overflow-hidden"
     >
       <ReadSignal />
-      <div className="max-w-180 pt-7 md:pt-10 px-4 sm:px-8 lg:px-18.75 pb-12 md:pb-15">
+      <div
+        className={cn(
+          "pt-7 md:pt-10 px-4 sm:px-8 lg:px-18.75 pb-12 md:pb-15",
+          items.length > 0 && "max-w-180",
+        )}
+      >
         <h1 className="m-0 mt-2 mb-6 text-[28px] md:text-[40px] font-extrabold tracking-[-0.025em] text-(--ink)">
           Notificações
         </h1>
         {items.length === 0 ? (
-          <div className="rounded-[22px] border border-dashed border-[rgba(var(--ink-rgb),0.2)] py-12 px-6 text-center">
-            <span className="mx-auto size-12 rounded-full bg-(--yellow-soft) border border-(--yellow-deep) flex items-center justify-center text-(--ink-2)">
-              <Bell size={20} aria-hidden />
-            </span>
-            <h2 className="m-0 mt-4 text-[18px] font-bold tracking-[-0.01em] text-(--ink)">
+          <div className="py-8 text-center md:py-14">
+            <BellBuoy className="mx-auto w-64 sm:w-72" />
+            <h2 className="m-0 mt-7 text-[24px] font-bold text-(--ink)">
               Mar calmo por aqui
             </h2>
-            <p className="m-0 mt-1.5 mx-auto max-w-100 text-[14px] leading-[1.55] text-(--ink-3)">
+            <p className="m-0 mt-2 mx-auto max-w-[46ch] text-[16px] leading-[1.55] text-(--ink-3) text-pretty">
               Curtidas e comentários nas suas resenhas, convites para listas e
               lembretes de empréstimo aparecem nesta página.
             </p>
-            <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+            <div className="mt-6 flex flex-wrap justify-center gap-2.5">
               <Link
                 prefetch={false}
                 href={`/u/${session.user.handle}?tab=avaliacoes`}
-                className="h-10 px-4 rounded-full bg-(--ink-2) text-(--yellow) text-[14px] font-semibold inline-flex items-center"
+                className="cta h-11 px-5 rounded-full text-[14px] font-semibold inline-flex items-center"
               >
                 Minhas resenhas
               </Link>
               <Link
                 prefetch={false}
                 href={`/u/${session.user.handle}?tab=listas`}
-                className="h-10 px-4 rounded-full border border-[rgba(var(--ink-rgb),0.18)] text-[14px] font-medium text-(--ink-2) inline-flex items-center hover:bg-(--yellow-soft)"
+                className="h-11 px-5 rounded-full border border-[rgba(var(--ink-rgb),0.18)] text-[14px] font-medium text-(--ink-2) inline-flex items-center hover:bg-(--yellow-soft)"
               >
                 Minhas listas
               </Link>
