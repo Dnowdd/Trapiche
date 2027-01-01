@@ -18,6 +18,9 @@ for (const path of [
   "/",
   "/auth",
   "/sobre",
+  "/skoob",
+  "/desafios",
+  "/search",
   "/privacidade",
   "/temas",
   "/temas/poesia",
@@ -38,6 +41,8 @@ test("signed-in screens have no accessibility violations", async ({ page }) => {
     `/u/${user.handle}?tab=citacoes`,
     "/desafios",
     "/importar",
+    "/notificacoes",
+    `/u/${user.handle}?tab=diario`,
     "/suporte",
   ]) {
     await page.goto(path, { waitUntil: "networkidle" });
@@ -51,6 +56,8 @@ test.describe("dark theme", () => {
     "/",
     "/auth",
     "/sobre",
+    "/skoob",
+    "/desafios",
     "/temas",
     "/temas/poesia",
     `/book/${BOOK}`,

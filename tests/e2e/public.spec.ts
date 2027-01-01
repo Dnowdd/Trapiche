@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { BOOK } from "./helpers";
+import { BOOK, signUp } from "./helpers";
 
 test("home exposes SEO metadata, structured data and the manifest", async ({
   page,
@@ -153,4 +153,79 @@ test("the old address of the lists leads to the lists page", async ({
   await expect(
     page.getByRole("heading", { level: 1, name: /^Listas de livros/ }),
   ).toBeVisible();
+});
+
+test("a visitor pastes a list from Skoob and finds it waiting after signing up", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page
+    .locator("footer")
+    .getByRole("link", { name: "Vir do Skoob" })
+    .click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Traga sua estante do Skoob" }),
+  ).toBeVisible();
+  const load = page.getByRole("button", { name: "Levar para o Trapiche" });
+  await load.click();
+  await expect(
+    page.getByText("Cole ou digite pelo menos um livro."),
+  ).toBeVisible();
+  await page
+    .getByLabel(/Um livro por linha/)
+    .fill(
+      "Torto Arado - Itamar Vieira Junior ★★★★★\nQuero ler:\nVidas Secas - Graciliano Ramos",
+    );
+  await expect(page.getByText("2 livros a bordo")).toBeVisible();
+  await load.click();
+  await expect(page).toHaveURL(/\/auth\?.*next=%2Fimportar/);
+
+  await signUp(page);
+  await page.goto("/importar");
+  await expect(page.getByText("2 livros prontos para importar")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Importar 2 livros" }),
+  ).toBeVisible();
+  await page.goto("/skoob");
+  await page.getByLabel(/Um livro por linha/).fill("Dom Casmurro");
+  await load.click();
+  await expect(page).toHaveURL(/\/importar$/);
+});
+
+test("a visitor tries a challenge and starts it after signing up", async ({
+  page,
+}) => {
+  await page.goto("/desafios");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    /\/desafios$/,
+  );
+  await page.locator("label", { hasText: /^Leve/ }).click();
+  await page.getByRole("button", { name: "Terminei um livro" }).click();
+  await expect(page.getByText("Troféu de bronze conquistado!")).toBeVisible();
+  const card = page.getByRole("link", { name: /^Um livro por mês/ });
+  await expect(card).toHaveAttribute(
+    "href",
+    /mode=register&next=%2Fdesafios%3Fcomecar%3Dmensal/,
+  );
+
+  await signUp(page);
+  await page.goto("/desafios?comecar=mensal");
+  await expect(
+    page.getByRole("dialog", { name: "Um livro por mês" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Começar desafio" }).click();
+  await expect(page.getByText("Desafio criado. Boa sorte!")).toBeVisible();
+  await expect(page).toHaveURL(/\/desafios$/);
+});
+
+test("the search page offers themes and books before any search", async ({
+  page,
+}) => {
+  await page.goto("/search");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "O que você quer ler?" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Livros curtos" }).click();
+  await expect(page).toHaveURL(/\/temas\/livros-curtos$/);
 });

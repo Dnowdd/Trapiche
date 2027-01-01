@@ -85,9 +85,7 @@ test("import previews a Goodreads export", async ({ page }) => {
     mimeType: "text/csv",
     buffer: Buffer.from(csv),
   });
-  await expect(
-    page.getByText("Detectamos um arquivo do Goodreads"),
-  ).toBeVisible();
+  await expect(page.getByText("Arquivo do Goodreads")).toBeVisible();
   await expect(page.getByText("2 livros prontos para importar")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Importar 2 livros" }),

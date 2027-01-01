@@ -237,6 +237,34 @@ test("create a developer key with write access", async ({ page }) => {
   await expect(page.getByText("leitura e escrita")).toBeVisible();
 });
 
+test("a pasted list ends up on the shelf, and the trophy turns into an image", async ({
+  page,
+}) => {
+  const user = await signUp(page);
+  await page.goto("/importar");
+  await page.getByRole("button", { name: "Colar lista" }).click();
+  await page
+    .getByLabel(/Um livro por linha/)
+    .fill("1. Torto Arado - Itamar Vieira Junior ★★★★★");
+  await page.getByRole("button", { name: /^Importar 1 livro/ }).click();
+  await expect(page.getByText("Importação concluída")).toBeVisible({
+    timeout: 60_000,
+  });
+  await page.goto(`/u/${user.handle}?tab=estante`);
+  await expect(page.getByText("Torto Arado").first()).toBeVisible();
+
+  await page.goto("/desafios");
+  await page
+    .getByRole("button", { name: "Criar imagem do troféu Desde o início" })
+    .click();
+  await expect(
+    page.getByRole("img", { name: /^Imagem para compartilhar: troféu/ }),
+  ).toBeVisible({ timeout: 20_000 });
+  await expect(
+    page.getByRole("button", { name: "Baixar imagem" }),
+  ).toBeEnabled();
+});
+
 test("run an import to the end", async ({ page }) => {
   test.setTimeout(150_000);
   const user = await signUp(page);
@@ -273,9 +301,53 @@ test("track an e-book by percentage", async ({ page }) => {
   await page.getByRole("radio", { name: "E-book" }).click();
   await expect(page.getByText("Formato: e-book.")).toBeVisible();
   await page.getByRole("button", { name: "Editar progresso" }).click();
-  await page.getByLabel("Porcentagem lida").fill("37");
+  await page.getByLabel("Lido (%)").fill("37");
   await page.getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByText("37% do e-book")).toBeVisible();
+});
+
+test("fix the page count and log in percent", async ({ page }) => {
+  const user = await signUp(page);
+  await page.goto(`/book/${BOOK}`);
+  await page.getByRole("button", { name: "Outros status de leitura" }).click();
+  await page.getByRole("menuitem", { name: "Lendo", exact: true }).click();
+  await page.getByRole("button", { name: "Comecei" }).click();
+
+  const total = page.getByRole("button", { name: /corrigir o total/ });
+  const recorded = Number((await total.innerText()).match(/\d+/)![0]);
+  const mine = recorded + 1000;
+  await total.click();
+  await page.getByLabel("Total de páginas").fill(String(mine));
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect(
+    page.getByText("Total de páginas corrigido para você."),
+  ).toBeVisible();
+  await expect(total).toContainText(`${mine} páginas`);
+
+  await page.getByRole("button", { name: "Registrar leitura" }).click();
+  const dialog = page.getByRole("dialog", { name: "Registrar leitura" });
+  await expect(dialog.getByLabel("Parei na página")).toBeVisible();
+  await dialog.getByRole("button", { name: "Informar em %" }).click();
+  await dialog.getByLabel("Parei em (%)").fill("50");
+  const half = Math.round(mine / 2);
+  await expect(
+    dialog.getByText(`pág. ${half} de ${mine}, +${half} pgs`),
+  ).toBeVisible();
+  await dialog.getByLabel("Minutos").fill("40");
+  await dialog.getByRole("button", { name: "Registrar", exact: true }).click();
+  await expect(page.getByText("Leitura registrada no diário.")).toBeVisible();
+  await expect(page.getByText(`página ${half} de ${mine}`)).toBeVisible();
+
+  const [row] = await sql(
+    `select b."pageCount" as recorded, ub."pageCount" as own, ub."currentPage" as page
+     from "UserBook" ub join "Book" b on b.id = ub."bookId"
+     join "User" u on u.id = ub."userId" where u.handle = $1`,
+    [user.handle],
+  );
+  expect(row).toEqual({ recorded, own: mine, page: half });
+
+  await page.getByRole("button", { name: "Registrar leitura" }).click();
+  await expect(dialog.getByLabel("Parei em (%)")).toBeVisible();
 });
 
 test("search the shelf and export it as csv", async ({ page }) => {
