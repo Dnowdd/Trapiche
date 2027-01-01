@@ -23,7 +23,7 @@ export function ShelfGrid({
 
 export function LiftCover({ children }: { children: ReactNode }) {
   return (
-    <div className="mb-3 transition-transform duration-200 ease-out group-hover:-translate-y-1.5">
+    <div className="relative mb-3 transition-transform duration-200 ease-out group-hover:-translate-y-1.5">
       {children}
     </div>
   );
