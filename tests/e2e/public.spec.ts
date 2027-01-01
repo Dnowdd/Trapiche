@@ -48,6 +48,9 @@ test("visitors see a 404 for unknown pages and a login for private ones", async 
 }) => {
   const res = await page.goto("/esta-pagina-nao-existe");
   expect(res?.status()).toBe(404);
+  await expect(
+    page.locator("header").getByRole("link", { name: "Criar conta" }),
+  ).toBeVisible();
   await page.goto("/importar");
   await expect(page).toHaveURL(/\/auth\?next=%2Fimportar/);
 });

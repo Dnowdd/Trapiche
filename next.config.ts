@@ -63,7 +63,11 @@ const nextConfig: NextConfig = {
         })),
       ],
       afterFiles: [],
-      fallback: [],
+      fallback: sessionCookies.map((cookie) => ({
+        source: "/:path((?!_next/|api/).*)",
+        has: [cookie],
+        destination: "/pagina-nao-encontrada",
+      })),
     };
   },
   async redirects() {
