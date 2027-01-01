@@ -26,7 +26,7 @@ export default async function Landing() {
       <JsonLd data={websiteJsonLd()} />
       <Hero books={books.slice(0, 3)} />
       <div className="flex flex-col gap-16 md:gap-20">
-        <HowItWorks />
+        <HowItWorks books={books.slice(3, 12)} />
         <Showcase books={books} />
         <Lists invite={false} />
         <Popular />

@@ -467,6 +467,7 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
@@ -798,6 +799,62 @@ body:has(.pratico-fab) footer {
 @keyframes pop {
   40% {
     transform: scale(1.28);
+  }
+}
+
+@keyframes typed {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes swap-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-36px) rotate(0deg);
+  }
+}
+
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: translateX(-60%) rotate(-6deg);
+  }
+}
+
+@keyframes stamp {
+  0% {
+    opacity: 0;
+    transform: rotate(8deg) scale(2.4);
+  }
+  55% {
+    opacity: 1;
+    transform: rotate(-16deg) scale(0.92);
+  }
+  100% {
+    transform: rotate(-12deg) scale(1);
+  }
+}
+
+@keyframes thud {
+  40% {
+    transform: translateY(3px) rotate(0.6deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .in-view[data-seen="false"] * {
+    animation-play-state: paused !important;
   }
 }
 

@@ -2,6 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { BOOK, signUp } from "./helpers";
 
+test.use({ contextOptions: { reducedMotion: "reduce" } });
+
 async function audit(page: import("@playwright/test").Page) {
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
