@@ -669,4 +669,17 @@ describe("assistant route", () => {
     expect(res.status).toBe(429);
     expect((await res.json()).error).toContain("40 mensagens");
   });
+
+  it("gives less to an account created today", async () => {
+    await testDb.user.update({
+      where: { id: USER },
+      data: { createdAt: new Date() },
+    });
+    await testDb.assistantUsage.create({
+      data: { userId: USER, day: today(), messages: 20 },
+    });
+    const res = await post({ message: "oi" });
+    expect(res.status).toBe(429);
+    expect((await res.json()).error).toContain("primeiro dia");
+  });
 });

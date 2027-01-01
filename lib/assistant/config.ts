@@ -1,6 +1,9 @@
 export const ASSISTANT_NAME = "Prático";
 
 export const DAILY_MESSAGE_LIMIT = 40;
+export const NEW_ACCOUNT_HOURS = 24;
+export const NEW_ACCOUNT_MESSAGE_LIMIT = 20;
+export const NEW_ACCOUNT_TOKENS = 250_000;
 export const BURST_LIMIT = 8;
 export const MAX_TOOL_ROUNDS = 6;
 export const MAX_MESSAGE_CHARS = 2000;
@@ -25,6 +28,12 @@ export function dailyTokenBudget() {
     ? value
     : DEFAULT_DAILY_TOKEN_BUDGET;
 }
+
+export const isNewAccount = (createdAt: Date) =>
+  createdAt.getTime() > Date.now() - NEW_ACCOUNT_HOURS * 3_600_000;
+
+export const dailyMessagesFor = (createdAt: Date) =>
+  isNewAccount(createdAt) ? NEW_ACCOUNT_MESSAGE_LIMIT : DAILY_MESSAGE_LIMIT;
 
 export function dailyReaderTokens() {
   const budget = dailyTokenBudget();

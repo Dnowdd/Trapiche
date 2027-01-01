@@ -18,6 +18,7 @@ import {
   isIsbndbId,
 } from "./isbndb";
 import { coverUrl, getVolume } from "./google-books";
+import { rateLimited } from "./rate-limit";
 import { currentReach, isByDesign, withinReach, type Reach } from "./reach";
 import {
   getOpenLibraryBook,
@@ -212,6 +213,9 @@ async function borrowedCover(
 
 const SAVED_BOOK_PATIENCE_MS = 2_500;
 
+// Past this, a book a visitor opens is shown but not saved, so a script cannot fill the database.
+const VISITOR_BOOKS_PER_DAY = 1_000;
+
 const OPENING_REACH: Partial<Record<Reach, Reach>> = {
   member: "everything",
   visitor: "opening",
@@ -311,7 +315,16 @@ async function fetchAndSave(
       hiddenAt: fake ? new Date() : (cached?.hiddenAt ?? null),
     };
     const shouldSave =
-      (openData && !isIsbndbId(id)) || persist || cached != null;
+      persist ||
+      cached != null ||
+      (openData &&
+        !isIsbndbId(id) &&
+        (reach !== "visitor" ||
+          !(await rateLimited(
+            "visitor-books",
+            VISITOR_BOOKS_PER_DAY,
+            24 * 3_600_000,
+          ))));
     const fresh = shouldSave
       ? await db.book
           .upsert({ where: { id }, create: data, update: data })

@@ -8,7 +8,7 @@ import {
 } from "../actions/profile";
 import { blockUser, unblockUser } from "../actions/blocks";
 import { setReadingGoal } from "../actions/goals";
-import { DAILY_MESSAGE_LIMIT, assistantEnabled } from "../assistant/config";
+import { assistantEnabled, dailyMessagesFor } from "../assistant/config";
 import { categoryLabels } from "../categories";
 import { today } from "../dates";
 import { cleanAuthor } from "../editions";
@@ -43,10 +43,11 @@ function ranked<T>(values: T[], take = Infinity) {
 }
 
 const me: Method = async ({ userId, out }) => {
-  const [user, usage, unread] = await Promise.all([
+  const [{ createdAt, ...user }, usage, unread] = await Promise.all([
     db.user.findUniqueOrThrow({
       where: { id: userId },
       select: {
+        createdAt: true,
         email: true,
         emailVerified: true,
         isAdmin: true,
@@ -67,7 +68,10 @@ const me: Method = async ({ userId, out }) => {
     unread,
     assistant: {
       enabled: assistantEnabled(),
-      remaining: Math.max(0, DAILY_MESSAGE_LIMIT - (usage?.messages ?? 0)),
+      remaining: Math.max(
+        0,
+        dailyMessagesFor(createdAt) - (usage?.messages ?? 0),
+      ),
     },
   };
 };

@@ -11,6 +11,8 @@ const { byAuthor, editionsOf, relatedBooks } =
 const { getAuthorPage, getPublisherPage } =
   await import("@/lib/queries/people");
 const { withinReach } = await import("@/lib/reach");
+const { isOutage } = await import("@/lib/action-error");
+const { rateLimited } = await import("@/lib/rate-limit");
 
 const fetchMock = vi.fn<typeof fetch>();
 const asked = (host: string) =>
@@ -158,6 +160,27 @@ describe("pages opened without an account", () => {
       book: { title: "Livro novo" },
     });
     expect(quotaPaths()).toEqual([`/books/v1/volumes/${GOOGLE_ID}`]);
+  });
+});
+
+describe("a catalog that is down", () => {
+  it("fails with a digest the error page knows", async () => {
+    fetchMock.mockImplementation(
+      async () => new Response("{}", { status: 503 }),
+    );
+    const err = await getPublicBook("OL899M").catch((e: unknown) => e);
+    expect(isOutage(err)).toBe(true);
+    expect(isOutage(new Error("bug"))).toBe(false);
+    expect(await getPublicBook("OL800M")).not.toBeNull();
+  });
+
+  it("stops saving what visitors open past the daily cap", async () => {
+    for (let i = 0; i < 1000; i++)
+      await rateLimited("visitor-books", 1000, 24 * 3_600_000);
+    expect(await openPage("OL801M", "visitor")).toMatchObject({
+      book: { title: "Livro novo" },
+    });
+    expect(await testDb.book.count({ where: { id: "OL801M" } })).toBe(0);
   });
 });
 

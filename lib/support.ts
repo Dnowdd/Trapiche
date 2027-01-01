@@ -34,5 +34,7 @@ export function fmtMessageTime(d: Date) {
 
 export const ATTACHMENTS_MAX = 3;
 export const ATTACHMENT_MAX_BYTES = 1200 * 1024;
+export const ATTACHMENTS_MAX_PER_DAY = 12;
+export const ATTACHMENTS_MAX_TOTAL_BYTES = 25 * 1024 * 1024;
 
 export const attachmentUrl = (id: string) => `/api/support/attachments/${id}`;

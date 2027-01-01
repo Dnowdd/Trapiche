@@ -79,6 +79,32 @@ export async function rateLimited(
   return (await consumeRateLimit(key, limit, windowMs)).limited;
 }
 
+const flags = new Map<string, number>();
+
+/** Shared by every server instance, so one of them learns what another found out. */
+export async function raiseFlag(key: string, ttlMs: number) {
+  flags.set(key, Date.now() + ttlMs);
+  if (!UPSTASH_URL || !UPSTASH_TOKEN) return;
+  await upstash([["SET", `flag:${key}`, 1, "PX", ttlMs]]).catch((err) =>
+    console.error("[rate-limit] flag kept in memory only", err),
+  );
+}
+
+export async function isRaised(key: string) {
+  if ((flags.get(key) ?? 0) > Date.now()) return true;
+  if (!UPSTASH_URL || !UPSTASH_TOKEN) return false;
+  try {
+    const [value] = await upstash([["GET", `flag:${key}`]]);
+    return value != null;
+  } catch {
+    return false;
+  }
+}
+
+/** Drawing an image costs about a second of CPU, and these routes need no account. */
+export const tooManyImages = (headers: Headers) =>
+  rateLimited(`images:${clientIp(headers)}`, 30, 60_000);
+
 export const authRateLimitStorage =
   UPSTASH_URL && UPSTASH_TOKEN
     ? {

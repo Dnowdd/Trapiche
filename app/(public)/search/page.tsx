@@ -36,15 +36,18 @@ export async function generateMetadata({
 }
 
 const SEARCHES_PER_MINUTE = 30;
+const SEARCHES_PER_DAY = 400;
 
 async function search(query: string) {
   const request = await headers();
+  const ip = clientIp(request);
   const machine =
     isCrawler(request.get("user-agent")) ||
+    (await rateLimited(`search-page:${ip}`, SEARCHES_PER_MINUTE, 60_000)) ||
     (await rateLimited(
-      `search-page:${clientIp(request)}`,
-      SEARCHES_PER_MINUTE,
-      60_000,
+      `search-page-day:${ip}`,
+      SEARCHES_PER_DAY,
+      24 * 3_600_000,
     ));
   return withinReach(machine ? "stored" : "everything", () =>
     searchCatalog(query, 40, { thorough: true }),

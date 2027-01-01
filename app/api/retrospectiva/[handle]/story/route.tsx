@@ -5,6 +5,7 @@ import { MONTHS_LONG } from "@/lib/dates";
 import { CordelCover } from "@/lib/og-cordel";
 import { privacySelect, profileAccess } from "@/lib/privacy";
 import { getRetrospective, retroPeriod } from "@/lib/queries/stats";
+import { tooManyImages } from "@/lib/rate-limit";
 import { siteHost } from "@/lib/seo";
 import { getViewerId } from "@/lib/session";
 import { C, clipText, fmtNum, renderPng, Wordmark } from "@/lib/og";
@@ -18,6 +19,10 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ handle: string }> },
 ) {
+  if (await tooManyImages(req.headers))
+    return new Response("Muitas imagens seguidas. Espere um minuto.", {
+      status: 429,
+    });
   const { handle } = await params;
   const viewerId = await getViewerId();
   const user = await db.user.findUnique({

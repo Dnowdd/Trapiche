@@ -37,6 +37,7 @@ vi.mock("@/lib/emails/send", () => {
     sendPasswordChanged: record("password-changed"),
     sendAccountSuspended: record("suspended"),
     sendSupportReply: record("support-reply"),
+    sendAdminAlert: record("admin-alert"),
     sendMonthlyDigest: record("digest"),
     sendReadingReminder: record("reminder"),
   };
@@ -65,6 +66,7 @@ beforeEach(async () => {
     `TRUNCATE "Activity", "ReadingSession", "Reading", "Review", "UserBook", "Book", "Work", "Series", "User" CASCADE`,
   );
   const now = new Date();
+  const lastWeek = new Date(now.getTime() - 7 * 86_400_000);
   await testDb.user.create({
     data: {
       id: "user-test",
@@ -72,7 +74,7 @@ beforeEach(async () => {
       email: "teste@example.com",
       emailVerified: true,
       handle: "teste",
-      createdAt: now,
+      createdAt: lastWeek,
       updatedAt: now,
     },
   });

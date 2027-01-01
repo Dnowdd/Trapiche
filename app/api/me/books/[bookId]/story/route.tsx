@@ -3,6 +3,7 @@ import { spanDays } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { C, fmtNum, renderPng, Stars, Wordmark } from "@/lib/og";
 import { CordelCover, HullOnSea, StorySea } from "@/lib/og-cordel";
+import { tooManyImages } from "@/lib/rate-limit";
 import { siteHost } from "@/lib/seo";
 import { getViewerId } from "@/lib/session";
 import { editionIds } from "@/lib/works";
@@ -13,13 +14,18 @@ const plural = (n: number, one: string, many: string) =>
   `${fmtNum(n)} ${n === 1 ? one : many}`;
 
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ bookId: string }> },
 ) {
   const { bookId } = await params;
   const userId = await getViewerId();
   if (!userId)
     return Response.json({ error: "Entre na sua conta." }, { status: 401 });
+  if (await tooManyImages(req.headers))
+    return Response.json(
+      { error: "Muitas imagens seguidas. Espere um minuto." },
+      { status: 429 },
+    );
   const [entry, reading, review] = await Promise.all([
     db.userBook.findUnique({
       where: { userId_bookId: { userId, bookId } },

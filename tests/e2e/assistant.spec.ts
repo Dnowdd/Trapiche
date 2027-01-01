@@ -261,7 +261,7 @@ test("a refused message goes back to the box", async ({ page }) => {
   await page.goto("/assistente");
   await ask(page, "Minha pergunta comprida");
   await expect(page.getByRole("log").getByRole("alert")).toContainText(
-    "40 mensagens",
+    "20 mensagens",
   );
   await expect(input(page)).toHaveValue("Minha pergunta comprida");
 });

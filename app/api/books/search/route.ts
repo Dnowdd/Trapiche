@@ -3,7 +3,10 @@ import { sharpCover } from "@/lib/cover-url";
 import { searchCatalog, withTeamFixes } from "@/lib/queries/curated";
 import { searchManualBooks } from "@/lib/queries/manual-books";
 import { clientIp, rateLimited } from "@/lib/rate-limit";
+import { withinReach } from "@/lib/reach";
 import type { GoogleBooksVolume, SearchResult } from "@/lib/types/book";
+
+const SEARCHES_PER_DAY = 1500;
 
 export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams.get("q");
@@ -12,16 +15,25 @@ export async function GET(req: NextRequest) {
   if (!q || q.trim().length < 2) {
     return NextResponse.json({ error: "Query muito curta" }, { status: 400 });
   }
-  if (await rateLimited(`search:${clientIp(req.headers)}`, 30, 60_000)) {
+  const ip = clientIp(req.headers);
+  if (await rateLimited(`search:${ip}`, 30, 60_000)) {
     return NextResponse.json(
       { error: "Muitas buscas seguidas. Espere um pouco." },
       { status: 429 },
     );
   }
 
+  const spent = await rateLimited(
+    `search-day:${ip}`,
+    SEARCHES_PER_DAY,
+    24 * 3_600_000,
+  );
+
   try {
     const [{ works, authors, google, degraded }, manual] = await Promise.all([
-      searchCatalog(q, Math.min(Math.max(max, 1), 40)),
+      withinReach(spent ? "stored" : "everything", () =>
+        searchCatalog(q, Math.min(Math.max(max, 1), 40)),
+      ),
       searchManualBooks(q, 6).catch(() => []),
     ]);
     const mains = await withTeamFixes(works.map((w) => w.main));
