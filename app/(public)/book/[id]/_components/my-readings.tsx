@@ -72,11 +72,13 @@ export default function MyReadings({
         action={
           <button
             type="button"
-            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-[rgba(var(--ink-rgb),0.18)] text-[13px] font-medium text-(--ink-2) cursor-pointer hover:bg-(--yellow-soft)"
+            className="inline-flex shrink-0 items-center gap-1.5 h-9 px-3.5 rounded-full border border-[rgba(var(--ink-rgb),0.18)] text-[13px] font-medium whitespace-nowrap text-(--ink-2) cursor-pointer hover:bg-(--yellow-soft)"
             onClick={() => setModal("add")}
           >
             <Plus className="w-3.5 h-3.5" />
-            Registrar leitura anterior
+            <span>
+              Registrar<span className="max-sm:sr-only"> leitura</span> anterior
+            </span>
           </button>
         }
       />
