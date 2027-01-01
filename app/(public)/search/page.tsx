@@ -13,7 +13,10 @@ import { recordSearchMiss } from "@/lib/search-misses";
 import { isCrawler } from "@/lib/crawlers";
 import { clientIp, rateLimited } from "@/lib/rate-limit";
 import { withinReach } from "@/lib/reach";
+import { cn } from "@/lib/utils";
 import type { GoogleBooksVolume } from "@/lib/types/book";
+import Popular from "../_components/popular";
+import ThemesStrip from "../_components/themes-strip";
 import WorksGrid, { GoogleWorks } from "../_components/works-grid";
 
 const OUTAGE =
@@ -120,10 +123,22 @@ export default async function SearchPage({ searchParams }: Props) {
       data-responsive
       className="bg-(--cream) rounded-[22px] md:rounded-[30px] border-8 md:border-15 border-(--yellow) mx-2 md:mx-3.75 overflow-hidden"
     >
-      <div className="pt-7 md:pt-10 px-4 sm:px-8 lg:px-18.75 pb-12 md:pb-15">
+      <div
+        className={cn(
+          "pt-7 md:pt-10 px-4 sm:px-8 lg:px-20",
+          result && "pb-12 md:pb-15",
+        )}
+      >
         <h1 className="m-0 mt-2 text-[28px] md:text-[40px] font-extrabold tracking-[-0.025em] leading-[1.05] text-(--ink)">
           {query ? `“${query}”` : "O que você quer ler?"}
         </h1>
+        {!result && (
+          <p className="m-0 mt-3 max-w-[56ch] text-[16px] sm:text-[18px] leading-[1.55] text-(--ink-3) text-pretty">
+            {query
+              ? "Escreva pelo menos duas letras para buscar."
+              : "Busque por título, autor ou ISBN. Sem nada em mente? Comece por um tema ou pelos livros que estão na estante de outros leitores."}
+          </p>
+        )}
 
         {result && (
           <div className="mt-4 flex flex-wrap items-center gap-3 text-[14px] text-(--ink-3)">
@@ -238,6 +253,12 @@ export default async function SearchPage({ searchParams }: Props) {
           </div>
         )}
       </div>
+      {!result && (
+        <div className="mt-10 flex flex-col gap-14 pb-14 md:mt-12 md:gap-18 md:pb-20">
+          <ThemesStrip />
+          <Popular />
+        </div>
+      )}
     </div>
   );
 }
