@@ -15,7 +15,6 @@ import {
   toggleListPin,
 } from "@/lib/actions/lists";
 import type { ListPageData } from "@/lib/queries/lists";
-import ReportButton from "@/components/moderation/report-button";
 import MembersModal from "./members-modal";
 
 export default function ListActions({ list }: { list: ListPageData }) {
@@ -119,16 +118,6 @@ export default function ListActions({ list }: { list: ListPageData }) {
         >
           Sair da lista
         </Button>
-      )}
-
-      {!v.isMember && (
-        <ReportButton
-          target={{ listId: list.id }}
-          loggedIn={v.loggedIn}
-          className="h-9 px-2 text-[13px] text-(--ink-4) cursor-pointer hover:text-(--ink-2) hover:underline"
-        >
-          Denunciar
-        </ReportButton>
       )}
 
       {modal === "edit" && (

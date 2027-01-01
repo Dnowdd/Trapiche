@@ -45,7 +45,7 @@ function useClicked() {
 }
 
 export function LoadingSea() {
-  return <CoverSea src={useClicked()?.src} />;
+  return <CoverSea covers={[{ src: useClicked()?.src }]} />;
 }
 
 export function LoadingCover({ className }: { className: string }) {

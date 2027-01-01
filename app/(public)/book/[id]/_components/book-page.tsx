@@ -7,7 +7,7 @@ import { authorHref } from "@/lib/links";
 import { isGoogleBook } from "@/lib/book-source";
 import { isManualId } from "@/lib/manual-books";
 import ManualBookEditor from "@/components/books/manual-book-editor";
-import CoverSea from "@/components/shared/cover-sea";
+import CoverSea, { seaCover } from "@/components/shared/cover-sea";
 import BookHero from "./book-hero";
 import InLists from "./in-lists";
 import MyReading from "./my-reading";
@@ -123,10 +123,7 @@ export default function BookView({ bundle: b }: { bundle: BookBundle }) {
     >
       {!b.loggedIn && <JsonLd data={jsonLd} />}
       <div className="relative pt-7 md:pt-8 px-4 sm:px-8 lg:px-18.75 pb-12 md:pb-15">
-        <CoverSea
-          src={data.book.cover.coverUrl}
-          color={data.book.cover.palette.bg}
-        />
+        <CoverSea covers={[seaCover(data.book.cover)]} />
         <nav className="relative hidden md:flex w-fit max-w-full items-center gap-2 h-8 px-3.5 rounded-full bg-(--cream) text-[13px] text-(--ink-3) mb-6">
           <Link
             prefetch={false}
