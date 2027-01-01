@@ -2,6 +2,7 @@
 
 import { useRef, useState, type KeyboardEvent } from "react";
 import { BookRow, BookTile, SCROLL_ROW } from "@/components/shared/book-row";
+import SeeAll from "@/components/shared/see-all";
 import type { Book } from "@/lib/types/book";
 import { cn } from "@/lib/utils";
 
@@ -41,12 +42,15 @@ export default function ThemeTabs({
       className="px-4 sm:px-8 lg:px-20"
       data-screen-label="Por tema"
     >
-      <h2
-        id="temas"
-        className="m-0 pb-4 text-[24px] font-bold text-(--ink-2) tracking-[-0.01em]"
-      >
-        Escolha pelo tema
-      </h2>
+      <div className="flex items-baseline justify-between gap-4 pb-4">
+        <h2
+          id="temas"
+          className="m-0 text-[24px] font-bold text-(--ink-2) tracking-[-0.01em]"
+        >
+          Escolha pelo tema
+        </h2>
+        <SeeAll href="/temas">Ver todos</SeeAll>
+      </div>
       <div
         role="tablist"
         aria-labelledby="temas"

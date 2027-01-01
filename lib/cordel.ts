@@ -10,7 +10,13 @@ export const wave = (y: number, width: number, step: number, rise: number) => {
   return d;
 };
 
-const rays = (cx: number, cy: number, from: number, to: number, floor = 1) =>
+export const rays = (
+  cx: number,
+  cy: number,
+  from: number,
+  to: number,
+  floor = 1,
+) =>
   Array.from({ length: 16 }, (_, i) => {
     const a = (i * Math.PI) / 8;
     if (Math.sin(a) > floor) return "";
@@ -19,7 +25,7 @@ const rays = (cx: number, cy: number, from: number, to: number, floor = 1) =>
     return `M${at(from)}L${at(i % 2 ? to : to * 0.88)}`;
   }).join("");
 
-const STARS = [
+export const STARS = [
   [48, 42],
   [96, 84],
   [148, 30],

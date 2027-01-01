@@ -35,6 +35,7 @@ export function BookTile({
   morph,
   className,
   delay,
+  rel,
 }: {
   book: Book;
   href?: string;
@@ -42,6 +43,7 @@ export function BookTile({
   morph?: string;
   className?: string;
   delay?: number;
+  rel?: string;
 }) {
   const cover = (
     <BookCover
@@ -55,6 +57,7 @@ export function BookTile({
     <Link
       prefetch={false}
       href={href}
+      rel={rel}
       className={cn(
         "group w-28 sm:w-32 lg:w-auto min-w-0 shrink-0 snap-start flex flex-col gap-2",
         className,

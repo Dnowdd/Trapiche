@@ -54,6 +54,20 @@ const Footer = () => {
           </Link>
           <Link
             prefetch={false}
+            href="/temas"
+            className="hover:underline underline-offset-[3px]"
+          >
+            Temas
+          </Link>
+          <Link
+            prefetch={false}
+            href="/listas"
+            className="hover:underline underline-offset-[3px]"
+          >
+            Listas
+          </Link>
+          <Link
+            prefetch={false}
             href="/suporte"
             className="hover:underline underline-offset-[3px]"
           >

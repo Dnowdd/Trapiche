@@ -18,7 +18,7 @@ function norm(value: string): string {
 }
 
 /** Um livro por autor, em rodízio — evita 14 Machados seguidos na home. */
-function spreadByAuthor(books: CatalogBook[]): CatalogBook[] {
+export function spreadByAuthor(books: CatalogBook[]): CatalogBook[] {
   const groups = new Map<string, CatalogBook[]>();
   for (const book of books) {
     const key = norm(book.author);

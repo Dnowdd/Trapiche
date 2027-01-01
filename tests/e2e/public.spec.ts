@@ -103,3 +103,54 @@ test("the about page is indexable and linked from the footer and the sitemap", a
   );
   expect(await (await request.get("/sitemap.xml")).text()).toContain("/sobre<");
 });
+
+test("a visitor goes from the footer to a theme and on to a book", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator("footer").getByRole("link", { name: "Temas" }).click();
+  await expect(page).toHaveURL(/\/temas$/);
+  await page.locator("main").getByRole("link", { name: "Poesia" }).click();
+  await expect(page).toHaveURL(/\/temas\/poesia$/);
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Livros de poesia brasileira",
+    }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: /Toda Poesia/ })).toHaveAttribute(
+    "href",
+    /^\/book\//,
+  );
+  await expect(
+    page.locator("main").getByRole("link", { name: "Criar minha conta" }),
+  ).toHaveAttribute("href", /next=%2Ftemas%2Fpoesia/);
+});
+
+test("theme pages are indexable, have a share image and a real 404", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/temas/livros-curtos");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    /\/temas\/livros-curtos$/,
+  );
+  const og = await page
+    .locator('meta[property="og:image"]')
+    .getAttribute("content");
+  const image = await request.get(og!);
+  expect(image.headers()["content-type"]).toBe("image/jpeg");
+  expect((await image.body()).length).toBeGreaterThan(20_000);
+  expect((await request.get("/temas/nao-existe")).status()).toBe(404);
+});
+
+test("the old address of the lists leads to the lists page", async ({
+  page,
+}) => {
+  await page.goto("/lists");
+  await expect(page).toHaveURL(/\/listas$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: /^Listas de livros/ }),
+  ).toBeVisible();
+});

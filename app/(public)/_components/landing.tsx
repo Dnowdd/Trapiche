@@ -9,6 +9,7 @@ import Popular from "./popular";
 import Quote from "./quote";
 import Reviews from "./reviews";
 import Showcase from "./showcase";
+import ThemesStrip from "./themes-strip";
 
 export const shell =
   "bg-(--cream) rounded-[22px] md:rounded-[30px] border-8 md:border-15 border-(--yellow) mx-2 md:mx-3.75 overflow-hidden";
@@ -28,6 +29,7 @@ export default async function Landing() {
       <div className="flex flex-col gap-16 md:gap-20">
         <HowItWorks books={books.slice(3, 12)} />
         <Showcase books={books} />
+        <ThemesStrip />
         <Lists invite={false} />
         <Popular />
         <Reviews />

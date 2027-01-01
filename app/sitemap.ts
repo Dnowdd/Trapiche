@@ -4,6 +4,7 @@ import { CATALOG_TAG, tagWith } from "@/lib/cache-tags";
 import { db } from "@/lib/db";
 import { authorHref } from "@/lib/links";
 import { indexableProfileWhere, publicListWhere } from "@/lib/privacy";
+import { THEME_SLUGS, themeHref } from "@/lib/theme-pages";
 
 const base = () => process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
@@ -87,6 +88,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: url("/"), changeFrequency: "daily", priority: 1 },
     { url: url("/sobre"), changeFrequency: "monthly", priority: 0.7 },
+    { url: url("/temas"), changeFrequency: "weekly", priority: 0.8 },
+    ...THEME_SLUGS.map((slug) => ({
+      url: url(themeHref(slug)),
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    })),
+    ...(lists.length
+      ? [
+          {
+            url: url("/listas"),
+            changeFrequency: "daily" as const,
+            priority: 0.6,
+          },
+        ]
+      : []),
     { url: url("/search"), changeFrequency: "monthly", priority: 0.3 },
     { url: url("/termos"), changeFrequency: "yearly", priority: 0.2 },
     { url: url("/privacidade"), changeFrequency: "yearly", priority: 0.2 },
